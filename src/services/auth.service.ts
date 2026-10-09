@@ -1,0 +1,105 @@
+import { apiFetch, setAuthToken } from './api';
+
+export interface RegisterDto {
+  email: string;
+  password: string;
+  fullName: string;
+  phoneNumber?: string;
+  avatarUrl?: string;
+}
+
+export interface VerifyOtpDto {
+  email: string;
+  otp: string;
+}
+
+export interface LoginDto {
+  email: string;
+  password: string;
+}
+
+export interface AuthUserResponse {
+  userId: string;
+  email: string;
+  fullName: string;
+  actorRole: string;
+  phoneNumber?: string;
+  avatarUrl?: string;
+}
+
+export interface LoginSuccessResponse {
+  message: string;
+  accessToken: string;
+  refreshToken: string;
+  user: AuthUserResponse;
+}
+
+export const authService = {
+  // Bước 1 đăng ký: Gửi thông tin -> Nhận thông báo đã gửi OTP
+  async register(data: RegisterDto): Promise<{ message: string }> {
+    return apiFetch<{ message: string }>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  // Bước 2 đăng ký: Nhập OTP -> Kích hoạt tài khoản
+  async verifyRegisterOtp(data: VerifyOtpDto): Promise<{ message: string; user: AuthUserResponse; accessToken?: string }> {
+    const res = await apiFetch<any>('/auth/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    if (res?.accessToken) {
+      setAuthToken(res.accessToken);
+    }
+    return res;
+  },
+
+  // Đăng nhập: Nhập Email/Password -> Nhận JWT Token + Thông tin User
+  async login(data: LoginDto): Promise<LoginSuccessResponse> {
+    const res = await apiFetch<LoginSuccessResponse>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    if (res?.accessToken) {
+      setAuthToken(res.accessToken);
+    }
+    return res;
+  },
+
+  // Quên mật khẩu: Gửi email nhận mã OTP
+  async forgotPassword(email: string): Promise<{ message: string }> {
+    return apiFetch<{ message: string }>('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+  },
+
+  // Xác thực OTP quên mật khẩu -> Nhận resetToken
+  async verifyResetPasswordOtp(data: VerifyOtpDto): Promise<{ message: string; resetToken: string }> {
+    return apiFetch<{ message: string; resetToken: string }>('/auth/verify-reset-password-otp', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  // Đặt lại mật khẩu mới bằng resetToken
+  async resetPassword(resetToken: string, newPassword: string): Promise<{ message: string }> {
+    return apiFetch<{ message: string }>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ resetToken, newPassword }),
+    });
+  },
+
+  // Lấy thông tin tài khoản hiện tại
+  async getProfile(): Promise<AuthUserResponse> {
+    return apiFetch<AuthUserResponse>('/auth/me', {
+      method: 'GET',
+    });
+  },
+
+  // Đăng xuất
+  logout() {
+    setAuthToken(null);
+  },
+};
