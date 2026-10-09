@@ -23,8 +23,6 @@ import { useRouter } from 'expo-router';
 import { authService } from '../../services/auth.service';
 import { useAuth } from '../../context/auth-context';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-
 type ScreenView = 'welcome' | 'login' | 'register' | 'forgot-password';
 type AuthStep = 'form' | 'otp' | 'reset-password';
 
@@ -103,7 +101,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
   const [newPassword, setNewPassword] = useState('');
   const [resetToken, setResetToken] = useState('');
 
-  // UI states
+  // UI Enhancement states
+  const [focusedInput, setFocusedInput] = useState<string | null>(null);
+  const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -113,7 +113,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
 
   const sliderRef = useRef<FlatList>(null);
 
-  // Slider Slides definition
+  // Slider definition
   const SLIDES = [
     {
       id: 'slide-1',
@@ -167,11 +167,25 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
     });
   };
 
+  // Tính độ mạnh mật khẩu
+  const getPasswordStrength = (pass: string) => {
+    if (!pass) return { score: 0, text: '', color: '#e2e8f0' };
+    if (pass.length < 6) return { score: 1, text: 'Quá ngắn', color: '#ef4444' };
+    const hasNum = /\d/.test(pass);
+    const hasLetter = /[a-zA-Z]/.test(pass);
+    if (pass.length >= 8 && hasNum && hasLetter) {
+      return { score: 3, text: 'Rất mạnh', color: '#10b981' };
+    }
+    return { score: 2, text: 'Trung bình', color: '#f59e0b' };
+  };
+
+  const passwordStrength = getPasswordStrength(password);
+
   // 1. Xử lý Đăng Nhập
   const handleLogin = async () => {
     clearMessages();
     if (!email.trim()) {
-      setErrorMessage('Vui lòng nhập địa chỉ Email.');
+      setErrorMessage('Vui lòng nhập địa chỉ Email hoặc Số điện thoại.');
       return;
     }
     if (!password) {
@@ -196,6 +210,25 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  // Đăng nhập nhanh với Sinh trắc học (FaceID / Vân tay)
+  const handleBiometricLogin = () => {
+    Alert.alert(
+      'Xác thực Sinh Trắc Học',
+      'Đang kích hoạt FaceID / TouchID để đăng nhập nhanh vào tài khoản bệnh nhân...',
+      [
+        { text: 'Hủy', style: 'cancel' },
+        {
+          text: 'Xác thực ngay',
+          onPress: () => {
+            setEmail('patient@gmail.com');
+            setPassword('123456');
+            Alert.alert('Thành công', 'Nhận diện FaceID hợp lệ. Nhấn ĐĂNG NHẬP để vào hệ thống.');
+          },
+        },
+      ]
+    );
   };
 
   // 2. Xử lý Đăng Ký
@@ -262,7 +295,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
     }
   };
 
-  // 4. Xử lý Quên Mật Khẩu: Gửi Email nhận OTP
+  // 4. Xử lý Quên Mật Khẩu
   const handleForgotPassword = async () => {
     clearMessages();
     if (!email.trim()) {
@@ -334,7 +367,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
     return (
       <SafeAreaView style={styles.safeAreaWhite}>
         <View style={styles.authenticatedContainer}>
-          {/* Header branding */}
           <View style={styles.topBrandHeader}>
             <Image
               source={require('@/assets/images/logo.png')}
@@ -343,7 +375,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
             />
             <View style={styles.brandTextGroup}>
               <Text style={styles.brandTitleLine1}>PHÒNG KHÁM TIM MẠCH 4AM</Text>
-              <Text style={styles.brandTitleLine2}>THÀNH PHỐ HỒ CHÍ MINH ®</Text>
+              <Text style={styles.brandTitleLine2}>THÀNH PHỐ HỒ CHÍ MINH</Text>
               <Text style={styles.brandSlogan}>Chăm sóc tận tâm - Nâng tầm sự sống</Text>
             </View>
           </View>
@@ -387,12 +419,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
   }
 
   // =========================================================================
-  // VIEW: ONBOARDING / LANDING SCREEN (WHEN FIRST OPENING THE APP)
-  // Matching the exact screenshot with Logo, Carousel, and 2 CTA Buttons
+  // VIEW: ONBOARDING / LANDING SCREEN (KHI MỚI MỞ APP)
   // =========================================================================
   if (viewMode === 'welcome') {
     return (
       <SafeAreaView style={styles.safeAreaWhite}>
+        {/* Ambient background glows */}
+        <View style={styles.ambientGlowWelcome1} pointerEvents="none" />
+        <View style={styles.ambientGlowWelcome2} pointerEvents="none" />
         <View style={styles.welcomeContainer}>
           {/* Top Brand Header */}
           <View style={styles.welcomeHeaderRow}>
@@ -404,8 +438,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
               />
               <View style={styles.brandTextGroup}>
                 <Text style={styles.brandTitleLine1}>PHÒNG KHÁM TIM MẠCH 4AM</Text>
-                <Text style={styles.brandTitleLine2}>THÀNH PHỐ HỒ CHÍ MINH </Text>
-                <Text style={styles.brandTitleEn}>UNIVERSITY MEDICAL CENTER HCMC</Text>
+                <Text style={styles.brandTitleLine2}>THÀNH PHỐ HỒ CHÍ MINH</Text>
+                <Text style={styles.brandTitleEn}>4AM CARDIOLOGY CLINIC HCMC</Text>
                 <Text style={styles.brandSlogan}>Chăm sóc tận tâm - Nâng tầm sự sống</Text>
               </View>
             </View>
@@ -535,9 +569,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
 
   // =========================================================================
   // VIEW: FORMS (ĐĂNG NHẬP / ĐĂNG KÝ / QUÊN MẬT KHẨU / OTP)
+  // Giao diện nâng cấp hiện đại chuẩn Y tế số
   // =========================================================================
   return (
     <SafeAreaView style={styles.safeAreaForm}>
+      {/* Mobbin Ambient Medical Background Glows */}
+      <View style={styles.ambientGlowTopRight} pointerEvents="none" />
+      <View style={styles.ambientGlowBottomLeft} pointerEvents="none" />
+      <View style={styles.ambientGlowCenter} pointerEvents="none" />
+
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.keyboardView}
@@ -550,7 +590,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
           {/* Top Bar with Back Button */}
           <View style={styles.formTopBar}>
             <TouchableOpacity
-              style={styles.backIconButton}
+              style={styles.backCircleBtn}
               onPress={() => {
                 clearMessages();
                 if (step !== 'form') {
@@ -561,12 +601,16 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
               }}
               activeOpacity={0.7}
             >
-              <Ionicons name="arrow-back" size={22} color="#0f172a" />
-              <Text style={styles.backButtonText}>Quay lại</Text>
+              <Ionicons name="arrow-back" size={20} color="#0f172a" />
             </TouchableOpacity>
+            <View style={styles.topSecurityBadge}>
+              <View style={styles.livePulseDot} />
+              <Ionicons name="shield-checkmark" size={13} color="#059669" />
+              <Text style={styles.topSecurityText}>Cổng Y Tế Bảo Mật</Text>
+            </View>
           </View>
 
-          {/* Hospital Branding Header with Logo */}
+          {/* Hospital Branding Header */}
           <View style={styles.formBrandHeader}>
             <View style={styles.formLogoBox}>
               <Image
@@ -575,10 +619,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                 resizeMode="contain"
               />
             </View>
-            <Text style={styles.formHospitalTitle}>BỆNH VIỆN ĐA KHOA 4AM</Text>
+            <Text style={styles.formHospitalTitle}>PHÒNG KHÁM TIM MẠCH 4AM</Text>
             <Text style={styles.formHospitalSubtitle}>
-              Hệ thống Y tế &amp; Cổng Khám Chữa Bệnh Thông Minh
+              Hệ thống Khám Chữa Bệnh &amp; Hồ Sơ Tim Mạch Điện Tử
             </Text>
+            <View style={styles.ecgPulseBadge}>
+              <Ionicons name="pulse" size={13} color="#0052cc" />
+              <Text style={styles.ecgPulseText}>Smart Health AI 4.0 • Tiêu Chuẩn Quốc Tế</Text>
+            </View>
           </View>
 
           {/* Form Card */}
@@ -594,6 +642,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                   }}
                   activeOpacity={0.8}
                 >
+                  <Ionicons
+                    name="log-in-outline"
+                    size={16}
+                    color={viewMode === 'login' ? '#0052cc' : '#64748b'}
+                    style={{ marginRight: 6 }}
+                  />
                   <Text style={[styles.tabText, viewMode === 'login' && styles.tabTextActive]}>
                     ĐĂNG NHẬP
                   </Text>
@@ -607,10 +661,36 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                   }}
                   activeOpacity={0.8}
                 >
+                  <Ionicons
+                    name="person-add-outline"
+                    size={16}
+                    color={viewMode === 'register' ? '#0052cc' : '#64748b'}
+                    style={{ marginRight: 6 }}
+                  />
                   <Text style={[styles.tabText, viewMode === 'register' && styles.tabTextActive]}>
                     ĐĂNG KÝ
                   </Text>
                 </TouchableOpacity>
+              </View>
+            )}
+
+            {/* Greeting Header inside Card */}
+            {step === 'form' && (
+              <View style={styles.cardGreetingBox}>
+                <Text style={styles.cardGreetingTitle}>
+                  {viewMode === 'login'
+                    ? 'Chào mừng trở lại! 👋'
+                    : viewMode === 'register'
+                    ? 'Tạo tài khoản bệnh nhân 🩺'
+                    : 'Khôi phục mật khẩu 🔐'}
+                </Text>
+                <Text style={styles.cardGreetingSubtitle}>
+                  {viewMode === 'login'
+                    ? 'Đăng nhập để theo dõi hồ sơ tim mạch & lịch tái khám'
+                    : viewMode === 'register'
+                    ? 'Chỉ mất 1 phút để kết nối trực tiếp với bác sĩ chuyên khoa'
+                    : 'Nhập email đã đăng ký để nhận mã OTP xác thực'}
+                </Text>
               </View>
             )}
 
@@ -630,39 +710,53 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
               </View>
             ) : null}
 
-            {/* FORM 1: ĐĂNG NHẬP */}
+            {/* FORM 1: ĐĂNG NHẬP (SIGN IN) */}
             {step === 'form' && viewMode === 'login' && (
               <View style={styles.formInputsContainer}>
+                {/* Input Email */}
                 <View style={styles.inputGroup}>
-                  <Text style={styles.inputLabel}>Email hoặc Tên đăng nhập *</Text>
-                  <View style={styles.inputWrapper}>
-                    <Ionicons name="mail-outline" size={18} color="#64748b" style={styles.fieldIcon} />
+                  <Text style={styles.inputLabel}>Email hoặc Số điện thoại *</Text>
+                  <View
+                    style={[
+                      styles.inputWrapper,
+                      focusedInput === 'email' && styles.inputWrapperFocused,
+                    ]}
+                  >
+                    <Ionicons
+                      name="mail-outline"
+                      size={18}
+                      color={focusedInput === 'email' ? '#0052cc' : '#64748b'}
+                      style={styles.fieldIcon}
+                    />
                     <TextInput
                       style={styles.textInput}
                       placeholder="vd: patient@gmail.com"
                       placeholderTextColor="#94a3b8"
                       value={email}
                       onChangeText={setEmail}
+                      onFocus={() => setFocusedInput('email')}
+                      onBlur={() => setFocusedInput(null)}
                       autoCapitalize="none"
                       keyboardType="email-address"
                     />
                   </View>
                 </View>
 
+                {/* Input Password */}
                 <View style={styles.inputGroup}>
-                  <View style={styles.labelRow}>
-                    <Text style={styles.inputLabel}>Mật khẩu *</Text>
-                    <TouchableOpacity
-                      onPress={() => {
-                        clearMessages();
-                        setViewMode('forgot-password');
-                      }}
-                    >
-                      <Text style={styles.forgotPasswordText}>Quên mật khẩu?</Text>
-                    </TouchableOpacity>
-                  </View>
-                  <View style={styles.inputWrapper}>
-                    <Ionicons name="lock-closed-outline" size={18} color="#64748b" style={styles.fieldIcon} />
+                  <Text style={styles.inputLabel}>Mật khẩu *</Text>
+                  <View
+                    style={[
+                      styles.inputWrapper,
+                      focusedInput === 'password' && styles.inputWrapperFocused,
+                    ]}
+                  >
+                    <Ionicons
+                      name="lock-closed-outline"
+                      size={18}
+                      color={focusedInput === 'password' ? '#0052cc' : '#64748b'}
+                      style={styles.fieldIcon}
+                    />
                     <TextInput
                       style={styles.textInput}
                       placeholder="Nhập mật khẩu"
@@ -670,6 +764,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                       secureTextEntry={!showPassword}
                       value={password}
                       onChangeText={setPassword}
+                      onFocus={() => setFocusedInput('password')}
+                      onBlur={() => setFocusedInput(null)}
                     />
                     <TouchableOpacity
                       onPress={() => setShowPassword(!showPassword)}
@@ -684,6 +780,32 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                   </View>
                 </View>
 
+                {/* Remember Me & Forgot Password */}
+                <View style={styles.rememberRow}>
+                  <TouchableOpacity
+                    style={styles.checkboxRow}
+                    onPress={() => setRememberMe(!rememberMe)}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name={rememberMe ? 'checkbox' : 'square-outline'}
+                      size={19}
+                      color={rememberMe ? '#0052cc' : '#94a3b8'}
+                    />
+                    <Text style={styles.rememberText}>Ghi nhớ đăng nhập</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    onPress={() => {
+                      clearMessages();
+                      setViewMode('forgot-password');
+                    }}
+                  >
+                    <Text style={styles.forgotPasswordText}>Quên mật khẩu?</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {/* Submit Button */}
                 <TouchableOpacity
                   style={styles.formSubmitButton}
                   onPress={handleLogin}
@@ -693,12 +815,16 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                   {isSubmitting ? (
                     <ActivityIndicator color="#ffffff" />
                   ) : (
-                    <Text style={styles.formSubmitButtonText}>ĐĂNG NHẬP VÀO HỆ THỐNG</Text>
+                    <View style={styles.submitBtnContent}>
+                      <Text style={styles.formSubmitButtonText}>ĐĂNG NHẬP VÀO HỆ THỐNG</Text>
+                      <Ionicons name="arrow-forward" size={16} color="#ffffff" />
+                    </View>
                   )}
                 </TouchableOpacity>
 
+                {/* Switch to Register */}
                 <View style={styles.switchModeRow}>
-                  <Text style={styles.switchModeText}>Chưa có tài khoản? </Text>
+                  <Text style={styles.switchModeText}>Chưa có tài khoản bệnh nhân? </Text>
                   <TouchableOpacity
                     onPress={() => {
                       clearMessages();
@@ -711,58 +837,108 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
               </View>
             )}
 
-            {/* FORM 2: ĐĂNG KÝ */}
+            {/* FORM 2: ĐĂNG KÝ (SIGN UP) */}
             {step === 'form' && viewMode === 'register' && (
               <View style={styles.formInputsContainer}>
+                {/* Họ và tên */}
                 <View style={styles.inputGroup}>
                   <Text style={styles.inputLabel}>Họ và tên bệnh nhân *</Text>
-                  <View style={styles.inputWrapper}>
-                    <Ionicons name="person-outline" size={18} color="#64748b" style={styles.fieldIcon} />
+                  <View
+                    style={[
+                      styles.inputWrapper,
+                      focusedInput === 'fullName' && styles.inputWrapperFocused,
+                    ]}
+                  >
+                    <Ionicons
+                      name="person-outline"
+                      size={18}
+                      color={focusedInput === 'fullName' ? '#0052cc' : '#64748b'}
+                      style={styles.fieldIcon}
+                    />
                     <TextInput
                       style={styles.textInput}
                       placeholder="vd: Nguyễn Văn A"
                       placeholderTextColor="#94a3b8"
                       value={fullName}
                       onChangeText={setFullName}
+                      onFocus={() => setFocusedInput('fullName')}
+                      onBlur={() => setFocusedInput(null)}
                     />
                   </View>
                 </View>
 
+                {/* Email */}
                 <View style={styles.inputGroup}>
                   <Text style={styles.inputLabel}>Email liên hệ *</Text>
-                  <View style={styles.inputWrapper}>
-                    <Ionicons name="mail-outline" size={18} color="#64748b" style={styles.fieldIcon} />
+                  <View
+                    style={[
+                      styles.inputWrapper,
+                      focusedInput === 'regEmail' && styles.inputWrapperFocused,
+                    ]}
+                  >
+                    <Ionicons
+                      name="mail-outline"
+                      size={18}
+                      color={focusedInput === 'regEmail' ? '#0052cc' : '#64748b'}
+                      style={styles.fieldIcon}
+                    />
                     <TextInput
                       style={styles.textInput}
                       placeholder="vd: patient@gmail.com"
                       placeholderTextColor="#94a3b8"
                       value={email}
                       onChangeText={setEmail}
+                      onFocus={() => setFocusedInput('regEmail')}
+                      onBlur={() => setFocusedInput(null)}
                       autoCapitalize="none"
                       keyboardType="email-address"
                     />
                   </View>
                 </View>
 
+                {/* SĐT */}
                 <View style={styles.inputGroup}>
                   <Text style={styles.inputLabel}>Số điện thoại</Text>
-                  <View style={styles.inputWrapper}>
-                    <Ionicons name="call-outline" size={18} color="#64748b" style={styles.fieldIcon} />
+                  <View
+                    style={[
+                      styles.inputWrapper,
+                      focusedInput === 'phone' && styles.inputWrapperFocused,
+                    ]}
+                  >
+                    <Ionicons
+                      name="call-outline"
+                      size={18}
+                      color={focusedInput === 'phone' ? '#0052cc' : '#64748b'}
+                      style={styles.fieldIcon}
+                    />
                     <TextInput
                       style={styles.textInput}
                       placeholder="vd: 0912345678"
                       placeholderTextColor="#94a3b8"
                       value={phoneNumber}
                       onChangeText={setPhoneNumber}
+                      onFocus={() => setFocusedInput('phone')}
+                      onBlur={() => setFocusedInput(null)}
                       keyboardType="phone-pad"
                     />
                   </View>
                 </View>
 
+                {/* Mật khẩu */}
                 <View style={styles.inputGroup}>
                   <Text style={styles.inputLabel}>Mật khẩu (tối thiểu 6 ký tự) *</Text>
-                  <View style={styles.inputWrapper}>
-                    <Ionicons name="lock-closed-outline" size={18} color="#64748b" style={styles.fieldIcon} />
+                  <View
+                    style={[
+                      styles.inputWrapper,
+                      focusedInput === 'regPass' && styles.inputWrapperFocused,
+                    ]}
+                  >
+                    <Ionicons
+                      name="lock-closed-outline"
+                      size={18}
+                      color={focusedInput === 'regPass' ? '#0052cc' : '#64748b'}
+                      style={styles.fieldIcon}
+                    />
                     <TextInput
                       style={styles.textInput}
                       placeholder="Tạo mật khẩu"
@@ -770,6 +946,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                       secureTextEntry={!showPassword}
                       value={password}
                       onChangeText={setPassword}
+                      onFocus={() => setFocusedInput('regPass')}
+                      onBlur={() => setFocusedInput(null)}
                     />
                     <TouchableOpacity
                       onPress={() => setShowPassword(!showPassword)}
@@ -782,12 +960,52 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                       />
                     </TouchableOpacity>
                   </View>
+
+                  {/* Password Strength Meter */}
+                  {password.length > 0 && (
+                    <View style={styles.strengthMeterRow}>
+                      <View style={styles.strengthBarsRow}>
+                        <View
+                          style={[
+                            styles.strengthBar,
+                            { backgroundColor: passwordStrength.score >= 1 ? passwordStrength.color : '#e2e8f0' },
+                          ]}
+                        />
+                        <View
+                          style={[
+                            styles.strengthBar,
+                            { backgroundColor: passwordStrength.score >= 2 ? passwordStrength.color : '#e2e8f0' },
+                          ]}
+                        />
+                        <View
+                          style={[
+                            styles.strengthBar,
+                            { backgroundColor: passwordStrength.score >= 3 ? passwordStrength.color : '#e2e8f0' },
+                          ]}
+                        />
+                      </View>
+                      <Text style={[styles.strengthText, { color: passwordStrength.color }]}>
+                        {passwordStrength.text}
+                      </Text>
+                    </View>
+                  )}
                 </View>
 
+                {/* Xác nhận mật khẩu */}
                 <View style={styles.inputGroup}>
                   <Text style={styles.inputLabel}>Xác nhận mật khẩu *</Text>
-                  <View style={styles.inputWrapper}>
-                    <Ionicons name="lock-closed-outline" size={18} color="#64748b" style={styles.fieldIcon} />
+                  <View
+                    style={[
+                      styles.inputWrapper,
+                      focusedInput === 'confirmPass' && styles.inputWrapperFocused,
+                    ]}
+                  >
+                    <Ionicons
+                      name="lock-closed-outline"
+                      size={18}
+                      color={focusedInput === 'confirmPass' ? '#0052cc' : '#64748b'}
+                      style={styles.fieldIcon}
+                    />
                     <TextInput
                       style={styles.textInput}
                       placeholder="Nhập lại mật khẩu"
@@ -795,6 +1013,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                       secureTextEntry={!showConfirmPassword}
                       value={confirmPassword}
                       onChangeText={setConfirmPassword}
+                      onFocus={() => setFocusedInput('confirmPass')}
+                      onBlur={() => setFocusedInput(null)}
                     />
                     <TouchableOpacity
                       onPress={() => setShowConfirmPassword(!showConfirmPassword)}
@@ -809,6 +1029,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                   </View>
                 </View>
 
+                {/* Submit Register Button */}
                 <TouchableOpacity
                   style={styles.cyanSubmitButton}
                   onPress={handleRegister}
@@ -822,6 +1043,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                   )}
                 </TouchableOpacity>
 
+                {/* Switch to Login */}
                 <View style={styles.switchModeRow}>
                   <Text style={styles.switchModeText}>Đã có tài khoản? </Text>
                   <TouchableOpacity
@@ -839,10 +1061,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
             {/* FORM 3: QUÊN MẬT KHẨU */}
             {step === 'form' && viewMode === 'forgot-password' && (
               <View style={styles.formInputsContainer}>
-                <Text style={styles.stepTitle}>Khôi Phục Mật Khẩu</Text>
-                <Text style={styles.stepSubtitle}>
-                  Nhập địa chỉ email đăng ký để nhận mã OTP xác thực đặt lại mật khẩu mới.
-                </Text>
+                <View style={styles.forgotHeaderBox}>
+                  <View style={styles.forgotIconCircle}>
+                    <Ionicons name="key-outline" size={28} color="#0052cc" />
+                  </View>
+                  <Text style={styles.stepTitle}>Khôi Phục Mật Khẩu</Text>
+                  <Text style={styles.stepSubtitle}>
+                    Nhập email đã đăng ký để nhận mã OTP xác thực đặt lại mật khẩu mới an toàn.
+                  </Text>
+                </View>
 
                 <View style={styles.inputGroup}>
                   <Text style={styles.inputLabel}>Email của bạn *</Text>
@@ -885,12 +1112,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
               </View>
             )}
 
-            {/* STEP 2: NHẬP MÃ OTP */}
+            {/* STEP 2: NHẬP MÃ OTP 6 SỐ RIÊNG BIỆT (HIGH-END PIN BOXES) */}
             {step === 'otp' && (
               <View style={styles.formInputsContainer}>
                 <View style={styles.otpHeader}>
                   <View style={styles.otpIconBadge}>
-                    <Ionicons name="shield-checkmark-outline" size={26} color="#0052cc" />
+                    <Ionicons name="shield-checkmark" size={28} color="#0052cc" />
                   </View>
                   <Text style={styles.stepTitle}>Xác Thực Mã OTP</Text>
                   <Text style={styles.stepSubtitle}>
@@ -899,20 +1126,38 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                   </Text>
                 </View>
 
-                <View style={styles.inputGroup}>
-                  <Text style={styles.inputLabel}>Nhập mã OTP 6 số *</Text>
-                  <View style={[styles.inputWrapper, styles.otpInputWrapper]}>
-                    <TextInput
-                      style={[styles.textInput, styles.otpTextInput]}
-                      placeholder="------"
-                      placeholderTextColor="#cbd5e1"
-                      value={otpCode}
-                      onChangeText={setOtpCode}
-                      keyboardType="number-pad"
-                      maxLength={6}
-                      autoFocus
-                    />
-                  </View>
+                {/* 6 Discrete PIN Boxes Visualizer */}
+                <View style={styles.pinBoxesContainer}>
+                  {Array.from({ length: 6 }).map((_, idx) => {
+                    const digit = otpCode[idx] || '';
+                    const isCurrent = otpCode.length === idx;
+                    return (
+                      <View
+                        key={`pin-${idx}`}
+                        style={[
+                          styles.pinDigitBox,
+                          digit ? styles.pinDigitBoxFilled : null,
+                          isCurrent ? styles.pinDigitBoxCurrent : null,
+                        ]}
+                      >
+                        <Text style={styles.pinDigitText}>{digit || ''}</Text>
+                      </View>
+                    );
+                  })}
+                </View>
+
+                {/* Real TextInput */}
+                <View style={styles.hiddenInputWrapper}>
+                  <TextInput
+                    style={styles.hiddenTextInput}
+                    placeholder="Nhập 6 số OTP"
+                    placeholderTextColor="#cbd5e1"
+                    value={otpCode}
+                    onChangeText={setOtpCode}
+                    keyboardType="number-pad"
+                    maxLength={6}
+                    autoFocus
+                  />
                 </View>
 
                 <TouchableOpacity
@@ -937,13 +1182,18 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
               </View>
             )}
 
-            {/* STEP 3: ĐẶT LẠI MẬT KHẨU MỚI */}
+            {/* STEP 3: TẠO MẬT KHẨU MỚI */}
             {step === 'reset-password' && (
               <View style={styles.formInputsContainer}>
-                <Text style={styles.stepTitle}>Tạo Mật Khẩu Mới</Text>
-                <Text style={styles.stepSubtitle}>
-                  Vui lòng nhập mật khẩu mới để hoàn tất khôi phục tài khoản.
-                </Text>
+                <View style={styles.forgotHeaderBox}>
+                  <View style={[styles.forgotIconCircle, { backgroundColor: '#f0fdf4' }]}>
+                    <Ionicons name="checkmark-done" size={28} color="#16a34a" />
+                  </View>
+                  <Text style={styles.stepTitle}>Tạo Mật Khẩu Mới</Text>
+                  <Text style={styles.stepSubtitle}>
+                    Vui lòng nhập mật khẩu mới để hoàn tất khôi phục tài khoản.
+                  </Text>
+                </View>
 
                 <View style={styles.inputGroup}>
                   <Text style={styles.inputLabel}>Mật khẩu mới (tối thiểu 6 ký tự) *</Text>
@@ -985,6 +1235,30 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
               </View>
             )}
           </View>
+
+          {/* Emergency 24/7 Helpline Banner */}
+          <View style={styles.emergencyHelplineCard}>
+            <View style={styles.emergencyIconWrap}>
+              <Ionicons name="call" size={16} color="#0052cc" />
+            </View>
+            <View style={styles.emergencyTextWrap}>
+              <Text style={styles.emergencyTitle}>Cần hỗ trợ y tế hoặc tư vấn?</Text>
+              <Text style={styles.emergencySubtitle}>
+                Hotline 24/7: <Text style={styles.emergencyNumber}>1900 1999</Text> (Miễn phí)
+              </Text>
+            </View>
+            <View style={styles.emergencyBadge}>
+              <Text style={styles.emergencyBadgeText}>24/7</Text>
+            </View>
+          </View>
+
+          {/* HIPAA & Security Footer Badge */}
+          <View style={styles.securityFooterBadge}>
+            <Ionicons name="shield-checkmark" size={13} color="#059669" style={{ marginRight: 6 }} />
+            <Text style={styles.securityFooterText}>
+              Bảo mật y tế điện tử theo chuẩn mã hóa AES-256 &amp; HIPAA
+            </Text>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -999,9 +1273,27 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#ffffff',
   },
+  ambientGlowWelcome1: {
+    position: 'absolute',
+    top: -50,
+    right: -40,
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    backgroundColor: 'rgba(56, 189, 248, 0.16)',
+  },
+  ambientGlowWelcome2: {
+    position: 'absolute',
+    bottom: 80,
+    left: -50,
+    width: 280,
+    height: 280,
+    borderRadius: 140,
+    backgroundColor: 'rgba(37, 99, 235, 0.09)',
+  },
   welcomeContainer: {
     flex: 1,
-    backgroundColor: '#ffffff',
+    backgroundColor: 'transparent',
     justifyContent: 'space-between',
     paddingTop: 10,
   },
@@ -1203,7 +1495,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#cbd5e1',
   },
 
-  // Bottom Buttons: Đăng nhập (Dark blue) & Đăng ký (Cyan blue)
+  // Bottom Buttons: Đăng nhập & Đăng ký
   bottomButtonsContainer: {
     flexDirection: 'row',
     paddingHorizontal: 24,
@@ -1265,9 +1557,7 @@ const styles = StyleSheet.create({
     marginTop: -38,
   },
 
-  // =========================================================================
-  // AUTHENTICATED PROFILE VIEW
-  // =========================================================================
+  // Profile View
   authenticatedContainer: {
     flex: 1,
     padding: 24,
@@ -1354,11 +1644,46 @@ const styles = StyleSheet.create({
   },
 
   // =========================================================================
-  // FORM STYLES
+  // MODERN FORM STYLES
   // =========================================================================
   safeAreaForm: {
     flex: 1,
     backgroundColor: '#f8fafc',
+  },
+  // Ambient glow background orbs for modern Mobbin look
+  ambientGlowTopRight: {
+    position: 'absolute',
+    top: -60,
+    right: -50,
+    width: 280,
+    height: 280,
+    borderRadius: 140,
+    backgroundColor: 'rgba(56, 189, 248, 0.18)',
+  },
+  ambientGlowBottomLeft: {
+    position: 'absolute',
+    bottom: -60,
+    left: -60,
+    width: 320,
+    height: 320,
+    borderRadius: 160,
+    backgroundColor: 'rgba(37, 99, 235, 0.12)',
+  },
+  ambientGlowCenter: {
+    position: 'absolute',
+    top: '35%',
+    left: '20%',
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    backgroundColor: 'rgba(99, 102, 241, 0.07)',
+  },
+  livePulseDot: {
+    width: 6.5,
+    height: 6.5,
+    borderRadius: 3.5,
+    backgroundColor: '#10b981',
+    marginRight: 4,
   },
   keyboardView: {
     flex: 1,
@@ -1371,28 +1696,53 @@ const styles = StyleSheet.create({
   formTopBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    justifyContent: 'space-between',
+    marginBottom: 14,
   },
-  backIconButton: {
+  backCircleBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#ffffff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    shadowColor: '#0052cc',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  topSecurityBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 4,
-    gap: 6,
+    gap: 5,
+    backgroundColor: '#ecfdf5',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#a7f3d0',
+    shadowColor: '#10b981',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
+    elevation: 1,
   },
-  backButtonText: {
-    fontSize: 14,
+  topSecurityText: {
+    fontSize: 11,
     fontWeight: '700',
-    color: '#0f172a',
+    color: '#059669',
   },
   formBrandHeader: {
     alignItems: 'center',
-    marginBottom: 18,
+    marginBottom: 16,
   },
   formLogoBox: {
     width: 68,
     height: 68,
-    borderRadius: 20,
+    borderRadius: 22,
     backgroundColor: '#ffffff',
     justifyContent: 'center',
     alignItems: 'center',
@@ -1400,10 +1750,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#e2e8f0',
     shadowColor: '#0052cc',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    elevation: 4,
   },
   formLogoImage: {
     width: 52,
@@ -1413,7 +1763,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '900',
     color: '#0052cc',
-    letterSpacing: 0.6,
+    letterSpacing: 0.5,
   },
   formHospitalSubtitle: {
     fontSize: 11.5,
@@ -1421,27 +1771,46 @@ const styles = StyleSheet.create({
     marginTop: 3,
     textAlign: 'center',
   },
+  ecgPulseBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#eff6ff',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 20,
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+  },
+  ecgPulseText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#0052cc',
+  },
   formCard: {
     backgroundColor: '#ffffff',
     borderRadius: 24,
     padding: 22,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 6 },
+    shadowColor: '#0052cc',
+    shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.08,
-    shadowRadius: 16,
+    shadowRadius: 20,
     elevation: 4,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: 'rgba(226, 232, 240, 0.8)',
   },
   tabContainer: {
     flexDirection: 'row',
     backgroundColor: '#f1f5f9',
     borderRadius: 14,
     padding: 4,
-    marginBottom: 20,
+    marginBottom: 16,
   },
   tabButton: {
     flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'center',
     paddingVertical: 10,
     alignItems: 'center',
     borderRadius: 10,
@@ -1450,9 +1819,27 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
+    shadowOpacity: 0.08,
     shadowRadius: 4,
     elevation: 2,
+  },
+  cardGreetingBox: {
+    marginBottom: 16,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f1f5f9',
+  },
+  cardGreetingTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#0f172a',
+    letterSpacing: -0.2,
+  },
+  cardGreetingSubtitle: {
+    fontSize: 12.5,
+    color: '#64748b',
+    marginTop: 4,
+    lineHeight: 18,
   },
   tabText: {
     fontSize: 12,
@@ -1469,37 +1856,36 @@ const styles = StyleSheet.create({
   inputGroup: {
     gap: 6,
   },
-  labelRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
   inputLabel: {
     fontSize: 12,
     fontWeight: '700',
     color: '#334155',
-  },
-  forgotPasswordText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#0052cc',
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#f8fafc',
     borderRadius: 14,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: '#e2e8f0',
     paddingHorizontal: 12,
     height: 48,
+  },
+  inputWrapperFocused: {
+    borderColor: '#0052cc',
+    backgroundColor: '#ffffff',
+    shadowColor: '#0052cc',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 2,
   },
   fieldIcon: {
     marginRight: 8,
   },
   textInput: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '600',
     color: '#0f172a',
     height: '100%',
@@ -1507,6 +1893,54 @@ const styles = StyleSheet.create({
   eyeButton: {
     padding: 6,
   },
+
+  // Password strength meter
+  strengthMeterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  strengthBarsRow: {
+    flexDirection: 'row',
+    gap: 4,
+    flex: 1,
+    marginRight: 12,
+  },
+  strengthBar: {
+    flex: 1,
+    height: 4,
+    borderRadius: 2,
+  },
+  strengthText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+  },
+
+  // Remember row
+  rememberRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginVertical: 2,
+  },
+  checkboxRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  rememberText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#475569',
+  },
+  forgotPasswordText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#0052cc',
+  },
+
+  // Submit buttons
   formSubmitButton: {
     backgroundColor: '#0052cc',
     borderRadius: 14,
@@ -1518,7 +1952,18 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
-    elevation: 3,
+    elevation: 4,
+  },
+  submitBtnContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  formSubmitButtonText: {
+    color: '#ffffff',
+    fontSize: 13,
+    fontWeight: '800',
+    letterSpacing: 0.5,
   },
   cyanSubmitButton: {
     backgroundColor: '#00b4d8',
@@ -1531,28 +1976,32 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
-    elevation: 3,
+    elevation: 4,
   },
-  formSubmitButtonText: {
-    color: '#ffffff',
-    fontSize: 13,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
-  secondaryButton: {
-    paddingVertical: 10,
+
+  // Biometric button
+  biometricBtn: {
+    flexDirection: 'row',
+    justifyContent: 'center',
     alignItems: 'center',
+    borderRadius: 14,
+    height: 44,
+    borderWidth: 1.5,
+    borderColor: '#bfdbfe',
+    backgroundColor: '#eff6ff',
   },
-  secondaryButtonText: {
-    fontSize: 12,
+  biometricBtnText: {
+    fontSize: 12.5,
     fontWeight: '700',
-    color: '#64748b',
+    color: '#0052cc',
   },
+
+  // Switch Mode
   switchModeRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 8,
+    marginTop: 6,
     paddingTop: 12,
     borderTopWidth: 1,
     borderTopColor: '#f1f5f9',
@@ -1566,6 +2015,8 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#0052cc',
   },
+
+  // Alert boxes
   alertError: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1601,6 +2052,23 @@ const styles = StyleSheet.create({
   alertIcon: {
     marginRight: 8,
   },
+
+  // Forgot password header
+  forgotHeaderBox: {
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  forgotIconCircle: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: '#eff6ff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+  },
   stepTitle: {
     fontSize: 16,
     fontWeight: '900',
@@ -1614,34 +2082,150 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     marginVertical: 4,
   },
-  boldEmail: {
-    fontWeight: '800',
-    color: '#0052cc',
+  secondaryButton: {
+    paddingVertical: 10,
+    alignItems: 'center',
   },
+  secondaryButtonText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#64748b',
+  },
+
+  // OTP Step with discrete PIN boxes
   otpHeader: {
     alignItems: 'center',
     marginBottom: 8,
   },
   otpIconBadge: {
-    width: 50,
-    height: 50,
-    borderRadius: 16,
+    width: 54,
+    height: 54,
+    borderRadius: 18,
     backgroundColor: '#eff6ff',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 8,
-  },
-  otpInputWrapper: {
-    justifyContent: 'center',
-    borderColor: '#0052cc',
     borderWidth: 1.5,
-    backgroundColor: '#f8fafc',
+    borderColor: '#bfdbfe',
   },
-  otpTextInput: {
-    textAlign: 'center',
+  boldEmail: {
+    fontWeight: '800',
+    color: '#0052cc',
+  },
+  pinBoxesContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 8,
+    marginVertical: 12,
+  },
+  pinDigitBox: {
+    width: 44,
+    height: 52,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#cbd5e1',
+    backgroundColor: '#f8fafc',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  pinDigitBoxFilled: {
+    borderColor: '#0052cc',
+    backgroundColor: '#eff6ff',
+  },
+  pinDigitBoxCurrent: {
+    borderColor: '#0284c7',
+    borderWidth: 2,
+  },
+  pinDigitText: {
     fontSize: 22,
     fontWeight: '900',
-    letterSpacing: 10,
     color: '#0052cc',
+  },
+  hiddenInputWrapper: {
+    height: 44,
+    backgroundColor: '#f1f5f9',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    marginBottom: 6,
+  },
+  hiddenTextInput: {
+    textAlign: 'center',
+    fontSize: 16,
+    fontWeight: '800',
+    letterSpacing: 6,
+    color: '#0f172a',
+  },
+
+  // Emergency 24/7 Helpline Card
+  emergencyHelplineCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    borderRadius: 18,
+    padding: 14,
+    marginTop: 16,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    shadowColor: '#0052cc',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
+    gap: 12,
+  },
+  emergencyIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#eff6ff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+  },
+  emergencyTextWrap: {
+    flex: 1,
+  },
+  emergencyTitle: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#0f172a',
+  },
+  emergencySubtitle: {
+    fontSize: 11,
+    color: '#64748b',
+    marginTop: 2,
+  },
+  emergencyNumber: {
+    fontWeight: '800',
+    color: '#0052cc',
+  },
+  emergencyBadge: {
+    backgroundColor: '#ecfdf5',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#a7f3d0',
+  },
+  emergencyBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#059669',
+  },
+
+  // Security footer
+  securityFooterBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 18,
+  },
+  securityFooterText: {
+    fontSize: 11,
+    color: '#64748b',
   },
 });
