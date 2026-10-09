@@ -7,6 +7,10 @@ import { Platform } from 'react-native';
 const DEFAULT_HOST = Platform.OS === 'android' ? 'http://10.0.2.2:3000' : 'http://localhost:3000';
 export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || `${DEFAULT_HOST}/api/v1`;
 
+if (__DEV__) {
+  console.log('[API] Connecting to:', API_BASE_URL);
+}
+
 let currentAccessToken: string | null = null;
 
 export const setAuthToken = (token: string | null) => {
