@@ -16,6 +16,7 @@ import {
   NativeSyntheticEvent,
   NativeScrollEvent,
   useWindowDimensions,
+  Pressable,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -112,6 +113,18 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
   const [successMessage, setSuccessMessage] = useState('');
 
   const sliderRef = useRef<FlatList>(null);
+
+  // Input Refs để đảm bảo chạm vào bất kỳ đâu trên ô input (kể cả icon/viền) đều kích hoạt bàn phím ngay lập tức
+  const loginEmailRef = useRef<TextInput>(null);
+  const loginPasswordRef = useRef<TextInput>(null);
+  const regFullNameRef = useRef<TextInput>(null);
+  const regEmailRef = useRef<TextInput>(null);
+  const regPhoneRef = useRef<TextInput>(null);
+  const regPasswordRef = useRef<TextInput>(null);
+  const regConfirmPasswordRef = useRef<TextInput>(null);
+  const forgotEmailRef = useRef<TextInput>(null);
+  const otpInputRef = useRef<TextInput>(null);
+  const resetPasswordRef = useRef<TextInput>(null);
 
   // Slider definition
   const SLIDES = [
@@ -342,14 +355,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
   // 6. Đặt lại Mật Khẩu Mới
   const handleResetPassword = async () => {
     clearMessages();
-    if (newPassword.length < 6) {
-      setErrorMessage('Mật khẩu mới phải có ít nhất 6 ký tự.');
+    if (newPassword.length < 8) {
+      setErrorMessage('Mật khẩu mới phải có ít nhất 8 ký tự.');
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const res = await authService.resetPassword(resetToken, newPassword);
+      const res = await authService.resetPassword(resetToken, newPassword, newPassword);
       Alert.alert('Thành công', res?.message || 'Đổi mật khẩu thành công! Vui lòng đăng nhập lại.');
       setViewMode('login');
       setStep('form');
@@ -580,11 +593,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
 
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        enabled={Platform.OS === 'ios'}
         style={styles.keyboardView}
       >
         <ScrollView
           contentContainerStyle={styles.scrollFormContent}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
           {/* Top Bar with Back Button */}
@@ -716,11 +731,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                 {/* Input Email */}
                 <View style={styles.inputGroup}>
                   <Text style={styles.inputLabel}>Email hoặc Số điện thoại *</Text>
-                  <View
+                  <Pressable
                     style={[
                       styles.inputWrapper,
                       focusedInput === 'email' && styles.inputWrapperFocused,
                     ]}
+                    onPress={() => loginEmailRef.current?.focus()}
                   >
                     <Ionicons
                       name="mail-outline"
@@ -729,6 +745,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                       style={styles.fieldIcon}
                     />
                     <TextInput
+                      ref={loginEmailRef}
                       style={styles.textInput}
                       placeholder="vd: patient@gmail.com"
                       placeholderTextColor="#94a3b8"
@@ -739,17 +756,18 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                       autoCapitalize="none"
                       keyboardType="email-address"
                     />
-                  </View>
+                  </Pressable>
                 </View>
 
                 {/* Input Password */}
                 <View style={styles.inputGroup}>
                   <Text style={styles.inputLabel}>Mật khẩu *</Text>
-                  <View
+                  <Pressable
                     style={[
                       styles.inputWrapper,
                       focusedInput === 'password' && styles.inputWrapperFocused,
                     ]}
+                    onPress={() => loginPasswordRef.current?.focus()}
                   >
                     <Ionicons
                       name="lock-closed-outline"
@@ -758,6 +776,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                       style={styles.fieldIcon}
                     />
                     <TextInput
+                      ref={loginPasswordRef}
                       style={styles.textInput}
                       placeholder="Nhập mật khẩu"
                       placeholderTextColor="#94a3b8"
@@ -777,7 +796,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                         color="#64748b"
                       />
                     </TouchableOpacity>
-                  </View>
+                  </Pressable>
                 </View>
 
                 {/* Remember Me & Forgot Password */}
@@ -843,11 +862,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                 {/* Họ và tên */}
                 <View style={styles.inputGroup}>
                   <Text style={styles.inputLabel}>Họ và tên bệnh nhân *</Text>
-                  <View
+                  <Pressable
                     style={[
                       styles.inputWrapper,
                       focusedInput === 'fullName' && styles.inputWrapperFocused,
                     ]}
+                    onPress={() => regFullNameRef.current?.focus()}
                   >
                     <Ionicons
                       name="person-outline"
@@ -856,6 +876,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                       style={styles.fieldIcon}
                     />
                     <TextInput
+                      ref={regFullNameRef}
                       style={styles.textInput}
                       placeholder="vd: Nguyễn Văn A"
                       placeholderTextColor="#94a3b8"
@@ -864,17 +885,18 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                       onFocus={() => setFocusedInput('fullName')}
                       onBlur={() => setFocusedInput(null)}
                     />
-                  </View>
+                  </Pressable>
                 </View>
 
                 {/* Email */}
                 <View style={styles.inputGroup}>
                   <Text style={styles.inputLabel}>Email liên hệ *</Text>
-                  <View
+                  <Pressable
                     style={[
                       styles.inputWrapper,
                       focusedInput === 'regEmail' && styles.inputWrapperFocused,
                     ]}
+                    onPress={() => regEmailRef.current?.focus()}
                   >
                     <Ionicons
                       name="mail-outline"
@@ -883,6 +905,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                       style={styles.fieldIcon}
                     />
                     <TextInput
+                      ref={regEmailRef}
                       style={styles.textInput}
                       placeholder="vd: patient@gmail.com"
                       placeholderTextColor="#94a3b8"
@@ -893,17 +916,18 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                       autoCapitalize="none"
                       keyboardType="email-address"
                     />
-                  </View>
+                  </Pressable>
                 </View>
 
                 {/* SĐT */}
                 <View style={styles.inputGroup}>
                   <Text style={styles.inputLabel}>Số điện thoại</Text>
-                  <View
+                  <Pressable
                     style={[
                       styles.inputWrapper,
                       focusedInput === 'phone' && styles.inputWrapperFocused,
                     ]}
+                    onPress={() => regPhoneRef.current?.focus()}
                   >
                     <Ionicons
                       name="call-outline"
@@ -912,6 +936,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                       style={styles.fieldIcon}
                     />
                     <TextInput
+                      ref={regPhoneRef}
                       style={styles.textInput}
                       placeholder="vd: 0912345678"
                       placeholderTextColor="#94a3b8"
@@ -921,17 +946,18 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                       onBlur={() => setFocusedInput(null)}
                       keyboardType="phone-pad"
                     />
-                  </View>
+                  </Pressable>
                 </View>
 
                 {/* Mật khẩu */}
                 <View style={styles.inputGroup}>
                   <Text style={styles.inputLabel}>Mật khẩu (tối thiểu 6 ký tự) *</Text>
-                  <View
+                  <Pressable
                     style={[
                       styles.inputWrapper,
                       focusedInput === 'regPass' && styles.inputWrapperFocused,
                     ]}
+                    onPress={() => regPasswordRef.current?.focus()}
                   >
                     <Ionicons
                       name="lock-closed-outline"
@@ -940,6 +966,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                       style={styles.fieldIcon}
                     />
                     <TextInput
+                      ref={regPasswordRef}
                       style={styles.textInput}
                       placeholder="Tạo mật khẩu"
                       placeholderTextColor="#94a3b8"
@@ -959,7 +986,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                         color="#64748b"
                       />
                     </TouchableOpacity>
-                  </View>
+                  </Pressable>
 
                   {/* Password Strength Meter */}
                   {password.length > 0 && (
@@ -994,11 +1021,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                 {/* Xác nhận mật khẩu */}
                 <View style={styles.inputGroup}>
                   <Text style={styles.inputLabel}>Xác nhận mật khẩu *</Text>
-                  <View
+                  <Pressable
                     style={[
                       styles.inputWrapper,
                       focusedInput === 'confirmPass' && styles.inputWrapperFocused,
                     ]}
+                    onPress={() => regConfirmPasswordRef.current?.focus()}
                   >
                     <Ionicons
                       name="lock-closed-outline"
@@ -1007,6 +1035,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                       style={styles.fieldIcon}
                     />
                     <TextInput
+                      ref={regConfirmPasswordRef}
                       style={styles.textInput}
                       placeholder="Nhập lại mật khẩu"
                       placeholderTextColor="#94a3b8"
@@ -1026,7 +1055,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                         color="#64748b"
                       />
                     </TouchableOpacity>
-                  </View>
+                  </Pressable>
                 </View>
 
                 {/* Submit Register Button */}
@@ -1073,9 +1102,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
 
                 <View style={styles.inputGroup}>
                   <Text style={styles.inputLabel}>Email của bạn *</Text>
-                  <View style={styles.inputWrapper}>
+                  <Pressable
+                    style={styles.inputWrapper}
+                    onPress={() => forgotEmailRef.current?.focus()}
+                  >
                     <Ionicons name="mail-outline" size={18} color="#64748b" style={styles.fieldIcon} />
                     <TextInput
+                      ref={forgotEmailRef}
                       style={styles.textInput}
                       placeholder="vd: patient@gmail.com"
                       placeholderTextColor="#94a3b8"
@@ -1084,7 +1117,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                       autoCapitalize="none"
                       keyboardType="email-address"
                     />
-                  </View>
+                  </Pressable>
                 </View>
 
                 <TouchableOpacity
@@ -1127,7 +1160,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                 </View>
 
                 {/* 6 Discrete PIN Boxes Visualizer */}
-                <View style={styles.pinBoxesContainer}>
+                <Pressable
+                  style={styles.pinBoxesContainer}
+                  onPress={() => otpInputRef.current?.focus()}
+                >
                   {Array.from({ length: 6 }).map((_, idx) => {
                     const digit = otpCode[idx] || '';
                     const isCurrent = otpCode.length === idx;
@@ -1144,11 +1180,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                       </View>
                     );
                   })}
-                </View>
+                </Pressable>
 
                 {/* Real TextInput */}
-                <View style={styles.hiddenInputWrapper}>
+                <Pressable
+                  style={styles.hiddenInputWrapper}
+                  onPress={() => otpInputRef.current?.focus()}
+                >
                   <TextInput
+                    ref={otpInputRef}
                     style={styles.hiddenTextInput}
                     placeholder="Nhập 6 số OTP"
                     placeholderTextColor="#cbd5e1"
@@ -1158,7 +1198,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                     maxLength={6}
                     autoFocus
                   />
-                </View>
+                </Pressable>
 
                 <TouchableOpacity
                   style={styles.formSubmitButton}
@@ -1196,10 +1236,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                 </View>
 
                 <View style={styles.inputGroup}>
-                  <Text style={styles.inputLabel}>Mật khẩu mới (tối thiểu 6 ký tự) *</Text>
-                  <View style={styles.inputWrapper}>
+                  <Text style={styles.inputLabel}>Mật khẩu mới (tối thiểu 8 ký tự) *</Text>
+                  <Pressable
+                    style={styles.inputWrapper}
+                    onPress={() => resetPasswordRef.current?.focus()}
+                  >
                     <Ionicons name="lock-closed-outline" size={18} color="#64748b" style={styles.fieldIcon} />
                     <TextInput
+                      ref={resetPasswordRef}
                       style={styles.textInput}
                       placeholder="Nhập mật khẩu mới"
                       placeholderTextColor="#94a3b8"
@@ -1217,7 +1261,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                         color="#64748b"
                       />
                     </TouchableOpacity>
-                  </View>
+                  </Pressable>
                 </View>
 
                 <TouchableOpacity
@@ -1888,7 +1932,8 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '600',
     color: '#0f172a',
-    height: '100%',
+    alignSelf: 'stretch',
+    paddingVertical: 0,
   },
   eyeButton: {
     padding: 6,

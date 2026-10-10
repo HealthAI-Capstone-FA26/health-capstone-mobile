@@ -77,17 +77,22 @@ export const authService = {
 
   // Xác thực OTP quên mật khẩu -> Nhận resetToken
   async verifyResetPasswordOtp(data: VerifyOtpDto): Promise<{ message: string; resetToken: string }> {
-    return apiFetch<{ message: string; resetToken: string }>('/auth/verify-reset-password-otp', {
+    return apiFetch<{ message: string; resetToken: string }>('/auth/forgot-password/verify-otp', {
       method: 'POST',
       body: JSON.stringify(data),
     });
   },
 
   // Đặt lại mật khẩu mới bằng resetToken
-  async resetPassword(resetToken: string, newPassword: string): Promise<{ message: string }> {
-    return apiFetch<{ message: string }>('/auth/reset-password', {
+  async resetPassword(resetToken: string, newPassword: string, confirmNewPassword?: string): Promise<{ message: string }> {
+    const confirm = confirmNewPassword && confirmNewPassword.trim() ? confirmNewPassword : newPassword;
+    return apiFetch<{ message: string }>('/auth/forgot-password/reset-password', {
       method: 'POST',
-      body: JSON.stringify({ resetToken, newPassword }),
+      body: JSON.stringify({
+        resetToken,
+        newPassword,
+        confirmNewPassword: confirm,
+      }),
     });
   },
 
