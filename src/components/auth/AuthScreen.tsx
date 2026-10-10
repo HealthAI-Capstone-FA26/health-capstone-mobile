@@ -100,6 +100,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [resetToken, setResetToken] = useState('');
 
   // UI Enhancement states
@@ -108,6 +109,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmNewPassword, setShowConfirmNewPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -125,6 +127,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
   const forgotEmailRef = useRef<TextInput>(null);
   const otpInputRef = useRef<TextInput>(null);
   const resetPasswordRef = useRef<TextInput>(null);
+  const confirmResetPasswordRef = useRef<TextInput>(null);
 
   // Slider definition
   const SLIDES = [
@@ -352,18 +355,25 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
     }
   };
 
-  // 6. Đặt lại Mật Khẩu Mới
+  // 6. Đặt lại Mật Khẩu Mới (2 bước kiểm tra: độ dài >= 8 và mật khẩu xác nhận phải khớp)
   const handleResetPassword = async () => {
     clearMessages();
     if (newPassword.length < 8) {
       setErrorMessage('Mật khẩu mới phải có ít nhất 8 ký tự.');
       return;
     }
+    if (newPassword !== confirmNewPassword) {
+      setErrorMessage('Mật khẩu xác nhận không khớp. Vui lòng kiểm tra lại.');
+      return;
+    }
 
     setIsSubmitting(true);
     try {
-      const res = await authService.resetPassword(resetToken, newPassword, newPassword);
-      Alert.alert('Thành công', res?.message || 'Đổi mật khẩu thành công! Vui lòng đăng nhập lại.');
+      const res = await authService.resetPassword(resetToken, newPassword, confirmNewPassword);
+      Alert.alert('Thành công 🎉', res?.message || 'Đổi mật khẩu thành công! Vui lòng đăng nhập lại bằng mật khẩu mới.');
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setResetToken('');
       setViewMode('login');
       setStep('form');
     } catch (err: any) {
@@ -1222,7 +1232,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
               </View>
             )}
 
-            {/* STEP 3: TẠO MẬT KHẨU MỚI */}
+            {/* STEP 3: TẠO MẬT KHẨU MỚI (YÊU CẦU NHẬP 2 LẦN ĐỐI CHIẾU) */}
             {step === 'reset-password' && (
               <View style={styles.formInputsContainer}>
                 <View style={styles.forgotHeaderBox}>
@@ -1231,17 +1241,26 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                   </View>
                   <Text style={styles.stepTitle}>Tạo Mật Khẩu Mới</Text>
                   <Text style={styles.stepSubtitle}>
-                    Vui lòng nhập mật khẩu mới để hoàn tất khôi phục tài khoản.
+                    Vui lòng nhập mật khẩu mới và xác nhận lại để hoàn tất khôi phục tài khoản.
                   </Text>
                 </View>
 
+                {/* Input 1: Mật khẩu mới */}
                 <View style={styles.inputGroup}>
                   <Text style={styles.inputLabel}>Mật khẩu mới (tối thiểu 8 ký tự) *</Text>
                   <Pressable
-                    style={styles.inputWrapper}
+                    style={[
+                      styles.inputWrapper,
+                      focusedInput === 'newPass' && styles.inputWrapperFocused,
+                    ]}
                     onPress={() => resetPasswordRef.current?.focus()}
                   >
-                    <Ionicons name="lock-closed-outline" size={18} color="#64748b" style={styles.fieldIcon} />
+                    <Ionicons
+                      name="lock-closed-outline"
+                      size={18}
+                      color={focusedInput === 'newPass' ? '#0052cc' : '#64748b'}
+                      style={styles.fieldIcon}
+                    />
                     <TextInput
                       ref={resetPasswordRef}
                       style={styles.textInput}
@@ -1250,6 +1269,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                       secureTextEntry={!showNewPassword}
                       value={newPassword}
                       onChangeText={setNewPassword}
+                      onFocus={() => setFocusedInput('newPass')}
+                      onBlur={() => setFocusedInput(null)}
                     />
                     <TouchableOpacity
                       onPress={() => setShowNewPassword(!showNewPassword)}
@@ -1257,6 +1278,46 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                     >
                       <Ionicons
                         name={showNewPassword ? 'eye-off-outline' : 'eye-outline'}
+                        size={20}
+                        color="#64748b"
+                      />
+                    </TouchableOpacity>
+                  </Pressable>
+                </View>
+
+                {/* Input 2: Xác nhận mật khẩu mới (Lần 2) */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Xác nhận mật khẩu mới *</Text>
+                  <Pressable
+                    style={[
+                      styles.inputWrapper,
+                      focusedInput === 'confirmNewPass' && styles.inputWrapperFocused,
+                    ]}
+                    onPress={() => confirmResetPasswordRef.current?.focus()}
+                  >
+                    <Ionicons
+                      name="lock-closed-outline"
+                      size={18}
+                      color={focusedInput === 'confirmNewPass' ? '#0052cc' : '#64748b'}
+                      style={styles.fieldIcon}
+                    />
+                    <TextInput
+                      ref={confirmResetPasswordRef}
+                      style={styles.textInput}
+                      placeholder="Nhập lại mật khẩu mới"
+                      placeholderTextColor="#94a3b8"
+                      secureTextEntry={!showConfirmNewPassword}
+                      value={confirmNewPassword}
+                      onChangeText={setConfirmNewPassword}
+                      onFocus={() => setFocusedInput('confirmNewPass')}
+                      onBlur={() => setFocusedInput(null)}
+                    />
+                    <TouchableOpacity
+                      onPress={() => setShowConfirmNewPassword(!showConfirmNewPassword)}
+                      style={styles.eyeButton}
+                    >
+                      <Ionicons
+                        name={showConfirmNewPassword ? 'eye-off-outline' : 'eye-outline'}
                         size={20}
                         color="#64748b"
                       />
