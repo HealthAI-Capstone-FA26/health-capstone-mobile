@@ -50,6 +50,15 @@ export default function HomeScreen() {
 
   const handleServicePress = (serviceName: string) => {
     setSelectedService(serviceName);
+    const lower = serviceName.toLowerCase();
+    if (lower.includes('đặt lịch') || lower.includes('bác sĩ') || lower.includes('khám')) {
+      router.push('/appointments' as any);
+      return;
+    }
+    if (lower.includes('điện tim') || lower.includes('hồ sơ') || lower.includes('xét nghiệm') || lower.includes('đơn thuốc') || lower.includes('kết quả')) {
+      router.push('/results' as any);
+      return;
+    }
     Alert.alert(
       serviceName,
       `Bạn đang mở tính năng "${serviceName}". Hệ thống đang liên kết dữ liệu với Hồ sơ Bệnh án điện tử của bạn.`,
