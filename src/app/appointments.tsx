@@ -1,217 +1,610 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Platform,
+  TextInput,
+  ActivityIndicator,
+  RefreshControl,
   Alert,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
 import { useAuth } from '@/context/auth-context';
 import { AuthScreen } from '@/components/auth/AuthScreen';
+import {
+  doctorService,
+  type DoctorResponse,
+  CARDIOLOGY_SPECIALIZATIONS,
+  getSpecializationLabel,
+} from '@/services/doctor.service';
+import { patientService, type PatientResponse } from '@/services/patient.service';
+import {
+  appointmentService,
+  type AppointmentSlotResponse,
+  type AppointmentItem,
+} from '@/services/appointment.service';
 
-interface DoctorOption {
-  id: string;
-  name: string;
-  title: string;
-  specialty: string;
-  rating: number;
-  avatarBg: string;
-}
-
-const DOCTORS: DoctorOption[] = [
-  {
-    id: 'doc-1',
-    name: 'TS. BS. Lê Minh Trí',
-    title: 'Trưởng khoa Tim mạch can thiệp',
-    specialty: 'Bệnh mạch vành & Can thiệp mạch',
-    rating: 4.9,
-    avatarBg: '#dbeafe',
-  },
-  {
-    id: 'doc-2',
-    name: 'BSCKII. Vũ Hoàng Yến',
-    title: 'Phó khoa Nhịp học tim',
-    specialty: 'Rối loạn nhịp & Đặt máy tạo nhịp',
-    rating: 5.0,
-    avatarBg: '#fce7f3',
-  },
-  {
-    id: 'doc-3',
-    name: 'ThS. BS. Nguyễn Hoài Nam',
-    title: 'Chuyên gia Siêu âm tim Doppler',
-    specialty: 'Bệnh van tim & Tăng huyết áp',
-    rating: 4.8,
-    avatarBg: '#e0e7ff',
-  },
-];
-
-const TIME_SLOTS = [
-  '08:00 - 08:30',
-  '09:00 - 09:30',
-  '10:00 - 10:30',
-  '14:00 - 14:30',
-  '15:00 - 15:30',
-  '16:00 - 16:30',
-];
-
-const SERVICES = [
-  { id: 'srv-1', name: 'Khám Tim Mạch Tổng Quát', price: '350.000đ', icon: 'heart-outline' },
-  { id: 'srv-2', name: 'Đo Điện Tâm Đồ ECG & AI', price: '250.000đ', icon: 'pulse-outline' },
-  { id: 'srv-3', name: 'Siêu Âm Doppler Tim Màu', price: '500.000đ', icon: 'analytics-outline' },
-  { id: 'srv-4', name: 'Khám Tái Khám Tăng Huyết Áp', price: '300.000đ', icon: 'fitness-outline' },
+const QUICK_CARDIOLOGY_SYMPTOMS = [
+  'Đau thắt ngực',
+  'Khó thở khi gắng sức',
+  'Hồi hộp tim đập nhanh',
+  'Tăng huyết áp khó kiểm soát',
+  'Tái khám sau can thiệp stent',
+  'Phù hai chi dưới',
+  'Chóng mặt, choáng váng',
 ];
 
 export default function AppointmentsScreen() {
-  const router = useRouter();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'my-appointments' | 'new-booking'>('my-appointments');
-  const [selectedDoctor, setSelectedDoctor] = useState(DOCTORS[0].id);
-  const [selectedSlot, setSelectedSlot] = useState(TIME_SLOTS[0]);
-  const [selectedService, setSelectedService] = useState(SERVICES[0].id);
+
+  // --- Real Data States ---
+  const [myAppointments, setMyAppointments] = useState<AppointmentItem[]>([]);
+  const [isLoadingAppointments, setIsLoadingAppointments] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const [patients, setPatients] = useState<PatientResponse[]>([]);
+  const [doctors, setDoctors] = useState<DoctorResponse[]>([]);
+  const [slots, setSlots] = useState<AppointmentSlotResponse[]>([]);
+  const [isLoadingInit, setIsLoadingInit] = useState(false);
+  const [isLoadingSlots, setIsLoadingSlots] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // --- Form Selection States ---
+  const [selectedPatientId, setSelectedPatientId] = useState<string>('');
+  const [selectedSpecialization, setSelectedSpecialization] = useState<string>('all');
+  const [selectedDoctorId, setSelectedDoctorId] = useState<string>('');
+  const [selectedDate, setSelectedDate] = useState<string>(() => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    return tomorrow.toISOString().split('T')[0];
+  });
+  const [selectedSlotId, setSelectedSlotId] = useState<string>('');
+  const [serviceLevel, setServiceLevel] = useState<'standard' | 'vip'>('standard');
+  const [reasonForVisit, setReasonForVisit] = useState<string>('');
+
+  // 7 Upcoming Days
+  const next7Days = useMemo(() => {
+    const days = [];
+    const today = new Date();
+    const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date();
+      d.setDate(today.getDate() + i);
+      const dateStr = d.toISOString().split('T')[0];
+      const dayOfWeek = d.getDay();
+      const label = i === 0 ? 'Hôm nay' : i === 1 ? 'Ngày mai' : dayNames[dayOfWeek];
+      const dateDisplay = `${d.getDate()}/${d.getMonth() + 1}`;
+      days.push({ dateStr, label, dateDisplay, isToday: i === 0 });
+    }
+    return days;
+  }, []);
+
+  // Fetch My Appointments
+  const loadAppointments = useCallback(async (isRefresh = false) => {
+    if (!isAuthenticated) return;
+    if (isRefresh) setRefreshing(true);
+    else setIsLoadingAppointments(true);
+
+    try {
+      const data = await appointmentService.getMyAppointments();
+      setMyAppointments(Array.isArray(data) ? data : []);
+    } catch (err: any) {
+      console.warn('Lỗi lấy danh sách lịch hẹn:', err);
+    } finally {
+      setIsLoadingAppointments(false);
+      setRefreshing(false);
+    }
+  }, [isAuthenticated]);
+
+  // Initial Form Data (Patients & Doctors)
+  const loadFormData = useCallback(async () => {
+    if (!isAuthenticated) return;
+    setIsLoadingInit(true);
+    try {
+      const [patientList, doctorList] = await Promise.all([
+        patientService.getMyPatients().catch(() => []),
+        doctorService.getDoctors().catch(() => []),
+      ]);
+
+      const validPatients = Array.isArray(patientList) ? patientList : [];
+      setPatients(validPatients);
+      if (validPatients.length > 0 && !selectedPatientId) {
+        setSelectedPatientId(validPatients[0].patientId);
+      }
+
+      const activeDocs = Array.isArray(doctorList) ? doctorList.filter((d) => d.isActive) : [];
+      setDoctors(activeDocs);
+      if (activeDocs.length > 0 && !selectedDoctorId) {
+        setSelectedDoctorId(activeDocs[0].doctorId);
+      }
+    } catch (err) {
+      console.warn('Lỗi tải dữ liệu đăng ký khám:', err);
+    } finally {
+      setIsLoadingInit(false);
+    }
+  }, [isAuthenticated, selectedPatientId, selectedDoctorId]);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      loadAppointments();
+      loadFormData();
+    }
+  }, [isAuthenticated, loadAppointments, loadFormData]);
+
+  // Filter Doctors by Specialization
+  const filteredDoctors = useMemo(() => {
+    if (selectedSpecialization === 'all') return doctors;
+    return doctors.filter((doc) => doc.specialization === selectedSpecialization);
+  }, [doctors, selectedSpecialization]);
+
+  // When specialization filter changes, auto-select first available doctor
+  useEffect(() => {
+    if (filteredDoctors.length > 0) {
+      if (!filteredDoctors.some((d) => d.doctorId === selectedDoctorId)) {
+        setSelectedDoctorId(filteredDoctors[0].doctorId);
+      }
+    } else {
+      setSelectedDoctorId('');
+      setSlots([]);
+      setSelectedSlotId('');
+    }
+  }, [filteredDoctors, selectedDoctorId]);
+
+  // Load Slots whenever Doctor or Date changes
+  useEffect(() => {
+    if (!selectedDoctorId || !selectedDate) {
+      setSlots([]);
+      setSelectedSlotId('');
+      return;
+    }
+
+    let isMounted = true;
+    const fetchSlots = async () => {
+      setIsLoadingSlots(true);
+      try {
+        const freeSlots = await appointmentService.getFreeSlots(selectedDoctorId, selectedDate);
+        if (isMounted) {
+          const valid = Array.isArray(freeSlots) ? freeSlots : [];
+          setSlots(valid);
+          if (valid.length > 0) {
+            setSelectedSlotId(valid[0].slotId);
+          } else {
+            setSelectedSlotId('');
+          }
+        }
+      } catch (err) {
+        if (isMounted) {
+          setSlots([]);
+          setSelectedSlotId('');
+        }
+      } finally {
+        if (isMounted) setIsLoadingSlots(false);
+      }
+    };
+
+    fetchSlots();
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedDoctorId, selectedDate]);
+
+  // Helper: Format Time Slot UTC
+  const formatSlotTime = (isoString?: string) => {
+    if (!isoString) return '';
+    try {
+      const d = new Date(isoString);
+      const hours = String(d.getUTCHours()).padStart(2, '0');
+      const minutes = String(d.getUTCMinutes()).padStart(2, '0');
+      return `${hours}:${minutes}`;
+    } catch {
+      return '';
+    }
+  };
+
+  const formatSlotRange = (start?: string, end?: string) => {
+    if (!start || !end) return '';
+    return `${formatSlotTime(start)} - ${formatSlotTime(end)}`;
+  };
+
+  // Helper to format clean doctor display name without repeating titles
+  const formatDoctorDisplayName = (doc?: { fullName?: string; title?: string | null }) => {
+    if (!doc) return 'Bác sĩ Tim Mạch';
+    const fullName = (doc.fullName || '').trim();
+    if (/^(BS|TS|PGS|ThS|Bác sĩ)/i.test(fullName)) {
+      return fullName;
+    }
+    if (doc.title && doc.title.trim()) {
+      const cleanTitle = doc.title.trim().replace(/\.+$/, '');
+      return `${cleanTitle} ${fullName}`;
+    }
+    return fullName || 'Bác sĩ Tim Mạch';
+  };
+
+  // Status mapping badge
+  const renderStatusBadge = (status: string) => {
+    switch (status) {
+      case 'confirmed':
+        return (
+          <View style={[styles.statusBadge, { backgroundColor: '#dcfce7' }]}>
+            <View style={[styles.statusDot, { backgroundColor: '#16a34a' }]} />
+            <Text style={[styles.statusText, { color: '#15803d' }]}>ĐÃ XÁC NHẬN</Text>
+          </View>
+        );
+      case 'checked_in':
+      case 'in_progress':
+        return (
+          <View style={[styles.statusBadge, { backgroundColor: '#dbeafe' }]}>
+            <View style={[styles.statusDot, { backgroundColor: '#2563eb' }]} />
+            <Text style={[styles.statusText, { color: '#1d4ed8' }]}>ĐANG KHÁM</Text>
+          </View>
+        );
+      case 'completed':
+        return (
+          <View style={[styles.statusBadge, { backgroundColor: '#f1f5f9' }]}>
+            <View style={[styles.statusDot, { backgroundColor: '#64748b' }]} />
+            <Text style={[styles.statusText, { color: '#475569' }]}>HOÀN THÀNH</Text>
+          </View>
+        );
+      case 'cancelled':
+        return (
+          <View style={[styles.statusBadge, { backgroundColor: '#ffe4e6' }]}>
+            <View style={[styles.statusDot, { backgroundColor: '#e11d48' }]} />
+            <Text style={[styles.statusText, { color: '#be123c' }]}>ĐÃ HỦY</Text>
+          </View>
+        );
+      default:
+        return (
+          <View style={[styles.statusBadge, { backgroundColor: '#fef3c7' }]}>
+            <View style={[styles.statusDot, { backgroundColor: '#d97706' }]} />
+            <Text style={[styles.statusText, { color: '#b45309' }]}>CHỜ XÁC NHẬN</Text>
+          </View>
+        );
+    }
+  };
+
+  // Handle Cancel Appointment
+  const handleCancelAppointment = (item: AppointmentItem) => {
+    Alert.alert(
+      'Hủy lịch hẹn',
+      `Bạn có chắc chắn muốn hủy lịch khám với ${item.doctor?.fullName || 'Bác sĩ'} không?`,
+      [
+        { text: 'Quay lại', style: 'cancel' },
+        {
+          text: 'Xác nhận hủy',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await appointmentService.cancelAppointment(item.appointmentId);
+              Alert.alert('Thành công', 'Lịch hẹn đã được hủy thành công.');
+              loadAppointments();
+            } catch (err: any) {
+              Alert.alert('Lỗi', err?.message || 'Không thể hủy lịch hẹn.');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  // Handle Booking Submit
+  const handleBookingConfirm = async () => {
+    if (!selectedPatientId) {
+      Alert.alert('Thông báo', 'Vui lòng chọn hồ sơ bệnh nhân đi khám.');
+      return;
+    }
+    if (!selectedDoctorId) {
+      Alert.alert('Thông báo', 'Vui lòng chọn bác sĩ tim mạch phụ trách.');
+      return;
+    }
+    if (!selectedSlotId) {
+      Alert.alert('Thông báo', 'Vui lòng chọn khung giờ khám còn trống.');
+      return;
+    }
+
+    const selectedDoc = doctors.find((d) => d.doctorId === selectedDoctorId);
+    const selectedSlotObj = slots.find((s) => s.slotId === selectedSlotId);
+    const timeDisplay = selectedSlotObj
+      ? formatSlotRange(selectedSlotObj.slotStartTime, selectedSlotObj.slotEndTime)
+      : '';
+
+    setIsSubmitting(true);
+    try {
+      const finalReason = `${serviceLevel === 'vip' ? '[Khám VIP] ' : ''}${
+        reasonForVisit.trim() || 'Khám tim mạch định kỳ'
+      }`;
+
+      const res = await appointmentService.createAppointment({
+        patientId: selectedPatientId,
+        doctorId: selectedDoctorId,
+        slotId: selectedSlotId,
+        reasonForVisit: finalReason,
+        priority: serviceLevel === 'vip' ? 'urgent' : 'normal',
+      });
+
+      Alert.alert(
+        'Đặt lịch thành công! 🎉',
+        `Mã lịch hẹn: ${res.appointmentCode || 'TM-OK'}\nBác sĩ: ${
+          selectedDoc?.fullName || 'Chuyên khoa'
+        }\nKhung giờ: ${timeDisplay}\nNgày khám: ${selectedDate}\n\nVui lòng có mặt trước giờ hẹn 15 phút tại Quầy tiếp đón Tầng 1.`,
+        [
+          {
+            text: 'Xem Lịch Của Tôi',
+            onPress: () => {
+              setActiveTab('my-appointments');
+              loadAppointments();
+            },
+          },
+        ]
+      );
+    } catch (err: any) {
+      Alert.alert('Đặt lịch thất bại', err?.message || 'Không thể đặt lịch khám lúc này.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   if (!isAuthenticated) {
     return <AuthScreen onSuccess={() => {}} />;
   }
 
-  const handleBookingConfirm = () => {
-    const doc = DOCTORS.find((d) => d.id === selectedDoctor);
-    const srv = SERVICES.find((s) => s.id === selectedService);
-    Alert.alert(
-      'Đặt lịch thành công! 🎉',
-      `Bác sĩ: ${doc?.name}\nDịch vụ: ${srv?.name}\nKhung giờ: ${selectedSlot}\n\nNhân viên y tế sẽ liên hệ với bạn trong vòng 15 phút để xác nhận.`,
-      [{ text: 'Xem lịch khám', onPress: () => setActiveTab('my-appointments') }]
-    );
-  };
+  const selectedDoctorObj = doctors.find((d) => d.doctorId === selectedDoctorId);
+  const selectedSlotObj = slots.find((s) => s.slotId === selectedSlotId);
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      {/* Top Header */}
+      {/* Top Header Bar */}
       <View style={styles.headerBar}>
         <View>
           <Text style={styles.headerSub}>PHÒNG KHÁM TIM MẠCH 4AM</Text>
-          <Text style={styles.headerTitle}>Lịch Hẹn Khám Bệnh</Text>
+          <Text style={styles.headerTitle}>Lịch Hẹn & Đặt Khám</Text>
         </View>
         <TouchableOpacity
           style={styles.headerActionBtn}
-          onPress={() => Alert.alert('Hỗ trợ', 'Hotline tổng đài đặt hẹn 24/7: 1900 1999 (Miễn cước)')}
+          onPress={() =>
+            Alert.alert('Tổng đài hỗ trợ 4AM', 'Hotline tư vấn và cấp cứu tim mạch 24/7:\n📞 1900 1999 (Miễn phí)')
+          }
         >
           <Ionicons name="call" size={18} color="#0052cc" />
         </TouchableOpacity>
       </View>
 
-      {/* Segmented Tab */}
-      <View style={styles.tabBar}>
-        <TouchableOpacity
-          style={[styles.tabItem, activeTab === 'my-appointments' && styles.tabItemActive]}
-          onPress={() => setActiveTab('my-appointments')}
-        >
-          <Ionicons
-            name="calendar"
-            size={16}
-            color={activeTab === 'my-appointments' ? '#0052cc' : '#64748b'}
-            style={{ marginRight: 6 }}
-          />
-          <Text style={[styles.tabText, activeTab === 'my-appointments' && styles.tabTextActive]}>
-            Lịch Của Tôi (1)
-          </Text>
-        </TouchableOpacity>
+      {/* Segmented Tab Bar */}
+      <View style={styles.tabBarContainer}>
+        <View style={styles.segmentedControl}>
+          <TouchableOpacity
+            style={[styles.segmentBtn, activeTab === 'my-appointments' && styles.segmentBtnActive]}
+            onPress={() => setActiveTab('my-appointments')}
+            activeOpacity={0.8}
+          >
+            <Ionicons
+              name="calendar"
+              size={15}
+              color={activeTab === 'my-appointments' ? '#0052cc' : '#64748b'}
+              style={{ marginRight: 6 }}
+            />
+            <Text
+              style={[
+                styles.segmentBtnText,
+                activeTab === 'my-appointments' && styles.segmentBtnTextActive,
+              ]}
+            >
+              Lịch Của Tôi {myAppointments.length > 0 ? `(${myAppointments.length})` : ''}
+            </Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[styles.tabItem, activeTab === 'new-booking' && styles.tabItemActive]}
-          onPress={() => setActiveTab('new-booking')}
-        >
-          <Ionicons
-            name="add-circle"
-            size={16}
-            color={activeTab === 'new-booking' ? '#0052cc' : '#64748b'}
-            style={{ marginRight: 6 }}
-          />
-          <Text style={[styles.tabText, activeTab === 'new-booking' && styles.tabTextActive]}>
-            Đặt Hẹn Mới
-          </Text>
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.segmentBtn, activeTab === 'new-booking' && styles.segmentBtnActive]}
+            onPress={() => setActiveTab('new-booking')}
+            activeOpacity={0.8}
+          >
+            <Ionicons
+              name="add-circle"
+              size={15}
+              color={activeTab === 'new-booking' ? '#0052cc' : '#64748b'}
+              style={{ marginRight: 6 }}
+            />
+            <Text
+              style={[
+                styles.segmentBtnText,
+                activeTab === 'new-booking' && styles.segmentBtnTextActive,
+              ]}
+            >
+              Đặt Hẹn Mới
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          activeTab === 'my-appointments' ? (
+            <RefreshControl refreshing={refreshing} onRefresh={() => loadAppointments(true)} />
+          ) : undefined
+        }
       >
         {activeTab === 'my-appointments' ? (
-          /* TAB 1: DANH SÁCH LỊCH KHÁM CỦA TÔI */
+          /* ======================================================== */
+          /* TAB 1: DANH SÁCH LỊCH KHÁM CỦA TÔI                       */
+          /* ======================================================== */
           <View style={styles.tabContent}>
-            {/* Upcoming Appointment Card */}
-            <View style={styles.ticketCard}>
-              <View style={styles.ticketBadgeRow}>
-                <View style={styles.confirmedBadge}>
-                  <View style={styles.greenPulse} />
-                  <Text style={styles.confirmedText}>ĐÃ XÁC NHẬN</Text>
-                </View>
-                <Text style={styles.ticketId}>Mã số: #TM-24089</Text>
+            {isLoadingAppointments ? (
+              <View style={styles.centerBox}>
+                <ActivityIndicator size="large" color="#0052cc" />
+                <Text style={styles.loadingText}>Đang tải danh sách lịch khám...</Text>
               </View>
-
-              <View style={styles.ticketMain}>
-                <View style={styles.doctorAvatarBox}>
-                  <Ionicons name="medkit" size={24} color="#0052cc" />
+            ) : myAppointments.length === 0 ? (
+              /* Empty State */
+              <View style={styles.emptyCard}>
+                <View style={styles.emptyIconCircle}>
+                  <Ionicons name="calendar-outline" size={36} color="#0052cc" />
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.ticketDoctorName}>TS. BS. Lê Minh Trí</Text>
-                  <Text style={styles.ticketSpecialty}>Khoa Tim Mạch Can Thiệp</Text>
-                  <Text style={styles.ticketClinic}>Phòng khám 302 • Tầng 3 • Tòa nhà A</Text>
-                </View>
-              </View>
-
-              <View style={styles.ticketDivider} />
-
-              <View style={styles.ticketDetailRow}>
-                <View style={styles.detailItem}>
-                  <Ionicons name="calendar-outline" size={15} color="#64748b" />
-                  <Text style={styles.detailLabel}>Ngày khám:</Text>
-                  <Text style={styles.detailVal}>Thứ 6, 24/10/2026</Text>
-                </View>
-                <View style={styles.detailItem}>
-                  <Ionicons name="time-outline" size={15} color="#64748b" />
-                  <Text style={styles.detailLabel}>Khung giờ:</Text>
-                  <Text style={styles.detailVal}>09:00 - 09:30</Text>
-                </View>
-              </View>
-
-              <View style={styles.ticketActionRow}>
+                <Text style={styles.emptyTitle}>Chưa có lịch khám nào</Text>
+                <Text style={styles.emptyDesc}>
+                  Bạn chưa có lịch hẹn khám tim mạch nào sắp tới. Hãy đặt lịch ngay để được bác sĩ chuyên khoa thăm khám.
+                </Text>
                 <TouchableOpacity
-                  style={styles.directionBtn}
-                  onPress={() => Alert.alert('Chỉ đường', 'Địa chỉ: 4AM Clinic - 268 Lý Thường Kiệt, Q.10, TP.HCM')}
+                  style={styles.emptyBtn}
+                  onPress={() => setActiveTab('new-booking')}
+                  activeOpacity={0.85}
                 >
-                  <Ionicons name="navigate-outline" size={16} color="#0052cc" />
-                  <Text style={styles.directionBtnText}>Chỉ đường</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={styles.cancelBtn}
-                  onPress={() =>
-                    Alert.alert('Xác nhận', 'Bạn có chắc chắn muốn dời hoặc hủy lịch khám này?', [
-                      { text: 'Đóng', style: 'cancel' },
-                      { text: 'Hủy lịch', style: 'destructive' },
-                    ])
-                  }
-                >
-                  <Text style={styles.cancelBtnText}>Dời / Hủy</Text>
+                  <Ionicons name="add-circle" size={18} color="#ffffff" style={{ marginRight: 6 }} />
+                  <Text style={styles.emptyBtnText}>Đặt lịch khám ngay</Text>
                 </TouchableOpacity>
               </View>
-            </View>
+            ) : (
+              /* List of Real Appointments */
+              myAppointments.map((item) => {
+                const docSpecialty = getSpecializationLabel(item.doctor?.specialization);
+                const timeRange = item.slot
+                  ? formatSlotRange(item.slot.slotStartTime, item.slot.slotEndTime)
+                  : formatSlotTime(item.appointmentTime);
+                const dateDisplay = item.appointmentDate
+                  ? new Date(item.appointmentDate).toLocaleDateString('vi-VN', {
+                      weekday: 'short',
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric',
+                    })
+                  : 'Chưa cập nhật';
+
+                const canCancel = item.status === 'pending' || item.status === 'confirmed';
+
+                return (
+                  <View key={item.appointmentId} style={styles.ticketCard}>
+                    {/* Header Row */}
+                    <View style={styles.ticketBadgeRow}>
+                      {renderStatusBadge(item.status)}
+                      <View style={styles.ticketCodeChip}>
+                        <Ionicons name="receipt-outline" size={12} color="#64748b" />
+                        <Text style={styles.ticketId}>
+                          #{item.appointmentCode || item.appointmentId.slice(0, 8)}
+                        </Text>
+                      </View>
+                    </View>
+
+                    {/* Doctor Info */}
+                    <View style={styles.ticketMain}>
+                      <View style={styles.doctorAvatarBox}>
+                        <Ionicons name="heart-circle" size={24} color="#0052cc" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.ticketDoctorName} numberOfLines={1}>
+                          {formatDoctorDisplayName(item.doctor)}
+                        </Text>
+                        <View style={styles.specLocationRow}>
+                          <View style={styles.specMiniTag}>
+                            <Text style={styles.specMiniText}>{docSpecialty}</Text>
+                          </View>
+                          <Text style={styles.ticketClinic}>• Khu Tiếp Nhận SE01</Text>
+                        </View>
+                      </View>
+                    </View>
+
+                    {/* Perforated Separator with notches */}
+                    <View style={styles.perforatedRow}>
+                      <View style={styles.perforatedNotchLeft} />
+                      <View style={styles.perforatedLine} />
+                      <View style={styles.perforatedNotchRight} />
+                    </View>
+
+                    {/* 2-Column Grid Date & Time */}
+                    <View style={styles.ticketGridBox}>
+                      <View style={styles.ticketGridCol}>
+                        <View style={styles.gridColHeader}>
+                          <Ionicons name="calendar-outline" size={13} color="#0052cc" />
+                          <Text style={styles.gridColLabel}>NGÀY KHÁM</Text>
+                        </View>
+                        <Text style={styles.gridColValue} numberOfLines={1}>
+                          {dateDisplay}
+                        </Text>
+                      </View>
+
+                      <View style={styles.ticketGridDivider} />
+
+                      <View style={styles.ticketGridCol}>
+                        <View style={styles.gridColHeader}>
+                          <Ionicons name="time-outline" size={13} color="#0052cc" />
+                          <Text style={styles.gridColLabel}>KHUNG GIỜ</Text>
+                        </View>
+                        <Text style={styles.gridColValueHighlight} numberOfLines={1}>
+                          {timeRange || 'Theo lịch hẹn'}
+                        </Text>
+                      </View>
+                    </View>
+
+                    {/* Reason if available */}
+                    {item.reasonForVisit ? (
+                      <View style={styles.reasonBadge}>
+                        <View style={styles.reasonBadgeHeader}>
+                          <Ionicons name="fitness-outline" size={13} color="#0284c7" />
+                          <Text style={styles.reasonLabel}>Lý do khám / Triệu chứng:</Text>
+                        </View>
+                        <Text style={styles.reasonText}>
+                          {item.reasonForVisit}
+                        </Text>
+                      </View>
+                    ) : null}
+
+                    {/* Action Buttons */}
+                    <View style={styles.ticketActionRow}>
+                      <TouchableOpacity
+                        style={styles.directionBtn}
+                        onPress={() =>
+                          Alert.alert(
+                            'Địa chỉ phòng khám',
+                            'Phòng khám Tim Mạch 4AM Healthcare\n📍 268 Lý Thường Kiệt, Phường 14, Quận 10, TP.HCM\n☎️ Hotline: 1900 1999'
+                          )
+                        }
+                      >
+                        <Ionicons name="navigate-outline" size={15} color="#0052cc" />
+                        <Text style={styles.directionBtnText}>Chỉ đường</Text>
+                      </TouchableOpacity>
+
+                      {canCancel ? (
+                        <TouchableOpacity
+                          style={styles.cancelBtn}
+                          onPress={() => handleCancelAppointment(item)}
+                        >
+                          <Ionicons name="close-circle-outline" size={14} color="#e11d48" />
+                          <Text style={styles.cancelBtnText}>Hủy lịch</Text>
+                        </TouchableOpacity>
+                      ) : (
+                        <TouchableOpacity
+                          style={styles.rebookBtn}
+                          onPress={() => {
+                            if (item.doctor?.doctorId) {
+                              setSelectedDoctorId(item.doctor.doctorId);
+                            }
+                            setActiveTab('new-booking');
+                          }}
+                        >
+                          <Ionicons name="repeat-outline" size={14} color="#0052cc" />
+                          <Text style={styles.rebookBtnText}>Đặt lại</Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  </View>
+                );
+              })
+            )}
 
             {/* Quick Action: Book more */}
             <TouchableOpacity
               style={styles.quickBookBanner}
               onPress={() => setActiveTab('new-booking')}
+              activeOpacity={0.9}
             >
               <View style={{ flex: 1 }}>
                 <Text style={styles.quickBookTitle}>Cần đặt thêm lịch khám mới?</Text>
-                <Text style={styles.quickBookSub}>Đặt hẹn chuyên khoa chỉ với 3 bước đơn giản</Text>
+                <Text style={styles.quickBookSub}>Đặt hẹn chuyên khoa tim mạch trực tuyến dễ dàng</Text>
               </View>
               <View style={styles.quickBookArrow}>
                 <Ionicons name="arrow-forward" size={18} color="#ffffff" />
@@ -224,99 +617,315 @@ export default function AppointmentsScreen() {
                 <Ionicons name="information-circle" size={18} color="#0284c7" />
                 <Text style={styles.guideTitle}>Lưu ý trước khi đi khám tim mạch</Text>
               </View>
-              <Text style={styles.guideItem}>• Vui lòng nhịn ăn sáng ít nhất 6 tiếng nếu có chỉ định xét nghiệm đường huyết hoặc mỡ máu.</Text>
-              <Text style={styles.guideItem}>• Mang theo đơn thuốc đang sử dụng tại nhà để bác sĩ đối chiếu tương tác thuốc.</Text>
-              <Text style={styles.guideItem}>• Có mặt trước giờ hẹn 15 phút tại Quầy tiếp đón Tầng 1 để đo huyết áp ban đầu.</Text>
+              <Text style={styles.guideItem}>• Vui lòng nhịn ăn sáng ít nhất 6 tiếng nếu có xét nghiệm mỡ máu / đường huyết.</Text>
+              <Text style={styles.guideItem}>• Mang theo các toa thuốc và hồ sơ bệnh án cũ đang điều trị tại nhà.</Text>
+              <Text style={styles.guideItem}>• Có mặt trước giờ hẹn 15 phút tại Quầy tiếp đón Tầng 1 để kiểm tra sinh hiệu ban đầu.</Text>
             </View>
           </View>
         ) : (
-          /* TAB 2: ĐẶT LỊCH HẸN MỚI */
+          /* ======================================================== */
+          /* TAB 2: ĐẶT LỊCH HẸN MỚI (REAL API & CARDIOLOGY SPECIALTY) */
+          /* ======================================================== */
           <View style={styles.tabContent}>
-            {/* Step 1: Chọn dịch vụ */}
-            <Text style={styles.sectionHeading}>1. Chọn dịch vụ khám tim mạch</Text>
-            <View style={styles.serviceList}>
-              {SERVICES.map((srv) => {
-                const isSelected = selectedService === srv.id;
+            {/* STEP 1: HỒ SƠ BỆNH NHÂN */}
+            <View style={styles.sectionHeaderRow}>
+              <View style={styles.stepNumCircle}>
+                <Text style={styles.stepNumText}>1</Text>
+              </View>
+              <Text style={styles.sectionHeading}>Hồ sơ bệnh nhân</Text>
+            </View>
+
+            {patients.length === 0 ? (
+              <View style={styles.userProfileFallbackCard}>
+                <View style={styles.patientAvatarBox}>
+                  <Ionicons name="person" size={20} color="#0052cc" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.patientName}>{user?.fullName || 'Bệnh nhân'}</Text>
+                  <Text style={styles.patientSub}>Chưa có mã hồ sơ bệnh nhân liên kết</Text>
+                </View>
+                <View style={styles.activeCheck}>
+                  <Ionicons name="checkmark" size={14} color="#ffffff" />
+                </View>
+              </View>
+            ) : (
+              <View style={styles.singlePatientCard}>
+                <View style={styles.singlePatientAvatarBox}>
+                  <Ionicons name="person" size={22} color="#0052cc" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <Text style={styles.singlePatientName}>{patients[0].fullName}</Text>
+                    <View style={styles.singlePatientBadge}>
+                      <Text style={styles.singlePatientBadgeText}>Chính chủ</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.singlePatientCode}>
+                    Mã BN: <Text style={{ fontWeight: '700', color: '#0f172a' }}>{patients[0].patientCode}</Text>
+                    {patients[0].phoneNumber ? ` • ${patients[0].phoneNumber}` : ''}
+                  </Text>
+                  {patients[0].gender && (
+                    <Text style={styles.singlePatientSub}>
+                      Giới tính: {patients[0].gender === 'male' || patients[0].gender === 'Nam' ? 'Nam' : 'Nữ'}
+                      {patients[0].dateOfBirth ? ` • NS: ${new Date(patients[0].dateOfBirth).toLocaleDateString('vi-VN')}` : ''}
+                    </Text>
+                  )}
+                </View>
+                <View style={styles.singlePatientCheck}>
+                  <Ionicons name="checkmark" size={14} color="#ffffff" />
+                </View>
+              </View>
+            )}
+
+            {/* STEP 2: TRIỆU CHỨNG & LÝ DO ĐẾN KHÁM */}
+            <View style={styles.sectionHeaderRow}>
+              <View style={styles.stepNumCircle}>
+                <Text style={styles.stepNumText}>2</Text>
+              </View>
+              <Text style={styles.sectionHeading}>Lý do khám & Triệu chứng ban đầu</Text>
+            </View>
+
+            <View style={styles.inputCard}>
+              <TextInput
+                style={styles.textArea}
+                multiline
+                numberOfLines={3}
+                placeholder="Mô tả triệu chứng bệnh hoặc nhu cầu khám... (Ví dụ: Đau tức ngực trái khi gắng sức, hồi hộp khó thở, huyết áp tăng cao...)"
+                placeholderTextColor="#94a3b8"
+                value={reasonForVisit}
+                onChangeText={setReasonForVisit}
+              />
+
+              {/* Quick Cardiology Symptom Chips */}
+              <Text style={styles.quickSymptomHeading}>Triệu chứng tim mạch thường gặp:</Text>
+              <View style={styles.quickSymptomWrap}>
+                {QUICK_CARDIOLOGY_SYMPTOMS.map((sym) => (
+                  <TouchableOpacity
+                    key={sym}
+                    style={styles.quickSymptomChip}
+                    onPress={() => {
+                      setReasonForVisit((prev) => (prev ? `${prev}, ${sym.toLowerCase()}` : sym));
+                    }}
+                  >
+                    <Text style={styles.quickSymptomText}>+ {sym}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+
+            {/* STEP 3: CHỌN LOẠI HÌNH KHÁM */}
+            <View style={styles.sectionHeaderRow}>
+              <View style={styles.stepNumCircle}>
+                <Text style={styles.stepNumText}>3</Text>
+              </View>
+              <Text style={styles.sectionHeading}>Chọn loại hình dịch vụ</Text>
+            </View>
+
+            <View style={styles.serviceLevelRow}>
+              <TouchableOpacity
+                style={[styles.serviceLevelBtn, serviceLevel === 'standard' && styles.serviceLevelBtnActive]}
+                onPress={() => setServiceLevel('standard')}
+                activeOpacity={0.8}
+              >
+                <Ionicons
+                  name="pulse-outline"
+                  size={18}
+                  color={serviceLevel === 'standard' ? '#0052cc' : '#64748b'}
+                />
+                <Text style={[styles.serviceLevelText, serviceLevel === 'standard' && styles.serviceLevelTextActive]}>
+                  Khám Tiêu Chuẩn
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.serviceLevelBtn, serviceLevel === 'vip' && styles.serviceLevelBtnActive]}
+                onPress={() => setServiceLevel('vip')}
+                activeOpacity={0.8}
+              >
+                <Ionicons
+                  name="ribbon-outline"
+                  size={18}
+                  color={serviceLevel === 'vip' ? '#0052cc' : '#64748b'}
+                />
+                <Text style={[styles.serviceLevelText, serviceLevel === 'vip' && styles.serviceLevelTextActive]}>
+                  Khám VIP (Ưu Tiên)
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* STEP 4: PHÂN NHÁNH CHUYÊN MÔN & BÁC SĨ TIM MẠCH */}
+            <View style={styles.sectionHeaderRow}>
+              <View style={styles.stepNumCircle}>
+                <Text style={styles.stepNumText}>4</Text>
+              </View>
+              <Text style={styles.sectionHeading}>Bác sĩ Tim Mạch phụ trách</Text>
+            </View>
+
+            {/* Specialization Filter Pills */}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.specFilterScroll}>
+              <TouchableOpacity
+                style={[styles.specPill, selectedSpecialization === 'all' && styles.specPillActive]}
+                onPress={() => setSelectedSpecialization('all')}
+              >
+                <Text style={[styles.specPillText, selectedSpecialization === 'all' && styles.specPillTextActive]}>
+                  Tất cả ({doctors.length})
+                </Text>
+              </TouchableOpacity>
+              {Object.entries(CARDIOLOGY_SPECIALIZATIONS).map(([key, label]) => {
+                const isSelected = selectedSpecialization === key;
                 return (
                   <TouchableOpacity
-                    key={srv.id}
-                    style={[styles.serviceCard, isSelected && styles.serviceCardSelected]}
-                    onPress={() => setSelectedService(srv.id)}
-                    activeOpacity={0.8}
+                    key={key}
+                    style={[styles.specPill, isSelected && styles.specPillActive]}
+                    onPress={() => setSelectedSpecialization(key)}
                   >
-                    <View style={[styles.serviceIconWrap, isSelected && styles.serviceIconWrapActive]}>
-                      <Ionicons
-                        name={srv.icon as any}
-                        size={20}
-                        color={isSelected ? '#0052cc' : '#64748b'}
-                      />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.serviceTitle, isSelected && styles.serviceTitleActive]}>
-                        {srv.name}
-                      </Text>
-                      <Text style={styles.servicePrice}>{srv.price}</Text>
-                    </View>
-                    {isSelected && (
-                      <Ionicons name="checkmark-circle" size={20} color="#0052cc" />
-                    )}
+                    <Text style={[styles.specPillText, isSelected && styles.specPillTextActive]}>{label}</Text>
                   </TouchableOpacity>
                 );
               })}
-            </View>
+            </ScrollView>
 
-            {/* Step 2: Chọn bác sĩ */}
-            <Text style={styles.sectionHeading}>2. Chọn bác sĩ chuyên khoa</Text>
-            <View style={styles.doctorList}>
-              {DOCTORS.map((doc) => {
-                const isSelected = selectedDoctor === doc.id;
-                return (
-                  <TouchableOpacity
-                    key={doc.id}
-                    style={[styles.doctorCard, isSelected && styles.doctorCardSelected]}
-                    onPress={() => setSelectedDoctor(doc.id)}
-                    activeOpacity={0.8}
-                  >
-                    <View style={[styles.docAvatar, { backgroundColor: doc.avatarBg }]}>
-                      <Ionicons name="person" size={22} color="#0052cc" />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <Text style={[styles.docName, isSelected && styles.docNameActive]}>{doc.name}</Text>
-                        <View style={styles.docRating}>
-                          <Ionicons name="star" size={13} color="#f59e0b" />
-                          <Text style={styles.docRatingText}>{doc.rating}</Text>
-                        </View>
+            {/* Doctor Card List */}
+            {isLoadingInit ? (
+              <View style={styles.centerBox}>
+                <ActivityIndicator size="small" color="#0052cc" />
+                <Text style={styles.loadingText}>Đang tải danh sách bác sĩ...</Text>
+              </View>
+            ) : filteredDoctors.length === 0 ? (
+              <View style={styles.emptyDoctorBox}>
+                <Text style={styles.emptyDoctorText}>Không tìm thấy bác sĩ trong phân nhánh chuyên môn này.</Text>
+              </View>
+            ) : (
+              <View style={styles.doctorGrid}>
+                {filteredDoctors.map((doc) => {
+                  const isSelected = selectedDoctorId === doc.doctorId;
+                  const specLabel = getSpecializationLabel(doc.specialization);
+
+                  return (
+                    <TouchableOpacity
+                      key={doc.doctorId}
+                      style={[styles.doctorCard, isSelected && styles.doctorCardSelected]}
+                      onPress={() => setSelectedDoctorId(doc.doctorId)}
+                      activeOpacity={0.85}
+                    >
+                      <View style={[styles.docAvatar, isSelected && styles.docAvatarSelected]}>
+                        <Ionicons name="person" size={22} color={isSelected ? '#ffffff' : '#0052cc'} />
                       </View>
-                      <Text style={styles.docTitle}>{doc.title}</Text>
-                      <Text style={styles.docSpecialty}>{doc.specialty}</Text>
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.docName, isSelected && styles.docNameActive]}>
+                          {formatDoctorDisplayName(doc)}
+                        </Text>
+                        <Text style={styles.docSpecialty}>{specLabel}</Text>
+                        <Text style={styles.docCodeText}>Mã BS: {doc.doctorCode}</Text>
+                      </View>
+                      <View style={[styles.docRadio, isSelected && styles.docRadioActive]}>
+                        {isSelected && <View style={styles.docRadioDot} />}
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
+
+            {/* STEP 5: CHỌN NGÀY & KHUNG GIỜ KHÁM */}
+            <View style={styles.sectionHeaderRow}>
+              <View style={styles.stepNumCircle}>
+                <Text style={styles.stepNumText}>5</Text>
+              </View>
+              <Text style={styles.sectionHeading}>Chọn ngày & Khung giờ khám</Text>
             </View>
 
-            {/* Step 3: Chọn khung giờ */}
-            <Text style={styles.sectionHeading}>3. Chọn khung giờ khám (Hôm nay & Ngày mai)</Text>
-            <View style={styles.slotGrid}>
-              {TIME_SLOTS.map((slot) => {
-                const isSelected = selectedSlot === slot;
+            {/* 7-Day Date Selector */}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dateSelectorScroll}>
+              {next7Days.map((item) => {
+                const isSelected = selectedDate === item.dateStr;
                 return (
                   <TouchableOpacity
-                    key={slot}
-                    style={[styles.slotItem, isSelected && styles.slotItemActive]}
-                    onPress={() => setSelectedSlot(slot)}
+                    key={item.dateStr}
+                    style={[styles.dateCard, isSelected && styles.dateCardActive]}
+                    onPress={() => setSelectedDate(item.dateStr)}
+                    activeOpacity={0.8}
                   >
-                    <Text style={[styles.slotText, isSelected && styles.slotTextActive]}>{slot}</Text>
+                    <Text style={[styles.dateCardDay, isSelected && styles.dateCardDayActive]}>{item.label}</Text>
+                    <Text style={[styles.dateCardNum, isSelected && styles.dateCardNumActive]}>{item.dateDisplay}</Text>
                   </TouchableOpacity>
                 );
               })}
+            </ScrollView>
+
+            {/* Time Slots Grid */}
+            {isLoadingSlots ? (
+              <View style={styles.centerBox}>
+                <ActivityIndicator size="small" color="#0052cc" />
+                <Text style={styles.loadingText}>Đang tải khung giờ khám còn trống...</Text>
+              </View>
+            ) : slots.length === 0 ? (
+              <View style={styles.emptySlotBox}>
+                <Ionicons name="time-outline" size={24} color="#94a3b8" />
+                <Text style={styles.emptySlotText}>
+                  Đã hết khung giờ trống của bác sĩ vào ngày này. Vui lòng chọn ngày khác hoặc bác sĩ khác.
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.slotGrid}>
+                {slots.map((s) => {
+                  const isSelected = selectedSlotId === s.slotId;
+                  const timeText = formatSlotRange(s.slotStartTime, s.slotEndTime);
+                  return (
+                    <TouchableOpacity
+                      key={s.slotId}
+                      style={[styles.slotItem, isSelected && styles.slotItemActive]}
+                      onPress={() => setSelectedSlotId(s.slotId)}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={[styles.slotText, isSelected && styles.slotTextActive]}>{timeText}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
+
+            {/* BOOKING SUMMARY & CONFIRM BUTTON */}
+            <View style={styles.summaryCard}>
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>Bác sĩ phụ trách:</Text>
+                <Text style={styles.summaryVal}>
+                  {selectedDoctorObj ? formatDoctorDisplayName(selectedDoctorObj) : 'Chưa chọn'}
+                </Text>
+              </View>
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>Thời gian khám:</Text>
+                <Text style={styles.summaryVal}>
+                  {selectedSlotObj
+                    ? `${formatSlotRange(selectedSlotObj.slotStartTime, selectedSlotObj.slotEndTime)} • ${selectedDate}`
+                    : 'Chưa chọn giờ'}
+                </Text>
+              </View>
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>Loại hình khám:</Text>
+                <Text style={styles.summaryVal}>
+                  {serviceLevel === 'vip' ? 'Khám VIP Tim Mạch (Ưu tiên)' : 'Khám Tiêu Chuẩn'}
+                </Text>
+              </View>
             </View>
 
-            {/* Submit Button */}
-            <TouchableOpacity style={styles.confirmBtn} onPress={handleBookingConfirm} activeOpacity={0.85}>
-              <Ionicons name="shield-checkmark" size={18} color="#ffffff" style={{ marginRight: 8 }} />
-              <Text style={styles.confirmBtnText}>XÁC NHẬN ĐẶT HẸN KHÁM</Text>
+            <TouchableOpacity
+              style={[
+                styles.confirmBtn,
+                (!selectedDoctorId || !selectedSlotId || isSubmitting) && styles.confirmBtnDisabled,
+              ]}
+              onPress={handleBookingConfirm}
+              disabled={!selectedDoctorId || !selectedSlotId || isSubmitting}
+              activeOpacity={0.85}
+            >
+              {isSubmitting ? (
+                <ActivityIndicator size="small" color="#ffffff" style={{ marginRight: 8 }} />
+              ) : (
+                <Ionicons name="shield-checkmark" size={18} color="#ffffff" style={{ marginRight: 8 }} />
+              )}
+              <Text style={styles.confirmBtnText}>
+                {isSubmitting ? 'ĐANG XỬ LÝ ĐẶT HẸN...' : 'XÁC NHẬN ĐẶT HẸN KHÁM'}
+              </Text>
             </TouchableOpacity>
           </View>
         )}
@@ -341,8 +950,8 @@ const styles = StyleSheet.create({
     borderBottomColor: '#f1f5f9',
   },
   headerSub: {
-    fontSize: 10.5,
-    fontWeight: '700',
+    fontSize: 10,
+    fontWeight: '800',
     color: '#0052cc',
     letterSpacing: 0.8,
   },
@@ -360,47 +969,116 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tabBar: {
-    flexDirection: 'row',
+  /* Segmented Tab Bar */
+  tabBarContainer: {
     backgroundColor: '#ffffff',
-    paddingHorizontal: 18,
-    paddingBottom: 10,
-    gap: 10,
+    paddingHorizontal: 16,
+    paddingTop: 6,
+    paddingBottom: 12,
   },
-  tabItem: {
+  segmentedControl: {
+    flexDirection: 'row',
+    backgroundColor: '#f1f5f9',
+    borderRadius: 14,
+    padding: 4,
+  },
+  segmentBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 10,
-    borderRadius: 12,
-    backgroundColor: '#f1f5f9',
+    borderRadius: 10,
   },
-  tabItemActive: {
-    backgroundColor: '#eff6ff',
-    borderWidth: 1,
-    borderColor: '#bfdbfe',
+  segmentBtnActive: {
+    backgroundColor: '#ffffff',
+    shadowColor: '#0f172a',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
   },
-  tabText: {
+  segmentBtnText: {
     fontSize: 13,
     fontWeight: '600',
     color: '#64748b',
   },
-  tabTextActive: {
+  segmentBtnTextActive: {
     color: '#0052cc',
-    fontWeight: '700',
+    fontWeight: '800',
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 100,
+    paddingBottom: 80,
   },
   tabContent: {
     gap: 16,
   },
-  ticketCard: {
+  centerBox: {
+    padding: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  loadingText: {
+    fontSize: 12,
+    color: '#64748b',
+    fontWeight: '500',
+  },
+
+  /* Empty state */
+  emptyCard: {
     backgroundColor: '#ffffff',
     borderRadius: 20,
-    padding: 18,
+    padding: 24,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    marginTop: 10,
+  },
+  emptyIconCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: '#eff6ff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#0f172a',
+    marginBottom: 6,
+  },
+  emptyDesc: {
+    fontSize: 12.5,
+    color: '#64748b',
+    textAlign: 'center',
+    lineHeight: 18,
+    marginBottom: 16,
+  },
+  emptyBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#0052cc',
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 12,
+  },
+  emptyBtnText: {
+    color: '#ffffff',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+
+  /* Ticket Card - Mobbin Boarding Pass Style */
+  ticketCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 22,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 14,
     borderWidth: 1,
     borderColor: '#e2e8f0',
     shadowColor: '#0052cc',
@@ -408,142 +1086,275 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.06,
     shadowRadius: 12,
     elevation: 3,
+    overflow: 'hidden',
+    position: 'relative',
   },
   ticketBadgeRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 12,
   },
-  confirmedBadge: {
+  statusBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#dcfce7',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 20,
   },
-  greenPulse: {
+  statusDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#16a34a',
     marginRight: 6,
   },
-  confirmedText: {
-    fontSize: 11,
+  statusText: {
+    fontSize: 10.5,
     fontWeight: '800',
-    color: '#15803d',
+    letterSpacing: 0.3,
+  },
+  ticketCodeChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#f8fafc',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#f1f5f9',
   },
   ticketId: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#94a3b8',
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#64748b',
+    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
   },
   ticketMain: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    paddingBottom: 4,
   },
   doctorAvatarBox: {
-    width: 50,
-    height: 50,
-    borderRadius: 16,
+    width: 46,
+    height: 46,
+    borderRadius: 14,
     backgroundColor: '#eff6ff',
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
   },
   ticketDoctorName: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '800',
     color: '#0f172a',
   },
-  ticketSpecialty: {
-    fontSize: 12.5,
-    fontWeight: '600',
+  specLocationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 4,
+    flexWrap: 'wrap',
+  },
+  specMiniTag: {
+    backgroundColor: '#eff6ff',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  specMiniText: {
+    fontSize: 10.5,
+    fontWeight: '700',
     color: '#0052cc',
-    marginTop: 2,
   },
   ticketClinic: {
-    fontSize: 12,
+    fontSize: 11,
     color: '#64748b',
-    marginTop: 2,
+    fontWeight: '500',
   },
-  ticketDivider: {
-    height: 1,
-    backgroundColor: '#f1f5f9',
-    marginVertical: 14,
-  },
-  ticketDetailRow: {
-    gap: 8,
-  },
-  detailItem: {
+
+  /* Perforated Separator */
+  perforatedRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    marginVertical: 14,
+    marginHorizontal: -16,
+    position: 'relative',
   },
-  detailLabel: {
-    fontSize: 12.5,
-    color: '#64748b',
+  perforatedNotchLeft: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: '#f8fafc',
+    marginLeft: -7,
   },
-  detailVal: {
+  perforatedLine: {
+    flex: 1,
+    height: 1,
+    borderStyle: 'dashed',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  perforatedNotchRight: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: '#f8fafc',
+    marginRight: -7,
+  },
+
+  /* 2-Column Grid Date & Time */
+  ticketGridBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f8fafc',
+    borderRadius: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: '#f1f5f9',
+  },
+  ticketGridCol: {
+    flex: 1,
+  },
+  gridColHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginBottom: 4,
+  },
+  gridColLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#0052cc',
+    letterSpacing: 0.5,
+  },
+  gridColValue: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '800',
     color: '#0f172a',
   },
-  ticketActionRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 16,
+  gridColValueHighlight: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#0052cc',
   },
-  directionBtn: {
-    flex: 1,
+  ticketGridDivider: {
+    width: 1,
+    height: 32,
+    backgroundColor: '#e2e8f0',
+    marginHorizontal: 10,
+  },
+
+  /* Reason Badge */
+  reasonBadge: {
+    marginTop: 10,
+    backgroundColor: '#f0f9ff',
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e0f2fe',
+  },
+  reasonBadgeHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 4,
+    marginBottom: 2,
+  },
+  reasonLabel: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#0369a1',
+  },
+  reasonText: {
+    fontSize: 12,
+    color: '#0c4a6e',
+    lineHeight: 17,
+    fontWeight: '500',
+  },
+
+  /* Ticket Actions */
+  ticketActionRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#f1f5f9',
+  },
+  directionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 10,
     backgroundColor: '#eff6ff',
-    paddingVertical: 10,
-    borderRadius: 12,
-    gap: 6,
   },
   directionBtnText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
     color: '#0052cc',
   },
   cancelBtn: {
-    paddingHorizontal: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#f1f5f9',
-    borderRadius: 12,
-  },
-  cancelBtnText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#64748b',
-  },
-  quickBookBanner: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: '#fff1f2',
+    borderWidth: 1,
+    borderColor: '#fecdd3',
+  },
+  cancelBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#e11d48',
+  },
+  rebookBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: '#eff6ff',
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+  },
+  rebookBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#0052cc',
+  },
+
+  /* Banners */
+  quickBookBanner: {
     backgroundColor: '#0052cc',
-    borderRadius: 18,
+    borderRadius: 16,
     padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   quickBookTitle: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '800',
     color: '#ffffff',
   },
   quickBookSub: {
-    fontSize: 12,
+    fontSize: 11.5,
     color: '#bfdbfe',
     marginTop: 2,
   },
   quickBookArrow: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -553,8 +1364,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#e0f2fe',
-    gap: 6,
+    borderColor: '#bae6fd',
+    gap: 4,
   },
   guideHeader: {
     flexDirection: 'row',
@@ -563,73 +1374,289 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   guideTitle: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '800',
     color: '#0369a1',
   },
   guideItem: {
-    fontSize: 12,
+    fontSize: 11,
     color: '#0c4a6e',
-    lineHeight: 18,
+    lineHeight: 16,
+  },
+
+  /* Step Header */
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 4,
+  },
+  stepNumCircle: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#0052cc',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepNumText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#ffffff',
   },
   sectionHeading: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '800',
     color: '#0f172a',
-    marginTop: 6,
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
   },
-  serviceList: {
-    gap: 8,
+
+  /* Patient Chips */
+  patientScroll: {
+    gap: 10,
+    paddingVertical: 2,
   },
-  serviceCard: {
+  patientChipCard: {
+    width: 200,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#ffffff',
+    borderRadius: 14,
+    padding: 10,
+    borderWidth: 1.5,
+    borderColor: '#e2e8f0',
+  },
+  patientChipCardActive: {
+    borderColor: '#0052cc',
+    backgroundColor: '#eff6ff',
+  },
+  patientChipAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#eff6ff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  patientChipAvatarActive: {
+    backgroundColor: '#0052cc',
+  },
+  patientChipName: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#0f172a',
+  },
+  patientChipNameActive: {
+    color: '#0052cc',
+  },
+  singlePatientCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1.5,
+    borderColor: '#0052cc',
+    gap: 12,
+    shadowColor: '#0052cc',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  singlePatientAvatarBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#eff6ff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+  },
+  singlePatientName: {
+    fontSize: 14.5,
+    fontWeight: '800',
+    color: '#0f172a',
+  },
+  singlePatientBadge: {
+    backgroundColor: '#dcfce7',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+  },
+  singlePatientBadgeText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#15803d',
+  },
+  singlePatientCode: {
+    fontSize: 11.5,
+    color: '#64748b',
+    marginTop: 2,
+  },
+  singlePatientSub: {
+    fontSize: 11,
+    color: '#94a3b8',
+    marginTop: 2,
+  },
+  singlePatientCheck: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: '#0052cc',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  userProfileFallbackCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#ffffff',
     borderRadius: 14,
     padding: 12,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    gap: 12,
-  },
-  serviceCardSelected: {
+    borderWidth: 1.5,
     borderColor: '#0052cc',
-    backgroundColor: '#f8faff',
+    gap: 10,
   },
-  serviceIconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: '#f1f5f9',
+  patientAvatarBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#eff6ff',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  serviceIconWrapActive: {
-    backgroundColor: '#dbeafe',
-  },
-  serviceTitle: {
+  patientName: {
     fontSize: 13.5,
     fontWeight: '700',
-    color: '#334155',
+    color: '#0f172a',
   },
-  serviceTitleActive: {
+  patientSub: {
+    fontSize: 11,
+    color: '#64748b',
+  },
+  activeCheck: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#0052cc',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  /* Input Card */
+  inputCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  textArea: {
+    fontSize: 12.5,
+    color: '#0f172a',
+    backgroundColor: '#f8fafc',
+    borderRadius: 12,
+    padding: 10,
+    minHeight: 65,
+    textAlignVertical: 'top',
+  },
+  quickSymptomHeading: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#64748b',
+    marginTop: 10,
+    marginBottom: 6,
+  },
+  quickSymptomWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  quickSymptomChip: {
+    backgroundColor: '#f1f5f9',
+    paddingHorizontal: 9,
+    paddingVertical: 4.5,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  quickSymptomText: {
+    fontSize: 10.5,
+    color: '#334155',
+    fontWeight: '600',
+  },
+
+  /* Service Level Toggle */
+  serviceLevelRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  serviceLevelBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    borderRadius: 14,
+    backgroundColor: '#ffffff',
+    borderWidth: 1.5,
+    borderColor: '#e2e8f0',
+  },
+  serviceLevelBtnActive: {
+    backgroundColor: '#eff6ff',
+    borderColor: '#0052cc',
+  },
+  serviceLevelText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#64748b',
+  },
+  serviceLevelTextActive: {
     color: '#0052cc',
   },
-  servicePrice: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#059669',
-    marginTop: 2,
-  },
-  doctorList: {
+
+  /* Specialization Pills */
+  specFilterScroll: {
     gap: 8,
+    paddingVertical: 2,
+  },
+  specPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    backgroundColor: '#f1f5f9',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  specPillActive: {
+    backgroundColor: '#0052cc',
+    borderColor: '#0052cc',
+  },
+  specPillText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#475569',
+  },
+  specPillTextActive: {
+    color: '#ffffff',
+    fontWeight: '700',
+  },
+
+  /* Doctors Grid */
+  doctorGrid: {
+    gap: 10,
   },
   doctorCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#ffffff',
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 12,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: '#e2e8f0',
     gap: 12,
   },
@@ -640,38 +1667,113 @@ const styles = StyleSheet.create({
   docAvatar: {
     width: 44,
     height: 44,
-    borderRadius: 14,
+    borderRadius: 22,
+    backgroundColor: '#eff6ff',
     alignItems: 'center',
     justifyContent: 'center',
   },
+  docAvatarSelected: {
+    backgroundColor: '#0052cc',
+  },
   docName: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '800',
     color: '#0f172a',
   },
   docNameActive: {
     color: '#0052cc',
   },
-  docTitle: {
+  docSpecialty: {
     fontSize: 11.5,
-    color: '#64748b',
+    color: '#0284c7',
+    fontWeight: '600',
     marginTop: 1,
   },
-  docSpecialty: {
+  docCodeText: {
+    fontSize: 10.5,
+    color: '#94a3b8',
+    marginTop: 1,
+  },
+  docRadio: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: '#cbd5e1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  docRadioActive: {
+    borderColor: '#0052cc',
+  },
+  docRadioDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#0052cc',
+  },
+  emptyDoctorBox: {
+    padding: 20,
+    backgroundColor: '#ffffff',
+    borderRadius: 14,
+    alignItems: 'center',
+  },
+  emptyDoctorText: {
+    fontSize: 12,
+    color: '#64748b',
+  },
+
+  /* 7-Day Date Selector */
+  dateSelectorScroll: {
+    gap: 8,
+    paddingVertical: 2,
+  },
+  dateCard: {
+    width: 72,
+    paddingVertical: 10,
+    borderRadius: 14,
+    backgroundColor: '#ffffff',
+    borderWidth: 1.5,
+    borderColor: '#e2e8f0',
+    alignItems: 'center',
+    gap: 2,
+  },
+  dateCardActive: {
+    backgroundColor: '#0052cc',
+    borderColor: '#0052cc',
+  },
+  dateCardDay: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#0284c7',
-    marginTop: 1,
+    color: '#64748b',
   },
-  docRating: {
-    flexDirection: 'row',
+  dateCardDayActive: {
+    color: '#bfdbfe',
+  },
+  dateCardNum: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: '#0f172a',
+  },
+  dateCardNumActive: {
+    color: '#ffffff',
+  },
+
+  /* Time Slots */
+  emptySlotBox: {
+    backgroundColor: '#ffffff',
+    borderRadius: 14,
+    padding: 18,
     alignItems: 'center',
-    gap: 3,
+    gap: 6,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
   },
-  docRatingText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#b45309',
+  emptySlotText: {
+    fontSize: 12,
+    color: '#64748b',
+    textAlign: 'center',
+    lineHeight: 16,
   },
   slotGrid: {
     flexDirection: 'row',
@@ -679,42 +1781,73 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   slotItem: {
-    paddingHorizontal: 14,
+    width: '31%',
+    backgroundColor: '#ffffff',
     paddingVertical: 10,
     borderRadius: 10,
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: '#e2e8f0',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   slotItemActive: {
-    backgroundColor: '#0052cc',
+    backgroundColor: '#eff6ff',
     borderColor: '#0052cc',
   },
   slotText: {
-    fontSize: 12.5,
-    fontWeight: '600',
-    color: '#475569',
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#334155',
   },
   slotTextActive: {
-    color: '#ffffff',
-    fontWeight: '700',
+    color: '#0052cc',
+    fontWeight: '800',
   },
+
+  /* Summary Card */
+  summaryCard: {
+    backgroundColor: '#f1f5f9',
+    borderRadius: 16,
+    padding: 14,
+    gap: 6,
+    marginTop: 6,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  summaryLabel: {
+    fontSize: 11.5,
+    color: '#64748b',
+  },
+  summaryVal: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#0f172a',
+  },
+
+  /* Confirm Button */
   confirmBtn: {
     flexDirection: 'row',
-    backgroundColor: '#0052cc',
-    paddingVertical: 15,
-    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 12,
+    backgroundColor: '#0052cc',
+    paddingVertical: 14,
+    borderRadius: 14,
     shadowColor: '#0052cc',
-    shadowOffset: { width: 0, height: 6 },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 10,
-    elevation: 4,
+    elevation: 3,
+  },
+  confirmBtnDisabled: {
+    backgroundColor: '#94a3b8',
+    shadowOpacity: 0,
+    elevation: 0,
   },
   confirmBtnText: {
-    fontSize: 14.5,
+    fontSize: 13.5,
     fontWeight: '800',
     color: '#ffffff',
     letterSpacing: 0.5,
