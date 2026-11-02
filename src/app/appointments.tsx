@@ -10,6 +10,7 @@ import {
   RefreshControl,
   Alert,
   Platform,
+  Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -47,6 +48,7 @@ export default function AppointmentsScreen() {
   const [myAppointments, setMyAppointments] = useState<AppointmentItem[]>([]);
   const [isLoadingAppointments, setIsLoadingAppointments] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [selectedAppointmentDetail, setSelectedAppointmentDetail] = useState<AppointmentItem | null>(null);
 
   const [patients, setPatients] = useState<PatientResponse[]>([]);
   const [doctors, setDoctors] = useState<DoctorResponse[]>([]);
@@ -224,6 +226,30 @@ export default function AppointmentsScreen() {
       return `${cleanTitle} ${fullName}`;
     }
     return fullName || 'Bác sĩ Tim Mạch';
+  };
+
+  
+  const formatDateVN = (dateStr?: string) => {
+    if (!dateStr) return '---';
+    try {
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return dateStr;
+      return d.toLocaleDateString('vi-VN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      });
+    } catch {
+      return dateStr;
+    }
+  };
+
+  const formatGenderVN = (gender?: string) => {
+    if (!gender) return 'Chưa cập nhật';
+    const g = gender.toLowerCase();
+    if (g === 'male' || g === 'nam') return 'Nam';
+    if (g === 'female' || g === 'nu' || g === 'nữ') return 'Nữ';
+    return 'Khác';
   };
 
   // Status mapping badge
@@ -462,7 +488,6 @@ export default function AppointmentsScreen() {
             ) : (
               /* List of Real Appointments */
               myAppointments.map((item) => {
-                const docSpecialty = getSpecializationLabel(item.doctor?.specialization);
                 const timeRange = item.slot
                   ? formatSlotRange(item.slot.slotStartTime, item.slot.slotEndTime)
                   : formatSlotTime(item.appointmentTime);
@@ -490,22 +515,87 @@ export default function AppointmentsScreen() {
                       </View>
                     </View>
 
-                    {/* Doctor Info */}
+                    {/* Doctor Info (Hiển thị tên bác sĩ, không dùng icon trái tim) */}
                     <View style={styles.ticketMain}>
-                      <View style={styles.doctorAvatarBox}>
-                        <Ionicons name="heart-circle" size={24} color="#0052cc" />
-                      </View>
                       <View style={{ flex: 1 }}>
+                        <View style={styles.doctorHeaderRow}>
+                          <Text style={styles.doctorSectionLabel}>BÁC SĨ PHỤ TRÁCH</Text>
+                        </View>
                         <Text style={styles.ticketDoctorName} numberOfLines={1}>
                           {formatDoctorDisplayName(item.doctor)}
                         </Text>
-                        <View style={styles.specLocationRow}>
-                          <View style={styles.specMiniTag}>
-                            <Text style={styles.specMiniText}>{docSpecialty}</Text>
-                          </View>
-                          <Text style={styles.ticketClinic}>• Khu Tiếp Nhận SE01</Text>
+                      </View>
+                    </View>
+
+                    {/* Patient Profile Section (Chi tiết hồ sơ bệnh nhân như bên Web) */}
+                    <View style={styles.patientProfileBox}>
+                      <View style={styles.patientProfileHeader}>
+                        <View style={styles.patientProfileTitleRow}>
+                          <Ionicons name="person-circle-outline" size={15} color="#0052cc" />
+                          <Text style={styles.patientProfileTitle}>HỒ SƠ BỆNH NHÂN</Text>
+                        </View>
+                        <View style={styles.channelBadge}>
+                          <Ionicons
+                            name={item.bookingChannel === 'online' ? 'globe-outline' : 'business-outline'}
+                            size={11}
+                            color="#0052cc"
+                          />
+                          <Text style={styles.channelBadgeText}>
+                            {item.bookingChannel === 'online' ? 'Đặt Online' : 'Tại quầy'}
+                          </Text>
                         </View>
                       </View>
+
+                      <View style={styles.patientInfoGrid}>
+                        <View style={styles.patientInfoRow}>
+                          <View style={{ flex: 1.1 }}>
+                            <Text style={styles.patientInfoLabel}>Họ và tên</Text>
+                            <Text style={styles.patientInfoName} numberOfLines={1}>
+                              {item.patient?.fullName || user?.fullName || '---'}
+                            </Text>
+                          </View>
+                          <View style={{ flex: 0.9 }}>
+                            <Text style={styles.patientInfoLabel}>Mã hồ sơ BN</Text>
+                            <Text style={styles.patientInfoCode} numberOfLines={1}>
+                              {item.patient?.patientCode || 'Chưa cấp'}
+                            </Text>
+                          </View>
+                        </View>
+
+                        <View style={[styles.patientInfoRow, { marginTop: 6 }]}>
+                          <View style={{ flex: 1.1 }}>
+                            <Text style={styles.patientInfoLabel}>Số điện thoại</Text>
+                            <Text style={styles.patientInfoValue} numberOfLines={1}>
+                              {item.patient?.phoneNumber || user?.phoneNumber || '---'}
+                            </Text>
+                          </View>
+                          <View style={{ flex: 0.9 }}>
+                            <Text style={styles.patientInfoLabel}>CCCD / Định danh</Text>
+                            <Text style={styles.patientInfoValue} numberOfLines={1}>
+                              {item.patient?.identityNumber || 'Chưa cập nhật'}
+                            </Text>
+                          </View>
+                        </View>
+                      </View>
+
+                      {/* Queue Ticket if available */}
+                      {item.queueTicket ? (
+                        <View style={styles.queueTicketCard}>
+                          <Ionicons name="ticket-outline" size={16} color="#0f766e" />
+                          <View style={{ flex: 1 }}>
+                            <Text style={styles.queueTicketSmall}>PHIẾU KHÁM HÀNG ĐỢI</Text>
+                            <Text style={styles.queueTicketNumber}>
+                              {item.queueTicket.ticketPrefix || (item.bookingChannel === 'at_hospital' ? 'B' : 'A')}
+                              {String(item.queueTicket.ticketNumber || 1).padStart(3, '0')}
+                            </Text>
+                          </View>
+                          <View style={styles.queueTicketStatusBadge}>
+                            <Text style={styles.queueTicketStatusText}>
+                              {item.status === 'in_progress' ? 'Đang khám' : 'Đã cấp số'}
+                            </Text>
+                          </View>
+                        </View>
+                      ) : null}
                     </View>
 
                     {/* Perforated Separator with notches */}
@@ -555,6 +645,13 @@ export default function AppointmentsScreen() {
 
                     {/* Action Buttons */}
                     <View style={styles.ticketActionRow}>
+                      <TouchableOpacity
+                        style={styles.detailBtn}
+                        onPress={() => setSelectedAppointmentDetail(item)}
+                      >
+                        <Ionicons name="document-text-outline" size={14} color="#0052cc" />
+                        <Text style={styles.detailBtnText}>Chi tiết</Text>
+                      </TouchableOpacity>
                       <TouchableOpacity
                         style={styles.directionBtn}
                         onPress={() =>
@@ -930,6 +1027,239 @@ export default function AppointmentsScreen() {
           </View>
         )}
       </ScrollView>
+      {/* ======================================================== */}
+      {/* MODAL: CHI TIẾT LỊCH HẸN & HỒ SƠ BỆNH NHÂN ĐẦY ĐỦ         */}
+      {/* ======================================================== */}
+      <Modal
+        visible={!!selectedAppointmentDetail}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setSelectedAppointmentDetail(null)}
+      >
+        {selectedAppointmentDetail && (
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContainer}>
+              {/* Header */}
+              <View style={styles.modalHeader}>
+                <View style={{ flex: 1 }}>
+                  <View style={styles.modalHeaderTagRow}>
+                    <Text style={styles.modalHeaderTitle}>Chi Tiết Lịch Hẹn</Text>
+                    <View style={styles.modalChannelChip}>
+                      <Text style={styles.modalChannelChipText}>
+                        {selectedAppointmentDetail.bookingChannel === 'online' ? 'Đặt Online' : 'Tại quầy'}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={styles.modalHeaderSub}>
+                    Mã lịch hẹn: #{selectedAppointmentDetail.appointmentCode || selectedAppointmentDetail.appointmentId.slice(0, 8)}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  style={styles.modalCloseBtn}
+                  onPress={() => setSelectedAppointmentDetail(null)}
+                >
+                  <Ionicons name="close" size={20} color="#ffffff" />
+                </TouchableOpacity>
+              </View>
+
+              {/* Scroll Content */}
+              <ScrollView style={styles.modalBody} showsVerticalScrollIndicator={false}>
+                {/* Banner: Status & Queue */}
+                <View style={styles.modalBanner}>
+                  <View>
+                    <Text style={styles.modalBannerLabel}>TRẠNG THÁI LỊCH HẸN</Text>
+                    <View style={{ marginTop: 6 }}>
+                      {renderStatusBadge(selectedAppointmentDetail.status)}
+                    </View>
+                  </View>
+                  {selectedAppointmentDetail.queueTicket && (
+                    <View style={styles.modalQueueBox}>
+                      <Ionicons name="ticket" size={20} color="#0f766e" />
+                      <View>
+                        <Text style={styles.modalQueueLabel}>Số Phiếu Khám</Text>
+                        <Text style={styles.modalQueueNum}>
+                          {selectedAppointmentDetail.queueTicket.ticketPrefix ||
+                            (selectedAppointmentDetail.bookingChannel === 'at_hospital' ? 'B' : 'A')}
+                          {String(selectedAppointmentDetail.queueTicket.ticketNumber || 1).padStart(3, '0')}
+                        </Text>
+                      </View>
+                    </View>
+                  )}
+                </View>
+
+                {/* Khối 1: Thông tin bệnh nhân */}
+                <View style={styles.modalSectionCard}>
+                  <View style={styles.modalSectionHeader}>
+                    <Ionicons name="person" size={16} color="#0052cc" />
+                    <Text style={styles.modalSectionTitle}>Thông Tin Bệnh Nhân Tiếp Nhận</Text>
+                  </View>
+
+                  <View style={styles.modalDetailRow}>
+                    <Text style={styles.modalDetailLabel}>Họ và tên:</Text>
+                    <Text style={styles.modalDetailValueBold}>
+                      {selectedAppointmentDetail.patient?.fullName || user?.fullName || '---'}
+                    </Text>
+                  </View>
+
+                  <View style={styles.modalDetailRow}>
+                    <Text style={styles.modalDetailLabel}>Mã hồ sơ BN:</Text>
+                    <Text style={[styles.modalDetailValueBold, { color: '#0052cc' }]}>
+                      {selectedAppointmentDetail.patient?.patientCode || '---'}
+                    </Text>
+                  </View>
+
+                  <View style={styles.modalDetailRow}>
+                    <Text style={styles.modalDetailLabel}>Số điện thoại:</Text>
+                    <Text style={styles.modalDetailValue}>
+                      {selectedAppointmentDetail.patient?.phoneNumber || user?.phoneNumber || 'Chưa cập nhật'}
+                    </Text>
+                  </View>
+
+                  <View style={styles.modalDetailRow}>
+                    <Text style={styles.modalDetailLabel}>Số CCCD / Định danh:</Text>
+                    <Text style={styles.modalDetailValue}>
+                      {selectedAppointmentDetail.patient?.identityNumber || 'Chưa cập nhật'}
+                    </Text>
+                  </View>
+
+                  <View style={styles.modalDetailRow}>
+                    <Text style={styles.modalDetailLabel}>Ngày sinh:</Text>
+                    <Text style={styles.modalDetailValue}>
+                      {formatDateVN(selectedAppointmentDetail.patient?.dateOfBirth)}
+                    </Text>
+                  </View>
+
+                  <View style={styles.modalDetailRow}>
+                    <Text style={styles.modalDetailLabel}>Giới tính:</Text>
+                    <Text style={styles.modalDetailValue}>
+                      {formatGenderVN(selectedAppointmentDetail.patient?.gender)}
+                    </Text>
+                  </View>
+
+                  {selectedAppointmentDetail.patient?.insuranceNumber ? (
+                    <View style={styles.modalDetailRow}>
+                      <Text style={styles.modalDetailLabel}>Thẻ BHYT:</Text>
+                      <Text style={styles.modalDetailValue}>
+                        {selectedAppointmentDetail.patient.insuranceNumber}
+                      </Text>
+                    </View>
+                  ) : null}
+
+                  {selectedAppointmentDetail.patient?.address ? (
+                    <View style={styles.modalDetailRow}>
+                      <Text style={styles.modalDetailLabel}>Địa chỉ:</Text>
+                      <Text style={styles.modalDetailValue}>
+                        {selectedAppointmentDetail.patient.address}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+
+                {/* Khối 2: Bác sĩ phụ trách */}
+                <View style={styles.modalSectionCard}>
+                  <View style={styles.modalSectionHeader}>
+                    <Ionicons name="medkit" size={16} color="#0052cc" />
+                    <Text style={styles.modalSectionTitle}>Bác Sĩ Phụ Trách</Text>
+                  </View>
+
+                  <View style={styles.modalDetailRow}>
+                    <Text style={styles.modalDetailLabel}>Bác sĩ khám:</Text>
+                    <Text style={styles.modalDetailValueBold}>
+                      {formatDoctorDisplayName(selectedAppointmentDetail.doctor)}
+                    </Text>
+                  </View>
+                </View>
+
+                {/* Khối 3: Thời gian khám */}
+                <View style={styles.modalSectionCard}>
+                  <View style={styles.modalSectionHeader}>
+                    <Ionicons name="calendar" size={16} color="#0d9488" />
+                    <Text style={styles.modalSectionTitle}>Thời Gian & Đăng Ký</Text>
+                  </View>
+
+                  <View style={styles.modalDetailRow}>
+                    <Text style={styles.modalDetailLabel}>Ngày hẹn:</Text>
+                    <Text style={styles.modalDetailValueBold}>
+                      {selectedAppointmentDetail.appointmentDate
+                        ? new Date(selectedAppointmentDetail.appointmentDate).toLocaleDateString('vi-VN', {
+                            weekday: 'long',
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric',
+                          })
+                        : 'Chưa cập nhật'}
+                    </Text>
+                  </View>
+
+                  <View style={styles.modalDetailRow}>
+                    <Text style={styles.modalDetailLabel}>Khung giờ:</Text>
+                    <Text style={[styles.modalDetailValueBold, { color: '#0052cc' }]}>
+                      {selectedAppointmentDetail.slot
+                        ? formatSlotRange(selectedAppointmentDetail.slot.slotStartTime, selectedAppointmentDetail.slot.slotEndTime)
+                        : formatSlotTime(selectedAppointmentDetail.appointmentTime)}
+                    </Text>
+                  </View>
+
+                  <View style={styles.modalDetailRow}>
+                    <Text style={styles.modalDetailLabel}>Kênh tiếp nhận:</Text>
+                    <Text style={styles.modalDetailValue}>
+                      {selectedAppointmentDetail.bookingChannel === 'online' ? 'Đặt Online' : 'Tại quầy tiếp đón'}
+                    </Text>
+                  </View>
+
+                  {selectedAppointmentDetail.reasonForVisit ? (
+                    <View style={[styles.modalDetailRow, { flexDirection: 'column', alignItems: 'flex-start', gap: 4 }]}>
+                      <Text style={styles.modalDetailLabel}>Lý do khám / Triệu chứng:</Text>
+                      <View style={styles.modalReasonBox}>
+                        <Text style={styles.modalReasonText}>
+                          {selectedAppointmentDetail.reasonForVisit}
+                        </Text>
+                      </View>
+                    </View>
+                  ) : null}
+                </View>
+              </ScrollView>
+
+              {/* Footer */}
+              <View style={styles.modalFooter}>
+                <TouchableOpacity
+                  style={styles.modalFooterCloseBtn}
+                  onPress={() => setSelectedAppointmentDetail(null)}
+                >
+                  <Text style={styles.modalFooterCloseText}>Đóng</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.modalFooterGuideBtn}
+                  onPress={() =>
+                    Alert.alert(
+                      'Địa chỉ phòng khám',
+                      'Phòng khám Tim Mạch 4AM Healthcare\n📍 268 Lý Thường Kiệt, Phường 14, Quận 10, TP.HCM\n☎️ Hotline: 1900 1999'
+                    )
+                  }
+                >
+                  <Ionicons name="navigate-outline" size={15} color="#0052cc" />
+                  <Text style={styles.modalFooterGuideText}>Chỉ đường</Text>
+                </TouchableOpacity>
+
+                {(selectedAppointmentDetail.status === 'pending' || selectedAppointmentDetail.status === 'confirmed') && (
+                  <TouchableOpacity
+                    style={styles.modalFooterCancelBtn}
+                    onPress={() => {
+                      const appt = selectedAppointmentDetail;
+                      setSelectedAppointmentDetail(null);
+                      handleCancelAppointment(appt);
+                    }}
+                  >
+                    <Ionicons name="close-circle-outline" size={14} color="#e11d48" />
+                    <Text style={styles.modalFooterCancelText}>Hủy lịch</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
+          </View>
+        )}
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -1852,4 +2182,354 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     letterSpacing: 0.5,
   },
+
+  doctorHeaderRow: {
+    marginBottom: 2,
+  },
+  doctorSectionLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#0052cc',
+    letterSpacing: 0.5,
+  },
+  patientProfileBox: {
+    backgroundColor: '#f8fafc',
+    borderRadius: 14,
+    padding: 12,
+    marginTop: 10,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  patientProfileHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+    paddingBottom: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: '#edf2f7',
+  },
+  patientProfileTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  patientProfileTitle: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#334155',
+    letterSpacing: 0.4,
+  },
+  channelBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#eff6ff',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#dbeafe',
+  },
+  channelBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#0052cc',
+  },
+  patientInfoGrid: {
+    gap: 4,
+  },
+  patientInfoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  patientInfoLabel: {
+    fontSize: 10,
+    color: '#64748b',
+    fontWeight: '500',
+    marginBottom: 1,
+  },
+  patientInfoName: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: '#0f172a',
+  },
+  patientInfoCode: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#0052cc',
+    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+  },
+  patientInfoValue: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#1e293b',
+  },
+  queueTicketCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 8,
+    padding: 8,
+    backgroundColor: '#ccfbf1',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#99f6e4',
+  },
+  queueTicketSmall: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: '#0f766e',
+    letterSpacing: 0.4,
+  },
+  queueTicketNumber: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: '#115e59',
+    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+  },
+  queueTicketStatusBadge: {
+    backgroundColor: '#0f766e',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  queueTicketStatusText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#ffffff',
+  },
+  detailBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: '#eff6ff',
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+  },
+  detailBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#0052cc',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.65)',
+    justifyContent: 'flex-end',
+  },
+  modalContainer: {
+    backgroundColor: '#ffffff',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    maxHeight: '90%',
+    paddingBottom: Platform.OS === 'ios' ? 30 : 20,
+    overflow: 'hidden',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#0f172a',
+    paddingHorizontal: 20,
+    paddingVertical: 18,
+  },
+  modalHeaderTagRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  modalHeaderTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#ffffff',
+  },
+  modalChannelChip: {
+    backgroundColor: 'rgba(59, 130, 246, 0.3)',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(96, 165, 250, 0.4)',
+  },
+  modalChannelChipText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#93c5fd',
+  },
+  modalHeaderSub: {
+    fontSize: 11.5,
+    color: '#94a3b8',
+    marginTop: 4,
+    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+  },
+  modalCloseBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalBody: {
+    paddingHorizontal: 20,
+    paddingTop: 16,
+  },
+  modalBanner: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#f8fafc',
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    marginBottom: 14,
+  },
+  modalBannerLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#64748b',
+    letterSpacing: 0.5,
+  },
+  modalQueueBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#ccfbf1',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#99f6e4',
+  },
+  modalQueueLabel: {
+    fontSize: 9,
+    fontWeight: '700',
+    color: '#0f766e',
+  },
+  modalQueueNum: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#115e59',
+    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+  },
+  modalSectionCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    marginBottom: 12,
+    gap: 8,
+  },
+  modalSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f1f5f9',
+  },
+  modalSectionTitle: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: '#0f172a',
+  },
+  modalDetailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 2,
+  },
+  modalDetailLabel: {
+    fontSize: 11.5,
+    color: '#64748b',
+    fontWeight: '500',
+  },
+  modalDetailValue: {
+    fontSize: 12,
+    color: '#1e293b',
+    fontWeight: '600',
+  },
+  modalDetailValueBold: {
+    fontSize: 12.5,
+    color: '#0f172a',
+    fontWeight: '800',
+  },
+  modalReasonBox: {
+    width: '100%',
+    backgroundColor: '#f0f9ff',
+    padding: 10,
+    borderRadius: 10,
+    marginTop: 4,
+    borderWidth: 1,
+    borderColor: '#e0f2fe',
+  },
+  modalReasonText: {
+    fontSize: 12,
+    color: '#0369a1',
+    lineHeight: 18,
+    fontWeight: '500',
+  },
+  modalFooter: {
+    flexDirection: 'row',
+    gap: 10,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#f1f5f9',
+    backgroundColor: '#ffffff',
+  },
+  modalFooterCloseBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: '#f1f5f9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalFooterCloseText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  modalFooterGuideBtn: {
+    flex: 1.2,
+    flexDirection: 'row',
+    gap: 6,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: '#eff6ff',
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalFooterGuideText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0052cc',
+  },
+  modalFooterCancelBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 4,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: '#fff1f2',
+    borderWidth: 1,
+    borderColor: '#fecdd3',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalFooterCancelText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#e11d48',
+  },
+
 });

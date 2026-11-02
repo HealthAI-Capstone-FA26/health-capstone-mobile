@@ -42,6 +42,25 @@ export interface AppointmentItem {
     patientCode: string;
     fullName: string;
     phoneNumber?: string;
+    identityNumber?: string;
+    dateOfBirth?: string;
+    gender?: string;
+    insuranceNumber?: string;
+    address?: string;
+    email?: string;
+    status?: string;
+  };
+  department?: {
+    departmentId: string;
+    departmentName: string;
+    roomLocation?: string;
+    code?: string;
+  };
+  queueTicket?: {
+    ticketId?: string;
+    ticketPrefix?: string;
+    ticketNumber?: number;
+    status?: string;
   };
   slot?: {
     slotId: string;
