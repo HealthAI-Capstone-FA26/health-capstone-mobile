@@ -2325,7 +2325,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
-    maxHeight: '90%',
+    maxHeight: '85%',
     paddingBottom: Platform.OS === 'ios' ? 30 : 20,
     overflow: 'hidden',
   },
