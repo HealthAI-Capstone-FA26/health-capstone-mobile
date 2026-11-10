@@ -12,11 +12,15 @@ import {
   RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Image as ExpoImage } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/context/auth-context';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { AuthScreen } from '@/components/auth/AuthScreen';
+import { AppBackground } from '@/components/app-background';
+import { getAvatarUrl } from '@/services/api';
+import { authService } from '@/services/auth.service';
 import { patientService, type PatientResponse } from '@/services/patient.service';
 import {
   appointmentService,
@@ -30,15 +34,20 @@ import {
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, setUser, logout } = useAuth();
 
   const [showQrModal, setShowQrModal] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [avatarLoadError, setAvatarLoadError] = useState(false);
 
   const [patient, setPatient] = useState<PatientResponse | null>(null);
   const [appointments, setAppointments] = useState<AppointmentItem[]>([]);
   const [doctors, setDoctors] = useState<DoctorResponse[]>([]);
+
+  useEffect(() => {
+    setAvatarLoadError(false);
+  }, [user?.avatarUrl]);
 
   const loadHomeData = useCallback(
     async (isRefresh = false) => {
@@ -47,11 +56,21 @@ export default function HomeScreen() {
       else setIsLoading(true);
 
       try {
-        const [myPatient, myAppointments, doctorList] = await Promise.all([
-          patientService.getMyPatient().catch(() => null),
-          appointmentService.getMyAppointments().catch(() => []),
-          doctorService.getDoctors().catch(() => []),
-        ]);
+        const [myPatient, myAppointments, doctorList, freshProfile] =
+          await Promise.all([
+            patientService.getMyPatient().catch(() => null),
+            appointmentService.getMyAppointments().catch(() => []),
+            doctorService.getDoctors().catch(() => []),
+            authService.getProfile().catch(() => null),
+          ]);
+
+        if (freshProfile) {
+          setUser({
+            ...freshProfile,
+            avatarUrl: freshProfile.avatarUrl || user?.avatarUrl,
+            avatarPreviewUri: user?.avatarPreviewUri,
+          });
+        }
 
         setPatient(myPatient);
         setAppointments(Array.isArray(myAppointments) ? myAppointments : []);
@@ -65,7 +84,7 @@ export default function HomeScreen() {
         setRefreshing(false);
       }
     },
-    [isAuthenticated]
+    [isAuthenticated, setUser, user?.avatarUrl]
   );
 
   useEffect(() => {
@@ -164,8 +183,13 @@ export default function HomeScreen() {
     user?.email?.split('@')[0] ||
     'Bệnh nhân';
 
+  const remoteAvatarUri = user?.avatarUrl ? getAvatarUrl(user.avatarUrl) : '';
+  const avatarUri =
+    (!avatarLoadError && remoteAvatarUri) || user?.avatarPreviewUri || '';
+
   return (
     <SafeAreaView style={styles.safeArea}>
+      <AppBackground />
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -181,12 +205,28 @@ export default function HomeScreen() {
            ========================================================================= */}
         <View style={styles.headerContainer}>
           <View style={styles.patientProfileRow}>
-            <View style={styles.avatarWrapper}>
+            <TouchableOpacity
+              style={styles.avatarWrapper}
+              onPress={() => router.push('/account' as any)}
+              activeOpacity={0.85}
+            >
               <View style={styles.avatarCircle}>
-                <Ionicons name="person" size={24} color="#0052cc" />
+                {avatarUri ? (
+                  <ExpoImage
+                    source={{ uri: avatarUri }}
+                    style={styles.avatarImage}
+                    contentFit="cover"
+                    transition={200}
+                    onError={() => setAvatarLoadError(true)}
+                  />
+                ) : (
+                  <Text style={styles.avatarInitialText}>
+                    {displayName.charAt(0).toUpperCase()}
+                  </Text>
+                )}
               </View>
               <View style={styles.onlineBadge} />
-            </View>
+            </TouchableOpacity>
 
             <View style={styles.greetingCol}>
               <View style={styles.hospitalTagRow}>
@@ -609,12 +649,23 @@ const styles = StyleSheet.create({
   avatarCircle: {
     width: 48,
     height: 48,
-    borderRadius: 16,
-    backgroundColor: '#eff6ff',
-    borderWidth: 1.5,
+    borderRadius: 24,
+    backgroundColor: '#0052cc',
+    borderWidth: 2,
     borderColor: '#bfdbfe',
     justifyContent: 'center',
     alignItems: 'center',
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 24,
+  },
+  avatarInitialText: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#ffffff',
   },
   onlineBadge: {
     position: 'absolute',

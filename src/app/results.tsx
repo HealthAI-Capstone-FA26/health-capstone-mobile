@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/context/auth-context';
 import { AuthScreen } from '@/components/auth/AuthScreen';
+import { AppBackground } from '@/components/app-background';
 
 type ResultCategory = 'all' | 'ecg' | 'lab' | 'echo' | 'prescription';
 
@@ -30,6 +31,7 @@ export default function ResultsScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <AppBackground />
       {/* Top Header */}
       <View style={styles.headerBar}>
         <View>
@@ -292,9 +294,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 18,
     paddingVertical: 12,
-    backgroundColor: '#ffffff',
+    backgroundColor: 'rgba(255, 255, 255, 0.86)',
     borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
+    borderBottomColor: 'rgba(241, 245, 249, 0.9)',
   },
   headerSub: {
     fontSize: 10.5,
@@ -346,7 +348,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 100,
+    paddingBottom: 120,
     gap: 16,
   },
   resultCard: {

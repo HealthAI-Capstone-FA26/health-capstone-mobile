@@ -1,4 +1,40 @@
+import { Platform } from 'react-native';
 import { apiFetch, setAuthToken } from './api';
+
+function base64ToUint8Array(base64: string): Uint8Array {
+  const clean = base64.replace(/^data:[^;]+;base64,/, '').replace(/[^A-Za-z0-9+/=]/g, '');
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const lookup = new Uint8Array(256);
+  for (let i = 0; i < chars.length; i++) {
+    lookup[chars.charCodeAt(i)] = i;
+  }
+
+  let bufferLength = Math.floor(clean.length * 0.75);
+  if (clean[clean.length - 1] === '=') {
+    bufferLength--;
+    if (clean[clean.length - 2] === '=') {
+      bufferLength--;
+    }
+  }
+
+  const bytes = new Uint8Array(bufferLength);
+  let p = 0;
+  for (let i = 0; i < clean.length; i += 4) {
+    const encoded1 = lookup[clean.charCodeAt(i)];
+    const encoded2 = lookup[clean.charCodeAt(i + 1)];
+    const encoded3 = lookup[clean.charCodeAt(i + 2)];
+    const encoded4 = lookup[clean.charCodeAt(i + 3)];
+
+    bytes[p++] = (encoded1 << 2) | (encoded2 >> 4);
+    if (p < bufferLength) {
+      bytes[p++] = ((encoded2 & 15) << 4) | (encoded3 >> 2);
+    }
+    if (p < bufferLength) {
+      bytes[p++] = ((encoded3 & 3) << 6) | (encoded4 & 63);
+    }
+  }
+  return bytes;
+}
 
 export interface RegisterDto {
   email: string;
@@ -25,6 +61,7 @@ export interface AuthUserResponse {
   actorRole: string;
   phoneNumber?: string;
   avatarUrl?: string;
+  avatarPreviewUri?: string;
 }
 
 export interface LoginSuccessResponse {
@@ -107,6 +144,13 @@ export const authService = {
   async updateMyProfile(data: {
     fullName?: string;
     phoneNumber?: string;
+    avatarFile?: {
+      uri: string;
+      name?: string;
+      type?: string;
+      base64?: string | null;
+      file?: any;
+    } | null;
   }): Promise<{
     fullName: string;
     phoneNumber?: string;
@@ -118,6 +162,43 @@ export const authService = {
     }
     if (data.phoneNumber !== undefined) {
       formData.append('phoneNumber', data.phoneNumber);
+    }
+    if (data.avatarFile) {
+      if (Platform.OS === 'web' && data.avatarFile.file) {
+        formData.append('file', data.avatarFile.file);
+      } else {
+        const uri = data.avatarFile.uri;
+        const rawExt = uri.split('?')[0].split('.').pop()?.toLowerCase();
+        const ext =
+          rawExt && ['jpg', 'jpeg', 'png', 'webp', 'heic'].includes(rawExt)
+            ? rawExt
+            : 'jpg';
+        const mimeType =
+          data.avatarFile.type && data.avatarFile.type.includes('/')
+            ? data.avatarFile.type
+            : ext === 'png'
+              ? 'image/png'
+              : ext === 'webp'
+                ? 'image/webp'
+                : 'image/jpeg';
+        const fileName = data.avatarFile.name || `avatar-${Date.now()}.${ext}`;
+        const base64Data = data.avatarFile.base64;
+
+        // Expo SDK 58 (expo/fetch) convertFormDataAsync yêu cầu entry có phương thức `bytes(): Promise<Uint8Array>`
+        formData.append('file', {
+          uri,
+          name: fileName,
+          type: mimeType,
+          bytes: async () => {
+            if (base64Data) {
+              return base64ToUint8Array(base64Data);
+            }
+            const fileRes = await fetch(uri);
+            const arrayBuffer = await fileRes.arrayBuffer();
+            return new Uint8Array(arrayBuffer);
+          },
+        } as any);
+      }
     }
     return apiFetch('/users/me', {
       method: 'PATCH',
