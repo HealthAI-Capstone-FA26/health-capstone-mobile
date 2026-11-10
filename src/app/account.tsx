@@ -24,6 +24,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/context/auth-context';
 import { AuthScreen } from '@/components/auth/AuthScreen';
+import { AppBackground } from '@/components/app-background';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { getAvatarUrl } from '@/services/api';
 import { authService } from '@/services/auth.service';
@@ -60,7 +61,7 @@ const GlassCard = memo(function GlassCard({ children, style }: GlassCardProps) {
     <GlassView
       glassEffectStyle="regular"
       colorScheme="light"
-      tintColor="rgba(255, 255, 255, 0.82)"
+      tintColor="rgba(255, 255, 255, 0.72)"
       style={[styles.glassCard, style]}
     >
       <View style={styles.glassSpecularRim} pointerEvents="none" />
@@ -242,9 +243,11 @@ export default function AccountScreen() {
     uri: string;
     name?: string;
     type?: string;
+    base64?: string | null;
     file?: any;
   } | null>(null);
   const [accAvatarPreview, setAccAvatarPreview] = useState<string | null>(null);
+  const [avatarLoadError, setAvatarLoadError] = useState<boolean>(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState<boolean>(false);
   const [isSavingAccount, setIsSavingAccount] = useState<boolean>(false);
   const [accSuccessMsg, setAccSuccessMsg] = useState<string>('');
@@ -283,9 +286,18 @@ export default function AccountScreen() {
         ]);
 
         if (freshUser) {
-          setUser(freshUser);
-          setAccFullName(freshUser.fullName || '');
-          setAccPhone(freshUser.phoneNumber || '');
+          setUser(
+            user
+              ? {
+                  ...user,
+                  ...freshUser,
+                  avatarUrl: freshUser.avatarUrl || user.avatarUrl,
+                  avatarPreviewUri: user.avatarPreviewUri,
+                }
+              : freshUser
+          );
+          setAccFullName(freshUser.fullName || user?.fullName || '');
+          setAccPhone(freshUser.phoneNumber || user?.phoneNumber || '');
         }
 
         if (Array.isArray(myPatients) && myPatients.length > 0) {
@@ -346,8 +358,12 @@ export default function AccountScreen() {
 
   const activeProfile = profiles[0] || null;
   const hasSelfProfile = profiles.length > 0;
+  const remoteAvatarUri = user?.avatarUrl ? getAvatarUrl(user.avatarUrl) : '';
   const avatarUri =
-    accAvatarPreview || (user?.avatarUrl ? getAvatarUrl(user.avatarUrl) : '');
+    accAvatarPreview ||
+    (!avatarLoadError && remoteAvatarUri
+      ? remoteAvatarUri
+      : user?.avatarPreviewUri || '');
   const displayName =
     user?.fullName ||
     activeProfile?.fullName ||
@@ -584,10 +600,16 @@ export default function AccountScreen() {
       uri: asset.uri,
       name: asset.fileName || `avatar-${Date.now()}.jpg`,
       type: asset.mimeType || 'image/jpeg',
+      base64: asset.base64 || null,
       file: Platform.OS === 'web' ? (asset as any).file : undefined,
     };
 
-    setAccAvatarPreview(asset.uri);
+    const localPreviewUri = asset.base64
+      ? `data:${filePayload.type};base64,${asset.base64}`
+      : asset.uri;
+
+    setAvatarLoadError(false);
+    setAccAvatarPreview(localPreviewUri);
     setAccAvatarFile(filePayload);
 
     // Nếu đang ở chế độ xem nhanh (chưa bật form chỉnh sửa), tự động tải lên và lưu luôn
@@ -607,14 +629,16 @@ export default function AccountScreen() {
             ...user,
             fullName: res.fullName || user.fullName,
             phoneNumber: res.phoneNumber || user.phoneNumber,
-            avatarUrl: res.avatarUrl || asset.uri,
+            avatarUrl: res.avatarUrl || localPreviewUri,
+            avatarPreviewUri: localPreviewUri,
           });
         }
-        if (res?.avatarUrl) {
-          setAccAvatarPreview(null);
-        }
         setAccAvatarFile(null);
-        showToast('Đã cập nhật ảnh đại diện tài khoản thành công!');
+        const successText = 'Đã cập nhật ảnh đại diện tài khoản thành công!';
+        setAccSuccessMsg(successText);
+        showToast(successText);
+        Alert.alert('Thành công', successText);
+        setTimeout(() => setAccSuccessMsg(''), 3500);
       } catch (err: any) {
         setAccAvatarPreview(null);
         setAccAvatarFile(null);
@@ -642,6 +666,7 @@ export default function AccountScreen() {
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.85,
+      base64: true,
     });
     if (!result.canceled && result.assets[0]) {
       await processPickedAsset(result.assets[0]);
@@ -661,6 +686,7 @@ export default function AccountScreen() {
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.85,
+      base64: true,
     });
     if (!result.canceled && result.assets[0]) {
       await processPickedAsset(result.assets[0]);
@@ -703,6 +729,7 @@ export default function AccountScreen() {
           fullName: res.fullName || accFullName.trim(),
           phoneNumber: res.phoneNumber || accPhone.trim(),
           avatarUrl: res.avatarUrl || accAvatarPreview || user.avatarUrl,
+          avatarPreviewUri: accAvatarPreview || user.avatarPreviewUri,
         });
       }
 
@@ -789,11 +816,9 @@ export default function AccountScreen() {
       <StatusBar barStyle="dark-content" />
 
       {/* =========================================================================
-          AMBIENT HOSPITAL LIGHT GLOW ORBS (TẠO HIỆU ỨNG KÍNH MỜ SÁNG Y TẾ)
+          GLOBAL WALLPAPER BACKGROUND (HỖ TRỢ HIỆU ỨNG KÍNH MỜ GLASSMORPHISM)
          ========================================================================= */}
-      <View style={styles.ambientOrbTopLeft} pointerEvents="none" />
-      <View style={styles.ambientOrbCenterRight} pointerEvents="none" />
-      <View style={styles.ambientOrbBottomLeft} pointerEvents="none" />
+      <AppBackground />
 
       {/* =========================================================================
           FLOATING FROSTED TOP BAR (CHỈ HIỆN KHI Ở SUB-SCREEN CHI TIẾT)
@@ -822,10 +847,18 @@ export default function AccountScreen() {
 
       {/* Toast Notification */}
       {toastMsg ? (
-        <GlassCard style={styles.toastGlassCard}>
-          <Ionicons name="checkmark-circle" size={18} color="#059669" />
-          <Text style={styles.toastText}>{toastMsg}</Text>
-        </GlassCard>
+        <View
+          style={[
+            styles.floatingToastWrap,
+            { top: subScreen !== 'hub' ? insets.top + 60 : insets.top + 10 },
+          ]}
+          pointerEvents="none"
+        >
+          <GlassCard style={styles.toastGlassCard}>
+            <Ionicons name="checkmark-circle" size={18} color="#059669" />
+            <Text style={styles.toastText}>{toastMsg}</Text>
+          </GlassCard>
+        </View>
       ) : null}
 
       <ScrollView
@@ -869,6 +902,7 @@ export default function AccountScreen() {
                         style={styles.glassAvatarImg}
                         contentFit="cover"
                         transition={200}
+                        onError={() => setAvatarLoadError(true)}
                       />
                     ) : (
                       <View style={styles.glassAvatarFallback}>
@@ -1281,6 +1315,7 @@ export default function AccountScreen() {
                         style={styles.glassAvatarImg}
                         contentFit="cover"
                         transition={200}
+                        onError={() => setAvatarLoadError(true)}
                       />
                     ) : (
                       <View style={styles.glassAvatarFallback}>
@@ -2107,15 +2142,15 @@ const styles = StyleSheet.create({
 
   // Core Hospital Light Glassmorphism Card
   glassCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.84)',
+    backgroundColor: 'rgba(255, 255, 255, 0.74)',
     borderRadius: 26,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.96)',
+    borderColor: 'rgba(255, 255, 255, 0.92)',
     paddingVertical: 8,
     overflow: 'hidden',
     shadowColor: '#0052cc',
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.07,
+    shadowOpacity: 0.08,
     shadowRadius: 20,
     elevation: 4,
   },
@@ -2555,16 +2590,20 @@ const styles = StyleSheet.create({
   },
 
   // Toast & Error Glass Banners
+  floatingToastWrap: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    zIndex: 100,
+  },
   toastGlassCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginHorizontal: 16,
-    marginBottom: 8,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: '#ecfdf5',
-    borderColor: '#a7f3d0',
+    backgroundColor: 'rgba(236, 253, 245, 0.96)',
+    borderColor: '#6ee7b7',
   },
   toastText: {
     color: '#065f46',

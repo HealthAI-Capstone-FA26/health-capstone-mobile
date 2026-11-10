@@ -33,12 +33,46 @@ export class ApiError extends Error {
 
 export const getAvatarUrl = (avatar?: string | null) => {
   if (!avatar) return '';
-  if (avatar.startsWith('http://') || avatar.startsWith('https://')) {
+
+  // Trích xuất host từ API_BASE_URL (ví dụ: 192.168.0.102) để dùng cho MinIO local (port 9000)
+  const apiHostMatch = API_BASE_URL.match(/^https?:\/\/([^/:]+)/i);
+  const apiHost = apiHostMatch ? apiHostMatch[1] : 'localhost';
+  const isLocalBackend =
+    API_BASE_URL.startsWith('http://localhost') ||
+    API_BASE_URL.startsWith('http://127.0.0.1') ||
+    API_BASE_URL.startsWith('http://10.0.2.2') ||
+    API_BASE_URL.startsWith('http://192.168.') ||
+    API_BASE_URL.startsWith('http://172.');
+
+  if (
+    avatar.startsWith('http://') ||
+    avatar.startsWith('https://') ||
+    avatar.startsWith('file://') ||
+    avatar.startsWith('content://') ||
+    avatar.startsWith('data:')
+  ) {
+    // Nếu backend trả về URL chứa localhost/127.0.0.1 nhưng app đang chạy qua IP LAN (vd 192.168.0.102)
+    if (isLocalBackend && apiHost !== 'localhost' && apiHost !== '127.0.0.1') {
+      return avatar.replace(
+        /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i,
+        `http://${apiHost}$2`
+      );
+    }
     return avatar;
   }
-  const baseUrl =
-    process.env.EXPO_PUBLIC_UPLOAD_BASE_URL ||
-    'https://storage.googleapis.com/healthcare-ai-uploads';
+
+  const defaultBaseUrl = isLocalBackend
+    ? `http://${apiHost}:9000/app-uploads`
+    : 'https://storage.googleapis.com/healthcare-ai-uploads';
+
+  let baseUrl = process.env.EXPO_PUBLIC_UPLOAD_BASE_URL || defaultBaseUrl;
+  if (isLocalBackend && apiHost !== 'localhost' && apiHost !== '127.0.0.1') {
+    baseUrl = baseUrl.replace(
+      /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i,
+      `http://${apiHost}$2`
+    );
+  }
+
   const cleanPath = avatar.startsWith('/') ? avatar.slice(1) : avatar;
   return `${baseUrl}/${cleanPath}`;
 };

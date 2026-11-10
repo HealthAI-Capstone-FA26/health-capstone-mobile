@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/context/auth-context';
 import { AuthScreen } from '@/components/auth/AuthScreen';
+import { AppBackground } from '@/components/app-background';
 import {
   doctorService,
   type DoctorResponse,
@@ -358,6 +359,7 @@ export default function AppointmentsScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <AppBackground />
       {/* Top Header Bar */}
       <View style={styles.headerBar}>
         <View>
@@ -945,9 +947,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 18,
     paddingVertical: 12,
-    backgroundColor: '#ffffff',
+    backgroundColor: 'rgba(255, 255, 255, 0.86)',
     borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
+    borderBottomColor: 'rgba(241, 245, 249, 0.9)',
   },
   headerSub: {
     fontSize: 10,
@@ -971,7 +973,7 @@ const styles = StyleSheet.create({
   },
   /* Segmented Tab Bar */
   tabBarContainer: {
-    backgroundColor: '#ffffff',
+    backgroundColor: 'rgba(255, 255, 255, 0.86)',
     paddingHorizontal: 16,
     paddingTop: 6,
     paddingBottom: 12,
@@ -1009,7 +1011,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 80,
+    paddingBottom: 120,
   },
   tabContent: {
     gap: 16,
