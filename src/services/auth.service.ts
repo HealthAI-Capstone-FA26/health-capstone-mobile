@@ -103,6 +103,48 @@ export const authService = {
     });
   },
 
+  // Cập nhật thông tin profile của người dùng hiện tại (PATCH /users/me)
+  async updateMyProfile(data: {
+    fullName?: string;
+    phoneNumber?: string;
+  }): Promise<{
+    fullName: string;
+    phoneNumber?: string;
+    avatarUrl?: string;
+  }> {
+    const formData = new FormData();
+    if (data.fullName !== undefined) {
+      formData.append('fullName', data.fullName);
+    }
+    if (data.phoneNumber !== undefined) {
+      formData.append('phoneNumber', data.phoneNumber);
+    }
+    return apiFetch('/users/me', {
+      method: 'PATCH',
+      body: formData,
+    });
+  },
+
+  // Đổi mật khẩu (khi đã đăng nhập)
+  async changePassword(
+    oldPassword: string,
+    newPassword: string,
+    confirmNewPassword?: string
+  ): Promise<{ message: string }> {
+    const confirm =
+      confirmNewPassword && confirmNewPassword.trim()
+        ? confirmNewPassword
+        : newPassword;
+    return apiFetch<{ message: string }>('/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({
+        oldPassword,
+        newPassword,
+        confirmNewPassword: confirm,
+      }),
+    });
+  },
+
   // Đăng xuất
   logout() {
     setAuthToken(null);
