@@ -31,15 +31,29 @@ export class ApiError extends Error {
   }
 }
 
+export const getAvatarUrl = (avatar?: string | null) => {
+  if (!avatar) return '';
+  if (avatar.startsWith('http://') || avatar.startsWith('https://')) {
+    return avatar;
+  }
+  const baseUrl =
+    process.env.EXPO_PUBLIC_UPLOAD_BASE_URL ||
+    'https://storage.googleapis.com/healthcare-ai-uploads';
+  const cleanPath = avatar.startsWith('/') ? avatar.slice(1) : avatar;
+  return `${baseUrl}/${cleanPath}`;
+};
+
 export async function apiFetch<T = any>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
   const url = endpoint.startsWith('http') ? endpoint : `${API_BASE_URL}${endpoint}`;
 
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json; charset=utf-8',
     Accept: 'application/json; charset=utf-8',
+    ...(isFormData ? {} : { 'Content-Type': 'application/json; charset=utf-8' }),
     ...(options.headers as Record<string, string>),
   };
 
@@ -56,7 +70,9 @@ export async function apiFetch<T = any>(
     const data = await response.json().catch(() => null);
 
     if (!response.ok) {
-      const errorMsg = data?.message || data?.error || `Yêu cầu thất bại (${response.status})`;
+      const errorMsg = Array.isArray(data?.message)
+        ? data.message.join(', ')
+        : data?.message || data?.error || `Yêu cầu thất bại (${response.status})`;
       throw new ApiError(errorMsg, response.status, data);
     }
 
