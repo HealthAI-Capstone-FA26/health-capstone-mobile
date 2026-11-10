@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { apiFetch, setAuthToken } from './api';
 
 export interface RegisterDto {
@@ -126,18 +127,23 @@ export const authService = {
       formData.append('phoneNumber', data.phoneNumber);
     }
     if (data.avatarFile) {
-      if (data.avatarFile.file) {
+      if (Platform.OS === 'web' && data.avatarFile.file) {
         formData.append('file', data.avatarFile.file);
       } else {
         const uri = data.avatarFile.uri;
-        const ext = uri.split('.').pop()?.toLowerCase() || 'jpg';
+        const rawExt = uri.split('?')[0].split('.').pop()?.toLowerCase();
+        const ext =
+          rawExt && ['jpg', 'jpeg', 'png', 'webp', 'heic'].includes(rawExt)
+            ? rawExt
+            : 'jpg';
         const mimeType =
-          data.avatarFile.type ||
-          (ext === 'png'
-            ? 'image/png'
-            : ext === 'webp'
-              ? 'image/webp'
-              : 'image/jpeg');
+          data.avatarFile.type && data.avatarFile.type.includes('/')
+            ? data.avatarFile.type
+            : ext === 'png'
+              ? 'image/png'
+              : ext === 'webp'
+                ? 'image/webp'
+                : 'image/jpeg';
         const fileName = data.avatarFile.name || `avatar-${Date.now()}.${ext}`;
         formData.append('file', {
           uri,

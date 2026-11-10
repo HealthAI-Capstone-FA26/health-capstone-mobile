@@ -584,7 +584,7 @@ export default function AccountScreen() {
       uri: asset.uri,
       name: asset.fileName || `avatar-${Date.now()}.jpg`,
       type: asset.mimeType || 'image/jpeg',
-      file: (asset as any).file,
+      file: Platform.OS === 'web' ? (asset as any).file : undefined,
     };
 
     setAccAvatarPreview(asset.uri);
@@ -609,6 +609,9 @@ export default function AccountScreen() {
             phoneNumber: res.phoneNumber || user.phoneNumber,
             avatarUrl: res.avatarUrl || asset.uri,
           });
+        }
+        if (res?.avatarUrl) {
+          setAccAvatarPreview(null);
         }
         setAccAvatarFile(null);
         showToast('Đã cập nhật ảnh đại diện tài khoản thành công!');
