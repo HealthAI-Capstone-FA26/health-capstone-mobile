@@ -17,6 +17,7 @@ import {
   type StyleProp,
 } from 'react-native';
 import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { GlassView } from 'expo-glass-effect';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -237,6 +238,14 @@ export default function AccountScreen() {
   const [isEditingAccount, setIsEditingAccount] = useState<boolean>(false);
   const [accFullName, setAccFullName] = useState<string>(user?.fullName || '');
   const [accPhone, setAccPhone] = useState<string>(user?.phoneNumber || '');
+  const [accAvatarFile, setAccAvatarFile] = useState<{
+    uri: string;
+    name?: string;
+    type?: string;
+    file?: any;
+  } | null>(null);
+  const [accAvatarPreview, setAccAvatarPreview] = useState<string | null>(null);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState<boolean>(false);
   const [isSavingAccount, setIsSavingAccount] = useState<boolean>(false);
   const [accSuccessMsg, setAccSuccessMsg] = useState<string>('');
   const [accErrorMsg, setAccErrorMsg] = useState<string>('');
@@ -337,7 +346,8 @@ export default function AccountScreen() {
 
   const activeProfile = profiles[0] || null;
   const hasSelfProfile = profiles.length > 0;
-  const avatarUri = user?.avatarUrl ? getAvatarUrl(user.avatarUrl) : '';
+  const avatarUri =
+    accAvatarPreview || (user?.avatarUrl ? getAvatarUrl(user.avatarUrl) : '');
   const displayName =
     user?.fullName ||
     activeProfile?.fullName ||
@@ -568,6 +578,104 @@ export default function AccountScreen() {
     }
   };
 
+  // Pick & Upload Account Avatar
+  const processPickedAsset = async (asset: ImagePicker.ImagePickerAsset) => {
+    const filePayload = {
+      uri: asset.uri,
+      name: asset.fileName || `avatar-${Date.now()}.jpg`,
+      type: asset.mimeType || 'image/jpeg',
+      file: (asset as any).file,
+    };
+
+    setAccAvatarPreview(asset.uri);
+    setAccAvatarFile(filePayload);
+
+    // Nếu đang ở chế độ xem nhanh (chưa bật form chỉnh sửa), tự động tải lên và lưu luôn
+    if (!isEditingAccount) {
+      setIsUploadingAvatar(true);
+      setAccErrorMsg('');
+      setAccSuccessMsg('');
+      try {
+        const res = await authService.updateMyProfile({
+          fullName: user?.fullName || displayName,
+          phoneNumber: user?.phoneNumber || activeProfile?.phone || undefined,
+          avatarFile: filePayload,
+        });
+
+        if (user) {
+          setUser({
+            ...user,
+            fullName: res.fullName || user.fullName,
+            phoneNumber: res.phoneNumber || user.phoneNumber,
+            avatarUrl: res.avatarUrl || asset.uri,
+          });
+        }
+        setAccAvatarFile(null);
+        showToast('Đã cập nhật ảnh đại diện tài khoản thành công!');
+      } catch (err: any) {
+        setAccAvatarPreview(null);
+        setAccAvatarFile(null);
+        const msg =
+          err?.message || 'Cập nhật ảnh đại diện thất bại. Vui lòng thử lại.';
+        setAccErrorMsg(msg);
+        Alert.alert('Lỗi cập nhật ảnh đại diện', msg);
+      } finally {
+        setIsUploadingAvatar(false);
+      }
+    }
+  };
+
+  const launchLibraryPicker = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert(
+        'Cần quyền truy cập',
+        'Vui lòng cấp quyền truy cập thư viện ảnh để chọn ảnh đại diện.'
+      );
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.85,
+    });
+    if (!result.canceled && result.assets[0]) {
+      await processPickedAsset(result.assets[0]);
+    }
+  };
+
+  const launchCameraPicker = async () => {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert(
+        'Cần quyền máy ảnh',
+        'Vui lòng cấp quyền sử dụng máy ảnh để chụp ảnh đại diện.'
+      );
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.85,
+    });
+    if (!result.canceled && result.assets[0]) {
+      await processPickedAsset(result.assets[0]);
+    }
+  };
+
+  const handlePickAvatar = () => {
+    if (Platform.OS === 'web') {
+      launchLibraryPicker();
+      return;
+    }
+    Alert.alert('Cập nhật ảnh đại diện', 'Chọn nguồn ảnh đại diện của bạn', [
+      { text: 'Chọn từ thư viện ảnh', onPress: () => launchLibraryPicker() },
+      { text: 'Chụp ảnh mới', onPress: () => launchCameraPicker() },
+      { text: 'Hủy', style: 'cancel' },
+    ]);
+  };
+
   // Submit Save Account Profile (PATCH /users/me)
   const handleSaveAccountProfile = async () => {
     setAccErrorMsg('');
@@ -583,6 +691,7 @@ export default function AccountScreen() {
       const res = await authService.updateMyProfile({
         fullName: accFullName.trim(),
         phoneNumber: accPhone.trim() || undefined,
+        avatarFile: accAvatarFile || undefined,
       });
 
       if (user) {
@@ -590,9 +699,11 @@ export default function AccountScreen() {
           ...user,
           fullName: res.fullName || accFullName.trim(),
           phoneNumber: res.phoneNumber || accPhone.trim(),
+          avatarUrl: res.avatarUrl || accAvatarPreview || user.avatarUrl,
         });
       }
 
+      setAccAvatarFile(null);
       setIsEditingAccount(false);
       setAccSuccessMsg('Cập nhật thông tin tài khoản thành công!');
       setTimeout(() => setAccSuccessMsg(''), 3500);
@@ -743,22 +854,36 @@ export default function AccountScreen() {
                   pressed ? styles.menuRowPressed : null,
                 ]}
               >
-                <View style={styles.glassAvatarContainer}>
-                  {avatarUri ? (
-                    <Image
-                      source={{ uri: avatarUri }}
-                      style={styles.glassAvatarImg}
-                      contentFit="cover"
-                      transition={200}
-                    />
-                  ) : (
-                    <View style={styles.glassAvatarFallback}>
-                      <Text style={styles.glassAvatarInitial}>
-                        {displayName.charAt(0).toUpperCase()}
-                      </Text>
-                    </View>
-                  )}
-                </View>
+                <Pressable
+                  onPress={handlePickAvatar}
+                  disabled={isUploadingAvatar}
+                  style={styles.avatarUploadWrap}
+                >
+                  <View style={styles.glassAvatarContainer}>
+                    {avatarUri ? (
+                      <Image
+                        source={{ uri: avatarUri }}
+                        style={styles.glassAvatarImg}
+                        contentFit="cover"
+                        transition={200}
+                      />
+                    ) : (
+                      <View style={styles.glassAvatarFallback}>
+                        <Text style={styles.glassAvatarInitial}>
+                          {displayName.charAt(0).toUpperCase()}
+                        </Text>
+                      </View>
+                    )}
+                    {isUploadingAvatar ? (
+                      <View style={styles.avatarLoadingOverlay}>
+                        <ActivityIndicator size="small" color="#ffffff" />
+                      </View>
+                    ) : null}
+                  </View>
+                  <View style={styles.avatarCameraBadge}>
+                    <Ionicons name="camera" size={11} color="#ffffff" />
+                  </View>
+                </Pressable>
 
                 <View style={styles.profileTextCol}>
                   <Text style={styles.profileNameText} numberOfLines={1}>
@@ -1141,22 +1266,36 @@ export default function AccountScreen() {
 
             <GlassCard style={styles.glassPaddingCard}>
               <View style={styles.patientIdentityHeader}>
-                <View style={styles.glassAvatarContainer}>
-                  {avatarUri ? (
-                    <Image
-                      source={{ uri: avatarUri }}
-                      style={styles.glassAvatarImg}
-                      contentFit="cover"
-                      transition={200}
-                    />
-                  ) : (
-                    <View style={styles.glassAvatarFallback}>
-                      <Text style={styles.glassAvatarInitial}>
-                        {displayName.charAt(0).toUpperCase()}
-                      </Text>
-                    </View>
-                  )}
-                </View>
+                <Pressable
+                  onPress={handlePickAvatar}
+                  disabled={isUploadingAvatar}
+                  style={styles.avatarUploadWrap}
+                >
+                  <View style={styles.glassAvatarContainer}>
+                    {avatarUri ? (
+                      <Image
+                        source={{ uri: avatarUri }}
+                        style={styles.glassAvatarImg}
+                        contentFit="cover"
+                        transition={200}
+                      />
+                    ) : (
+                      <View style={styles.glassAvatarFallback}>
+                        <Text style={styles.glassAvatarInitial}>
+                          {displayName.charAt(0).toUpperCase()}
+                        </Text>
+                      </View>
+                    )}
+                    {isUploadingAvatar ? (
+                      <View style={styles.avatarLoadingOverlay}>
+                        <ActivityIndicator size="small" color="#ffffff" />
+                      </View>
+                    ) : null}
+                  </View>
+                  <View style={styles.avatarCameraBadge}>
+                    <Ionicons name="camera" size={11} color="#ffffff" />
+                  </View>
+                </Pressable>
 
                 <View style={styles.profileTextCol}>
                   <View style={styles.badgeInlineWrap}>
@@ -1173,6 +1312,22 @@ export default function AccountScreen() {
                     </View>
                   </View>
                   <Text style={styles.profileEmailText}>{user?.email}</Text>
+                  <Pressable
+                    onPress={handlePickAvatar}
+                    disabled={isUploadingAvatar}
+                    style={styles.changeAvatarLinkBtn}
+                  >
+                    <Ionicons
+                      name="camera-outline"
+                      size={14}
+                      color="#0052cc"
+                    />
+                    <Text style={styles.changeAvatarLinkText}>
+                      {isUploadingAvatar
+                        ? 'Đang tải ảnh lên...'
+                        : 'Đổi ảnh đại diện'}
+                    </Text>
+                  </Pressable>
                 </View>
               </View>
 
@@ -1203,6 +1358,7 @@ export default function AccountScreen() {
                       setAccPhone(
                         user?.phoneNumber || activeProfile?.phone || ''
                       );
+                      setAccAvatarFile(null);
                       setIsEditingAccount(true);
                     }}
                     style={({ pressed }) => [
@@ -1218,6 +1374,30 @@ export default function AccountScreen() {
                 </>
               ) : (
                 <View style={styles.formStack}>
+                  <View style={styles.formFieldGroup}>
+                    <Text style={styles.glassInputLabel}>
+                      Ảnh đại diện tài khoản
+                    </Text>
+                    <Pressable
+                      onPress={handlePickAvatar}
+                      style={({ pressed }) => [
+                        styles.avatarPickerRowBtn,
+                        pressed ? styles.glassButtonPressed : null,
+                      ]}
+                    >
+                      <Ionicons
+                        name="cloud-upload-outline"
+                        size={18}
+                        color="#0052cc"
+                      />
+                      <Text style={styles.avatarPickerRowText}>
+                        {accAvatarFile
+                          ? `Đã chọn: ${accAvatarFile.name || 'Ảnh mới'}`
+                          : 'Chọn ảnh mới từ thư viện hoặc máy ảnh'}
+                      </Text>
+                    </Pressable>
+                  </View>
+
                   <View style={styles.formFieldGroup}>
                     <Text style={styles.glassInputLabel}>
                       Họ và tên tài khoản *
@@ -1261,7 +1441,11 @@ export default function AccountScreen() {
 
                   <View style={styles.modalFooterRow}>
                     <Pressable
-                      onPress={() => setIsEditingAccount(false)}
+                      onPress={() => {
+                        setAccAvatarFile(null);
+                        setAccAvatarPreview(null);
+                        setIsEditingAccount(false);
+                      }}
                       style={styles.glassCancelBtn}
                     >
                       <Text style={styles.glassCancelBtnText}>Hủy</Text>
@@ -1980,6 +2164,69 @@ const styles = StyleSheet.create({
     fontSize: 19,
     fontWeight: '800',
     color: '#ffffff',
+  },
+  avatarUploadWrap: {
+    position: 'relative',
+  },
+  avatarCameraBadge: {
+    position: 'absolute',
+    bottom: -2,
+    right: -2,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#0052cc',
+    borderWidth: 2,
+    borderColor: '#ffffff',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarLoadingOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 24,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  changeAvatarLinkBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 4,
+    alignSelf: 'flex-start',
+    backgroundColor: '#eff6ff',
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  changeAvatarLinkText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#0052cc',
+  },
+  avatarPickerRowBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#eff6ff',
+    borderWidth: 1,
+    borderColor: '#93c5fd',
+    borderStyle: 'dashed',
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  avatarPickerRowText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0052cc',
+    flex: 1,
   },
   profileTextCol: {
     flex: 1,

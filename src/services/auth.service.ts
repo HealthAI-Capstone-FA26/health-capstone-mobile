@@ -107,6 +107,12 @@ export const authService = {
   async updateMyProfile(data: {
     fullName?: string;
     phoneNumber?: string;
+    avatarFile?: {
+      uri: string;
+      name?: string;
+      type?: string;
+      file?: any;
+    } | null;
   }): Promise<{
     fullName: string;
     phoneNumber?: string;
@@ -118,6 +124,27 @@ export const authService = {
     }
     if (data.phoneNumber !== undefined) {
       formData.append('phoneNumber', data.phoneNumber);
+    }
+    if (data.avatarFile) {
+      if (data.avatarFile.file) {
+        formData.append('file', data.avatarFile.file);
+      } else {
+        const uri = data.avatarFile.uri;
+        const ext = uri.split('.').pop()?.toLowerCase() || 'jpg';
+        const mimeType =
+          data.avatarFile.type ||
+          (ext === 'png'
+            ? 'image/png'
+            : ext === 'webp'
+              ? 'image/webp'
+              : 'image/jpeg');
+        const fileName = data.avatarFile.name || `avatar-${Date.now()}.${ext}`;
+        formData.append('file', {
+          uri,
+          name: fileName,
+          type: mimeType,
+        } as any);
+      }
     }
     return apiFetch('/users/me', {
       method: 'PATCH',
