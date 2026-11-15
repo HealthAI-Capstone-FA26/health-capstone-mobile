@@ -6,14 +6,15 @@ export interface CreatePatientData {
   fullName: string;
   dateOfBirth: string; // YYYY-MM-DD
   gender: PatientGender;
-  identityNumber?: string;
-  insuranceNumber?: string;
+  identityNumber: string;
   phoneNumber: string;
+  insuranceNumber?: string;
   email?: string;
   address?: string;
   ethnicity?: string;
-  relationship?: string;
 }
+
+export type UpdatePatientData = Partial<CreatePatientData>;
 
 export interface PatientResponse {
   patientId: string;
@@ -21,14 +22,16 @@ export interface PatientResponse {
   patientCode: string;
   fullName: string;
   dateOfBirth: string;
-  gender: string;
+  gender: PatientGender | string;
   identityNumber?: string | null;
   insuranceNumber?: string | null;
   phoneNumber: string;
   email?: string | null;
   address?: string | null;
-  relationship?: string;
-  isPrimaryContact?: boolean;
+  ethnicity?: string | null;
+  status?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface MatchSuggestionQuery {
@@ -37,27 +40,26 @@ export interface MatchSuggestionQuery {
   phoneNumber?: string;
 }
 
+export interface MatchedPatientSummary {
+  patientId: string;
+  patientCode: string;
+  fullName: string;
+  dateOfBirth: string;
+  maskedIdentityNumber?: string | null;
+  maskedPhoneNumber?: string | null;
+}
+
 export interface MatchSuggestionResult {
   matched: boolean;
-  patient?: {
-    patientId: string;
-    patientCode: string;
-    fullName: string;
-    dateOfBirth: string;
-    maskedIdentityNumber?: string;
-    maskedPhoneNumber?: string;
-  };
+  patient?: MatchedPatientSummary;
 }
 
 export const patientService = {
   async getMyPatients(): Promise<PatientResponse[]> {
-    try {
-      const res = await apiFetch<PatientResponse[]>('/patients/my', { method: 'GET' });
-      return Array.isArray(res) ? res : [];
-    } catch (err) {
-      console.warn('Lỗi lấy hồ sơ bệnh nhân (/patients/my):', err);
-      return [];
-    }
+    const res = await apiFetch<PatientResponse[]>('/patients/my', {
+      method: 'GET',
+    });
+    return Array.isArray(res) ? res : [];
   },
 
   async getMyPatient(): Promise<PatientResponse | null> {
@@ -72,18 +74,27 @@ export const patientService = {
     });
   },
 
-  async updatePatient(id: string, data: Partial<CreatePatientData>): Promise<PatientResponse> {
+  async updatePatient(
+    id: string,
+    data: UpdatePatientData
+  ): Promise<PatientResponse> {
     return apiFetch<PatientResponse>(`/patients/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(data),
     });
   },
 
-  async findMatchSuggestion(params?: MatchSuggestionQuery): Promise<MatchSuggestionResult> {
+  async findMatchSuggestion(
+    params?: MatchSuggestionQuery
+  ): Promise<MatchSuggestionResult> {
     const queryParams = new URLSearchParams();
-    if (params?.identityNumber) queryParams.append('identityNumber', params.identityNumber);
-    if (params?.insuranceNumber) queryParams.append('insuranceNumber', params.insuranceNumber);
-    if (params?.phoneNumber) queryParams.append('phoneNumber', params.phoneNumber);
+    const identity = params?.identityNumber?.trim();
+    const insurance = params?.insuranceNumber?.trim();
+    const phone = params?.phoneNumber?.trim();
+
+    if (identity) queryParams.append('identityNumber', identity);
+    if (insurance) queryParams.append('insuranceNumber', insurance);
+    if (phone) queryParams.append('phoneNumber', phone);
 
     const queryString = queryParams.toString();
     const url = `/patients/match-suggestion${queryString ? `?${queryString}` : ''}`;
@@ -92,9 +103,15 @@ export const patientService = {
     });
   },
 
-  async linkUser(id: string): Promise<{ message?: string; patient?: PatientResponse }> {
-    return apiFetch<{ message?: string; patient?: PatientResponse }>(`/patients/${id}/link-user`, {
+  async linkUser(id: string): Promise<PatientResponse> {
+    const res = await apiFetch<
+      PatientResponse | { message?: string; patient?: PatientResponse }
+    >(`/patients/${id}/link-user`, {
       method: 'POST',
     });
+    if (res && typeof res === 'object' && 'patient' in res && res.patient) {
+      return res.patient;
+    }
+    return res as PatientResponse;
   },
 };
