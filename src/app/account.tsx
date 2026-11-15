@@ -30,24 +30,18 @@ import { getAvatarUrl } from '@/services/api';
 import { authService } from '@/services/auth.service';
 import {
   patientService,
-  type PatientGender,
-  type MatchSuggestionResult,
+  type PatientResponse,
+  type MatchedPatientSummary,
 } from '@/services/patient.service';
-
-interface ProfileItem {
-  id: string;
-  patientCode?: string;
-  relationship: string;
-  fullName: string;
-  dob: string; // YYYY-MM-DD
-  gender: 'Nam' | 'Nữ' | 'Khác';
-  identityCard: string;
-  insuranceCard: string;
-  phone: string;
-  email: string;
-  address: string;
-  isBackendRecord?: boolean;
-}
+import { PatientProfileSection } from '@/components/patient/PatientProfileSection';
+import { LinkPatientModal } from '@/components/patient/LinkPatientModal';
+import { PatientFormModal } from '@/components/patient/PatientFormModal';
+import {
+  type PatientFormValues,
+  createEmptyPatientForm,
+  patientToFormValues,
+  extractFriendlyPatientError,
+} from '@/components/patient/patient-utils';
 
 type ActiveSubScreen = 'hub' | 'patient-detail' | 'account-detail';
 
@@ -134,49 +128,6 @@ const GlassMenuRow = memo(function GlassMenuRow({
   );
 });
 
-const mapRelationshipToFE = (rel?: string): string => {
-  if (!rel) return 'Bản thân';
-  const lower = rel.toLowerCase();
-  if (lower === 'self' || lower === 'bản thân') return 'Bản thân';
-  if (lower === 'child' || lower === 'con cái' || lower === 'con') return 'Con cái';
-  if (
-    lower === 'parent' ||
-    lower === 'bố/mẹ' ||
-    lower === 'cha mẹ' ||
-    lower === 'cha / mẹ' ||
-    lower === 'bố' ||
-    lower === 'mẹ'
-  )
-    return 'Bố/Mẹ';
-  if (lower === 'spouse' || lower === 'vợ/chồng' || lower === 'vợ' || lower === 'chồng')
-    return 'Vợ/Chồng';
-  if (lower === 'guardian' || lower === 'người giám hộ') return 'Người giám hộ';
-  return 'Người thân';
-};
-
-const mapGenderToFE = (g?: string): 'Nam' | 'Nữ' | 'Khác' => {
-  if (g === 'male' || g === 'Nam') return 'Nam';
-  if (g === 'female' || g === 'Nữ') return 'Nữ';
-  return 'Khác';
-};
-
-const mapGenderToBE = (g: string): PatientGender => {
-  if (g === 'Nam') return 'male';
-  if (g === 'Nữ') return 'female';
-  return 'other';
-};
-
-const formatDateForDisplay = (dobStr?: string): string => {
-  if (!dobStr) return 'Chưa cập nhật';
-  const clean = dobStr.split('T')[0];
-  const parts = clean.split('-');
-  if (parts.length === 3) {
-    const [y, m, d] = parts;
-    return `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y}`;
-  }
-  return dobStr;
-};
-
 export default function AccountScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -184,56 +135,29 @@ export default function AccountScreen() {
 
   const [subScreen, setSubScreen] = useState<ActiveSubScreen>('hub');
 
-  // --- Patient Profile State ---
-  const [profiles, setProfiles] = useState<ProfileItem[]>([]);
+  // --- Patient Profile State (WF-05) ---
+  const [patientRecord, setPatientRecord] = useState<PatientResponse | null>(null);
   const [isInitialLoading, setIsInitialLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [profileError, setProfileError] = useState<string>('');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   // Match suggestion state
-  const [suggestedProfile, setSuggestedProfile] = useState<
-    MatchSuggestionResult['patient'] | null
-  >(null);
+  const [suggestedProfile, setSuggestedProfile] =
+    useState<MatchedPatientSummary | null>(null);
+  const [isQuickLinking, setIsQuickLinking] = useState<boolean>(false);
 
   // Modals State
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState<boolean>(false);
-  const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
+  const [patientModalMode, setPatientModalMode] = useState<'create' | 'edit' | null>(null);
+  const [patientFormInitial, setPatientFormInitial] = useState<PatientFormValues>(() =>
+    createEmptyPatientForm()
+  );
   const [isLinkModalOpen, setIsLinkModalOpen] = useState<boolean>(false);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState<boolean>(false);
   const [infoModal, setInfoModal] = useState<{
     title: string;
     content: string;
   } | null>(null);
-
-  // Create / Edit Patient Form State
-  const [patientForm, setPatientForm] = useState<ProfileItem>({
-    id: '',
-    relationship: 'Bản thân',
-    fullName: '',
-    dob: '',
-    gender: 'Nam',
-    identityCard: '',
-    insuranceCard: '',
-    phone: '',
-    email: '',
-    address: '',
-    isBackendRecord: false,
-  });
-  const [isSubmittingPatient, setIsSubmittingPatient] = useState<boolean>(false);
-  const [patientFormError, setPatientFormError] = useState<string | null>(null);
-
-  // Link Patient Modal State
-  const [linkCccd, setLinkCccd] = useState<string>('');
-  const [linkBhyt, setLinkBhyt] = useState<string>('');
-  const [linkPhone, setLinkPhone] = useState<string>('');
-  const [isSearchingMatch, setIsSearchingMatch] = useState<boolean>(false);
-  const [matchedProfile, setMatchedProfile] = useState<
-    MatchSuggestionResult['patient'] | null
-  >(null);
-  const [hasSearchedMatch, setHasSearchedMatch] = useState<boolean>(false);
-  const [isLinkingProfile, setIsLinkingProfile] = useState<boolean>(false);
-  const [linkError, setLinkError] = useState<string | null>(null);
 
   // --- My Account Edit State ---
   const [isEditingAccount, setIsEditingAccount] = useState<boolean>(false);
@@ -301,42 +225,38 @@ export default function AccountScreen() {
         }
 
         if (Array.isArray(myPatients) && myPatients.length > 0) {
-          const mapped: ProfileItem[] = myPatients.map((p) => ({
-            id: p.patientId,
-            patientCode: p.patientCode,
-            relationship: mapRelationshipToFE(p.relationship),
-            fullName: p.fullName || '',
-            dob: p.dateOfBirth ? p.dateOfBirth.split('T')[0] : '',
-            gender: mapGenderToFE(p.gender),
-            identityCard: p.identityNumber || '',
-            insuranceCard: p.insuranceNumber || '',
-            phone: p.phoneNumber || '',
-            email: p.email || '',
-            address: p.address || '',
-            isBackendRecord: true,
-          }));
-          setProfiles(mapped);
+          setPatientRecord(myPatients[0]);
+          setSuggestedProfile(null);
         } else {
-          setProfiles([]);
-          try {
-            const cleanPhone = (
-              freshUser?.phoneNumber ||
-              user?.phoneNumber ||
-              ''
-            ).replace(/\D/g, '');
-            const suggestion = await patientService.findMatchSuggestion({
-              phoneNumber: cleanPhone || undefined,
-            });
-            if (suggestion?.matched && suggestion.patient?.patientId) {
-              setSuggestedProfile(suggestion.patient);
+          setPatientRecord(null);
+          const cleanPhone = (
+            freshUser?.phoneNumber ||
+            user?.phoneNumber ||
+            ''
+          ).replace(/\D/g, '');
+          if (cleanPhone) {
+            try {
+              const suggestion = await patientService.findMatchSuggestion({
+                phoneNumber: cleanPhone,
+              });
+              if (suggestion?.matched && suggestion.patient?.patientId) {
+                setSuggestedProfile(suggestion.patient);
+              } else {
+                setSuggestedProfile(null);
+              }
+            } catch {
+              setSuggestedProfile(null);
             }
-          } catch {
-            // ignore suggestion error
+          } else {
+            setSuggestedProfile(null);
           }
         }
       } catch (err: any) {
         setProfileError(
-          err?.message || 'Không thể tải danh sách hồ sơ bệnh nhân'
+          extractFriendlyPatientError(
+            err,
+            'Không thể tải danh sách hồ sơ bệnh nhân'
+          )
         );
       } finally {
         setIsInitialLoading(false);
@@ -352,12 +272,75 @@ export default function AccountScreen() {
     }
   }, [isAuthenticated, loadData]);
 
+  // Open Create Modal
+  const handleOpenCreateModal = useCallback(
+    (prefill?: {
+      identityNumber?: string;
+      insuranceNumber?: string;
+      phoneNumber?: string;
+    }) => {
+      setPatientFormInitial(
+        createEmptyPatientForm({
+          fullName: user?.fullName || '',
+          phoneNumber: prefill?.phoneNumber || user?.phoneNumber || '',
+          email: user?.email || '',
+          identityNumber: prefill?.identityNumber || '',
+          insuranceNumber: prefill?.insuranceNumber || '',
+        })
+      );
+      setPatientModalMode('create');
+    },
+    [user?.fullName, user?.phoneNumber, user?.email]
+  );
+
+  // Open Edit Modal
+  const handleOpenEditModal = useCallback(() => {
+    if (!patientRecord) return;
+    setPatientFormInitial(patientToFormValues(patientRecord));
+    setPatientModalMode('edit');
+  }, [patientRecord]);
+
+  // Open Link Modal
+  const handleOpenLinkModal = useCallback(() => {
+    setIsLinkModalOpen(true);
+  }, []);
+
+  // Quick link suggested profile directly from PatientProfileSection
+  const handleQuickLinkSuggested = useCallback(async () => {
+    if (!suggestedProfile?.patientId || isQuickLinking) return;
+    setIsQuickLinking(true);
+    try {
+      const linked = await patientService.linkUser(suggestedProfile.patientId);
+      setPatientRecord(linked);
+      setSuggestedProfile(null);
+      showToast(`Liên kết hồ sơ ${linked.fullName || ''} thành công!`);
+      loadData(true);
+    } catch (err) {
+      Alert.alert(
+        'Không thể liên kết',
+        extractFriendlyPatientError(err, 'Không thể liên kết hồ sơ lúc này.')
+      );
+    } finally {
+      setIsQuickLinking(false);
+    }
+  }, [suggestedProfile, isQuickLinking, showToast, loadData]);
+
+  const handlePatientSaved = useCallback(
+    (saved: PatientResponse) => {
+      setPatientRecord(saved);
+      setSuggestedProfile(null);
+      showToast(`Đã lưu hồ sơ bệnh nhân ${saved.fullName}!`);
+      loadData(true);
+    },
+    [showToast, loadData]
+  );
+
   if (!isAuthenticated) {
     return <AuthScreen onSuccess={() => { }} />;
   }
 
-  const activeProfile = profiles[0] || null;
-  const hasSelfProfile = profiles.length > 0;
+  const activeProfile = patientRecord;
+  const hasSelfProfile = Boolean(patientRecord);
   const remoteAvatarUri = user?.avatarUrl ? getAvatarUrl(user.avatarUrl) : '';
   const avatarUri =
     accAvatarPreview ||
@@ -370,48 +353,6 @@ export default function AccountScreen() {
     user?.email?.split('@')[0] ||
     'Bệnh nhân';
 
-  // Open Create Modal
-  const handleOpenCreateModal = () => {
-    setPatientForm({
-      id: '',
-      relationship: 'Bản thân',
-      fullName: user?.fullName || '',
-      dob: '',
-      gender: 'Nam',
-      identityCard: '',
-      insuranceCard: '',
-      phone: user?.phoneNumber || '',
-      email: user?.email || '',
-      address: '',
-      isBackendRecord: false,
-    });
-    setPatientFormError(null);
-    setIsCreateModalOpen(true);
-  };
-
-  // Open Edit Modal
-  const handleOpenEditModal = (profile: ProfileItem) => {
-    setPatientForm({ ...profile });
-    setPatientFormError(null);
-    setIsEditModalOpen(true);
-  };
-
-  // Open Link Modal
-  const handleOpenLinkModal = () => {
-    setLinkError(null);
-    setLinkCccd('');
-    setLinkBhyt('');
-    setLinkPhone(user?.phoneNumber || '');
-    if (suggestedProfile) {
-      setMatchedProfile(suggestedProfile);
-      setHasSearchedMatch(true);
-    } else {
-      setMatchedProfile(null);
-      setHasSearchedMatch(false);
-    }
-    setIsLinkModalOpen(true);
-  };
-
   // Open Change Password Modal
   const handleOpenPasswordModal = () => {
     setPassErrorMsg('');
@@ -420,178 +361,6 @@ export default function AccountScreen() {
     setNewPassword('');
     setConfirmPassword('');
     setIsPasswordModalOpen(true);
-  };
-
-  // Submit Create Patient Profile
-  const handleCreatePatientSubmit = async () => {
-    if (!patientForm.fullName.trim()) {
-      setPatientFormError('Vui lòng nhập họ và tên bệnh nhân');
-      return;
-    }
-    if (!patientForm.identityCard.trim()) {
-      setPatientFormError('Vui lòng nhập số CCCD / CMND');
-      return;
-    }
-    if (!patientForm.dob.trim()) {
-      setPatientFormError('Vui lòng nhập ngày sinh (YYYY-MM-DD)');
-      return;
-    }
-    if (!patientForm.phone.trim()) {
-      setPatientFormError('Vui lòng nhập số điện thoại liên hệ');
-      return;
-    }
-
-    setIsSubmittingPatient(true);
-    setPatientFormError(null);
-
-    try {
-      const payload = {
-        fullName: patientForm.fullName.trim(),
-        dateOfBirth: patientForm.dob.trim(),
-        gender: mapGenderToBE(patientForm.gender),
-        phoneNumber: patientForm.phone.trim(),
-        identityNumber: patientForm.identityCard.trim() || undefined,
-        insuranceNumber: patientForm.insuranceCard.trim() || undefined,
-        email: patientForm.email.trim() || undefined,
-        address: patientForm.address.trim() || undefined,
-        relationship: 'self',
-      };
-
-      try {
-        await patientService.createPatient(payload);
-      } catch (createErr: any) {
-        if (
-          createErr?.message?.includes('đã có hồ sơ') ||
-          createErr?.status === 409
-        ) {
-          const cleanPhone = payload.phoneNumber.replace(/\D/g, '');
-          const suggestion = await patientService.findMatchSuggestion({
-            phoneNumber: cleanPhone || undefined,
-            identityNumber: payload.identityNumber,
-          });
-          if (suggestion?.matched && suggestion.patient?.patientId) {
-            await patientService.linkUser(suggestion.patient.patientId);
-          } else {
-            throw createErr;
-          }
-        } else {
-          throw createErr;
-        }
-      }
-
-      setIsCreateModalOpen(false);
-      setSuggestedProfile(null);
-      showToast(`Đã tạo thành công hồ sơ bệnh nhân ${patientForm.fullName}!`);
-      loadData(true);
-    } catch (err: any) {
-      setPatientFormError(
-        err?.message || 'Tạo hồ sơ bệnh nhân thất bại. Vui lòng kiểm tra lại.'
-      );
-    } finally {
-      setIsSubmittingPatient(false);
-    }
-  };
-
-  // Submit Edit Patient Profile
-  const handleEditPatientSubmit = async () => {
-    if (!patientForm.fullName.trim()) {
-      setPatientFormError('Vui lòng nhập họ và tên bệnh nhân');
-      return;
-    }
-    if (!patientForm.identityCard.trim()) {
-      setPatientFormError('Vui lòng nhập số CCCD / CMND');
-      return;
-    }
-
-    setIsSubmittingPatient(true);
-    setPatientFormError(null);
-
-    try {
-      const payload = {
-        fullName: patientForm.fullName.trim(),
-        dateOfBirth: patientForm.dob.trim(),
-        gender: mapGenderToBE(patientForm.gender),
-        phoneNumber: patientForm.phone.trim(),
-        identityNumber: patientForm.identityCard.trim() || undefined,
-        insuranceNumber: patientForm.insuranceCard.trim() || undefined,
-        email: patientForm.email.trim() || undefined,
-        address: patientForm.address.trim() || undefined,
-        relationship: patientForm.relationship,
-      };
-
-      if (patientForm.id) {
-        await patientService.updatePatient(patientForm.id, payload);
-      }
-
-      setIsEditModalOpen(false);
-      showToast(
-        `Đã cập nhật thành công hồ sơ bệnh nhân ${patientForm.fullName}!`
-      );
-      loadData(true);
-    } catch (err: any) {
-      setPatientFormError(
-        err?.message || 'Cập nhật hồ sơ bệnh nhân thất bại. Vui lòng kiểm tra lại.'
-      );
-    } finally {
-      setIsSubmittingPatient(false);
-    }
-  };
-
-  // Search Match Suggestion
-  const handleSearchMatch = async () => {
-    setLinkError(null);
-    const cleanCccd = linkCccd.trim();
-    const cleanBhyt = linkBhyt.trim();
-    const cleanPhone = linkPhone.trim().replace(/\D/g, '');
-
-    if (!cleanCccd && !cleanBhyt && !cleanPhone) {
-      setLinkError(
-        'Vui lòng nhập ít nhất Số CCCD/CMND, Số thẻ BHYT hoặc Số điện thoại để tra cứu'
-      );
-      return;
-    }
-
-    setIsSearchingMatch(true);
-    setHasSearchedMatch(true);
-    try {
-      const res = await patientService.findMatchSuggestion({
-        identityNumber: cleanCccd || undefined,
-        insuranceNumber: cleanBhyt || undefined,
-        phoneNumber: cleanPhone || undefined,
-      });
-      if (res?.matched && res.patient) {
-        setMatchedProfile(res.patient);
-      } else {
-        setMatchedProfile(null);
-      }
-    } catch (err: any) {
-      setLinkError(err?.message || 'Lỗi khi tra cứu hồ sơ tại bệnh viện');
-      setMatchedProfile(null);
-    } finally {
-      setIsSearchingMatch(false);
-    }
-  };
-
-  // Confirm Link Patient Profile
-  const handleConfirmLinkProfile = async () => {
-    if (!matchedProfile?.patientId) return;
-    setIsLinkingProfile(true);
-    setLinkError(null);
-    try {
-      await patientService.linkUser(matchedProfile.patientId);
-      setIsLinkModalOpen(false);
-      setSuggestedProfile(null);
-      showToast(
-        `Liên kết hồ sơ ${matchedProfile.fullName || ''} thành công!`
-      );
-      loadData(true);
-    } catch (err: any) {
-      setLinkError(
-        err?.message || 'Không thể liên kết hồ sơ này. Vui lòng kiểm tra lại.'
-      );
-    } finally {
-      setIsLinkingProfile(false);
-    }
   };
 
   // Pick & Upload Account Avatar
@@ -620,7 +389,8 @@ export default function AccountScreen() {
       try {
         const res = await authService.updateMyProfile({
           fullName: user?.fullName || displayName,
-          phoneNumber: user?.phoneNumber || activeProfile?.phone || undefined,
+          phoneNumber:
+            user?.phoneNumber || activeProfile?.phoneNumber || undefined,
           avatarFile: filePayload,
         });
 
@@ -996,7 +766,7 @@ export default function AccountScreen() {
                 }
                 onPress={() => {
                   if (activeProfile) {
-                    handleOpenEditModal(activeProfile);
+                    handleOpenEditModal();
                   } else {
                     handleOpenCreateModal();
                   }
@@ -1071,216 +841,21 @@ export default function AccountScreen() {
           </View>
         ) : subScreen === 'patient-detail' ? (
           /* =========================================================================
-              SUB-SCREEN 1: CHI TIẾT HỒ SƠ Y TẾ CÁ NHÂN (LIGHT GLASSMORPHISM)
+              SUB-SCREEN 1: CHI TIẾT HỒ SƠ Y TẾ CÁ NHÂN (WF-05)
              ========================================================================= */
           <View style={styles.hubContainer}>
-            <GlassCard style={styles.glassPaddingCard}>
-              <View style={styles.subHeaderRow}>
-                <View style={styles.glassIconSquare}>
-                  <Ionicons name="id-card-outline" size={22} color="#0052cc" />
-                </View>
-                <View style={styles.profileTextCol}>
-                  <Text style={styles.subCardTitle}>Hồ Sơ Y Tế Cá Nhân</Text>
-                  <Text style={styles.subCardDesc}>
-                    Quản lý thông tin định danh và hồ sơ hành chính gắn với tài
-                    khoản của bạn tại Phòng Khám Tim Mạch.
-                  </Text>
-                </View>
-              </View>
-
-              {!hasSelfProfile ? (
-                <View style={styles.actionStack}>
-                  <Pressable
-                    onPress={handleOpenLinkModal}
-                    style={({ pressed }) => [
-                      styles.glassSecondaryActionBtn,
-                      pressed ? styles.glassButtonPressed : null,
-                    ]}
-                  >
-                    <Ionicons name="link-outline" size={16} color="#0052cc" />
-                    <Text style={styles.glassSecondaryActionText}>
-                      Tra Cứu & Liên Kết Hồ Sơ Cũ
-                    </Text>
-                  </Pressable>
-
-                  <Pressable
-                    onPress={handleOpenCreateModal}
-                    style={({ pressed }) => [
-                      styles.glassPrimaryActionBtn,
-                      pressed ? styles.glassButtonPressed : null,
-                    ]}
-                  >
-                    <Ionicons name="add" size={18} color="#ffffff" />
-                    <Text style={styles.glassPrimaryActionText}>
-                      Khai Báo Hồ Sơ Bản Thân
-                    </Text>
-                  </Pressable>
-                </View>
-              ) : (
-                <Pressable
-                  onPress={() =>
-                    activeProfile ? handleOpenEditModal(activeProfile) : null
-                  }
-                  style={({ pressed }) => [
-                    styles.glassPrimaryActionBtn,
-                    pressed ? styles.glassButtonPressed : null,
-                  ]}
-                >
-                  <Ionicons name="create-outline" size={16} color="#ffffff" />
-                  <Text style={styles.glassPrimaryActionText}>
-                    Chỉnh Sửa Thông Tin Hồ Sơ
-                  </Text>
-                </Pressable>
-              )}
-            </GlassCard>
-
-            {profileError ? (
-              <GlassCard style={styles.errorGlassBanner}>
-                <Ionicons name="alert-circle" size={18} color="#dc2626" />
-                <Text style={styles.errorBannerText}>{profileError}</Text>
-              </GlassCard>
-            ) : null}
-
-            {isInitialLoading && profiles.length === 0 ? (
-              <GlassCard style={styles.loadingGlassCard}>
-                <ActivityIndicator size="large" color="#0052cc" />
-                <Text style={styles.loadingGlassText}>
-                  Đang tải thông tin hồ sơ bệnh nhân...
-                </Text>
-              </GlassCard>
-            ) : !activeProfile ? (
-              <GlassCard style={styles.emptyGlassCard}>
-                <Ionicons name="person-outline" size={34} color="#0052cc" />
-                <Text style={styles.emptyGlassTitle}>
-                  Bạn chưa có hồ sơ bệnh nhân liên kết
-                </Text>
-                <Text style={styles.emptyGlassDesc}>
-                  Vui lòng liên kết hồ sơ đã từng khám tại Phòng Khám Tim Mạch
-                  hoặc khai báo hồ sơ bệnh nhân để đặt lịch khám.
-                </Text>
-              </GlassCard>
-            ) : (
-              <GlassCard style={styles.glassPaddingCard}>
-                {/* Patient Identity Header */}
-                <View style={styles.patientIdentityHeader}>
-                  <View style={styles.glassAvatarContainer}>
-                    <View style={styles.glassAvatarFallback}>
-                      <Text style={styles.glassAvatarInitial}>
-                        {activeProfile.fullName
-                          ? activeProfile.fullName.charAt(0).toUpperCase()
-                          : 'B'}
-                      </Text>
-                    </View>
-                  </View>
-                  <View style={styles.profileTextCol}>
-                    <View style={styles.badgeInlineWrap}>
-                      <Text style={styles.patientTitleName}>
-                        {activeProfile.fullName}
-                      </Text>
-                      <View style={styles.emeraldGlassBadge}>
-                        <Ionicons
-                          name="shield-checkmark"
-                          size={12}
-                          color="#059669"
-                        />
-                        <Text style={styles.emeraldGlassBadgeText}>
-                          Hồ sơ chính chủ
-                        </Text>
-                      </View>
-                    </View>
-                    <Text style={styles.patientCodeSubtitle}>
-                      Mã Bệnh Nhân:{' '}
-                      <Text style={styles.patientCodeHighlight}>
-                        {activeProfile.patientCode || 'Chưa cấp mã'}
-                      </Text>
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Group 1: Nhân khẩu học */}
-                <View style={styles.glassFieldSection}>
-                  <Text style={styles.glassSectionHeading}>
-                    THÔNG TIN CÁ NHÂN & NHÂN KHẨU HỌC
-                  </Text>
-                  <View style={styles.glassGrid2Col}>
-                    <View style={styles.glassFieldCellHalf}>
-                      <Text style={styles.glassFieldLabel}>HỌ VÀ TÊN</Text>
-                      <Text style={styles.glassFieldValue}>
-                        {activeProfile.fullName || 'Chưa cập nhật'}
-                      </Text>
-                    </View>
-                    <View style={styles.glassFieldCellHalf}>
-                      <Text style={styles.glassFieldLabel}>TRẠNG THÁI</Text>
-                      <Text style={styles.glassFieldValueEmerald}>
-                        Đã liên kết tài khoản
-                      </Text>
-                    </View>
-                    <View style={styles.glassFieldCellHalf}>
-                      <Text style={styles.glassFieldLabel}>NGÀY SINH</Text>
-                      <Text style={styles.glassFieldValue}>
-                        {formatDateForDisplay(activeProfile.dob)}
-                      </Text>
-                    </View>
-                    <View style={styles.glassFieldCellHalf}>
-                      <Text style={styles.glassFieldLabel}>GIỚI TÍNH</Text>
-                      <Text style={styles.glassFieldValue}>
-                        {activeProfile.gender}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-
-                {/* Group 2: Định danh & BHYT */}
-                <View style={styles.glassFieldSection}>
-                  <Text style={styles.glassSectionHeading}>
-                    GIẤY TỜ ĐỊNH DANH & BẢO HIỂM Y TẾ
-                  </Text>
-                  <View style={styles.glassGrid2Col}>
-                    <View style={styles.glassFieldCellHalf}>
-                      <Text style={styles.glassFieldLabel}>SỐ CCCD / CMND</Text>
-                      <Text style={styles.glassFieldValue}>
-                        {activeProfile.identityCard || 'Chưa cập nhật'}
-                      </Text>
-                    </View>
-                    <View style={styles.glassFieldCellHalf}>
-                      <Text style={styles.glassFieldLabel}>MÃ THẺ BHYT</Text>
-                      <Text style={styles.glassFieldValue}>
-                        {activeProfile.insuranceCard || 'Chưa cập nhật'}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-
-                {/* Group 3: Liên hệ & Nơi cư trú */}
-                <View style={styles.glassFieldSection}>
-                  <Text style={styles.glassSectionHeading}>
-                    THÔNG TIN LIÊN HỆ & NƠI CƯ TRÚ
-                  </Text>
-                  <View style={styles.glassGrid2Col}>
-                    <View style={styles.glassFieldCellHalf}>
-                      <Text style={styles.glassFieldLabel}>SỐ ĐIỆN THOẠI</Text>
-                      <Text style={styles.glassFieldValue}>
-                        {activeProfile.phone || 'Chưa cập nhật'}
-                      </Text>
-                    </View>
-                    <View style={styles.glassFieldCellHalf}>
-                      <Text style={styles.glassFieldLabel}>EMAIL</Text>
-                      <Text style={styles.glassFieldValue} numberOfLines={1}>
-                        {activeProfile.email || 'Chưa cập nhật'}
-                      </Text>
-                    </View>
-                    <View style={styles.glassFieldCellFull}>
-                      <Text style={styles.glassFieldLabel}>
-                        ĐỊA CHỈ THƯỜNG TRÚ
-                      </Text>
-                      <Text style={styles.glassFieldValue}>
-                        {activeProfile.address || 'Chưa cập nhật'}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-              </GlassCard>
-            )}
+            <PatientProfileSection
+              patient={patientRecord}
+              suggestedProfile={suggestedProfile}
+              isLoading={isInitialLoading}
+              isQuickLinking={isQuickLinking}
+              errorMessage={profileError}
+              onPressOpenLinkModal={handleOpenLinkModal}
+              onPressOpenCreateModal={() => handleOpenCreateModal()}
+              onPressOpenEditModal={() => handleOpenEditModal()}
+              onPressQuickLinkSuggested={() => handleQuickLinkSuggested()}
+              onPressRetryLoad={() => loadData(false)}
+            />
           </View>
         ) : (
           /* =========================================================================
@@ -1384,7 +959,7 @@ export default function AccountScreen() {
                       </Text>
                       <Text style={styles.glassFieldValue}>
                         {user?.phoneNumber ||
-                          activeProfile?.phone ||
+                          activeProfile?.phoneNumber ||
                           'Chưa cập nhật'}
                       </Text>
                     </View>
@@ -1394,7 +969,7 @@ export default function AccountScreen() {
                     onPress={() => {
                       setAccFullName(user?.fullName || '');
                       setAccPhone(
-                        user?.phoneNumber || activeProfile?.phone || ''
+                        user?.phoneNumber || activeProfile?.phoneNumber || ''
                       );
                       setAccAvatarFile(null);
                       setIsEditingAccount(true);
@@ -1511,374 +1086,27 @@ export default function AccountScreen() {
       </ScrollView>
 
       {/* =========================================================================
-          MODAL 1 & 2: KHAI BÁO / CHỈNH SỬA HỒ SƠ BỆNH NHÂN (LIGHT GLASS SHEET)
+          MODAL 1 & 2: KHAI BÁO / CHỈNH SỬA HỒ SƠ BỆNH NHÂN (WF-05)
          ========================================================================= */}
-      <Modal
-        visible={isCreateModalOpen || isEditModalOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => {
-          setIsCreateModalOpen(false);
-          setIsEditModalOpen(false);
-        }}
-      >
-        <KeyboardAvoidingView
-          style={styles.modalOverlay}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <View style={styles.glassModalSheet}>
-            <View style={styles.glassSpecularRim} pointerEvents="none" />
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalHeaderTitle}>
-                {isEditModalOpen
-                  ? 'Chỉnh Sửa Hồ Sơ Bệnh Nhân'
-                  : 'Khai Báo Hồ Sơ Bệnh Nhân'}
-              </Text>
-              <Pressable
-                onPress={() => {
-                  setIsCreateModalOpen(false);
-                  setIsEditModalOpen(false);
-                }}
-                style={styles.glassCloseSmallCircle}
-              >
-                <Ionicons name="close" size={18} color="#475569" />
-              </Pressable>
-            </View>
-
-            <ScrollView
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={styles.modalScrollBody}
-            >
-              {patientFormError ? (
-                <View style={styles.errorGlassBanner}>
-                  <Ionicons name="alert-circle" size={16} color="#dc2626" />
-                  <Text style={styles.errorBannerText}>{patientFormError}</Text>
-                </View>
-              ) : null}
-
-              <View style={styles.formFieldGroup}>
-                <Text style={styles.glassInputLabel}>
-                  Họ và tên bệnh nhân (*)
-                </Text>
-                <TextInput
-                  style={styles.glassTextInput}
-                  value={patientForm.fullName}
-                  onChangeText={(v) =>
-                    setPatientForm((p) => ({ ...p, fullName: v }))
-                  }
-                  placeholder="Nhập họ và tên đầy đủ"
-                  placeholderTextColor="#94a3b8"
-                />
-              </View>
-
-              <View style={styles.formFieldGroup}>
-                <Text style={styles.glassInputLabel}>Số CCCD / CMND (*)</Text>
-                <TextInput
-                  style={styles.glassTextInput}
-                  value={patientForm.identityCard}
-                  onChangeText={(v) =>
-                    setPatientForm((p) => ({ ...p, identityCard: v }))
-                  }
-                  placeholder="Nhập số CCCD/CMND"
-                  placeholderTextColor="#94a3b8"
-                />
-              </View>
-
-              <View style={styles.formFieldGroup}>
-                <Text style={styles.glassInputLabel}>
-                  Mã số thẻ BHYT / Bảo hiểm
-                </Text>
-                <TextInput
-                  style={styles.glassTextInput}
-                  value={patientForm.insuranceCard}
-                  onChangeText={(v) =>
-                    setPatientForm((p) => ({ ...p, insuranceCard: v }))
-                  }
-                  placeholder="Nhập mã thẻ BHYT (nếu có)"
-                  placeholderTextColor="#94a3b8"
-                />
-              </View>
-
-              <View style={styles.formFieldGroup}>
-                <Text style={styles.glassInputLabel}>
-                  Ngày sinh (*) (YYYY-MM-DD)
-                </Text>
-                <TextInput
-                  style={styles.glassTextInput}
-                  value={patientForm.dob}
-                  onChangeText={(v) =>
-                    setPatientForm((p) => ({ ...p, dob: v }))
-                  }
-                  placeholder="Ví dụ: 2004-02-23"
-                  placeholderTextColor="#94a3b8"
-                />
-              </View>
-
-              <View style={styles.formFieldGroup}>
-                <Text style={styles.glassInputLabel}>Giới tính (*)</Text>
-                <View style={styles.genderRow}>
-                  {(['Nam', 'Nữ', 'Khác'] as const).map((g) => {
-                    const active = patientForm.gender === g;
-                    return (
-                      <Pressable
-                        key={g}
-                        style={[
-                          styles.genderGlassBtn,
-                          active ? styles.genderGlassBtnActive : null,
-                        ]}
-                        onPress={() =>
-                          setPatientForm((p) => ({ ...p, gender: g }))
-                        }
-                      >
-                        <Text
-                          style={[
-                            styles.genderGlassText,
-                            active ? styles.genderGlassTextActive : null,
-                          ]}
-                        >
-                          {g}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-
-              <View style={styles.formFieldGroup}>
-                <Text style={styles.glassInputLabel}>
-                  Số điện thoại liên hệ (*)
-                </Text>
-                <TextInput
-                  style={styles.glassTextInput}
-                  value={patientForm.phone}
-                  onChangeText={(v) =>
-                    setPatientForm((p) => ({ ...p, phone: v }))
-                  }
-                  keyboardType="phone-pad"
-                  placeholder="Nhập số điện thoại"
-                  placeholderTextColor="#94a3b8"
-                />
-              </View>
-
-              <View style={styles.formFieldGroup}>
-                <Text style={styles.glassInputLabel}>Email nhận thông báo</Text>
-                <TextInput
-                  style={styles.glassTextInput}
-                  value={patientForm.email}
-                  onChangeText={(v) =>
-                    setPatientForm((p) => ({ ...p, email: v }))
-                  }
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  placeholder="nhapemail@example.com"
-                  placeholderTextColor="#94a3b8"
-                />
-              </View>
-
-              <View style={styles.formFieldGroup}>
-                <Text style={styles.glassInputLabel}>Địa chỉ thường trú</Text>
-                <TextInput
-                  style={styles.glassTextInput}
-                  value={patientForm.address}
-                  onChangeText={(v) =>
-                    setPatientForm((p) => ({ ...p, address: v }))
-                  }
-                  placeholder="Nhập địa chỉ thường trú"
-                  placeholderTextColor="#94a3b8"
-                />
-              </View>
-
-              <View style={styles.modalFooterRow}>
-                <Pressable
-                  style={styles.glassCancelBtn}
-                  onPress={() => {
-                    setIsCreateModalOpen(false);
-                    setIsEditModalOpen(false);
-                  }}
-                >
-                  <Text style={styles.glassCancelBtnText}>Hủy</Text>
-                </Pressable>
-
-                <Pressable
-                  style={styles.glassPrimaryActionBtn}
-                  onPress={
-                    isEditModalOpen
-                      ? handleEditPatientSubmit
-                      : handleCreatePatientSubmit
-                  }
-                  disabled={isSubmittingPatient}
-                >
-                  {isSubmittingPatient ? (
-                    <ActivityIndicator size="small" color="#ffffff" />
-                  ) : (
-                    <Text style={styles.glassPrimaryActionText}>
-                      {isEditModalOpen
-                        ? 'Lưu Thay Đổi'
-                        : 'Tạo Hồ Sơ Bệnh Nhân'}
-                    </Text>
-                  )}
-                </Pressable>
-              </View>
-            </ScrollView>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      <PatientFormModal
+        visible={patientModalMode !== null}
+        mode={patientModalMode === 'edit' ? 'edit' : 'create'}
+        patientId={patientRecord?.patientId}
+        initialValues={patientFormInitial}
+        onClose={() => setPatientModalMode(null)}
+        onSaved={handlePatientSaved}
+      />
 
       {/* =========================================================================
-          MODAL 3: TRA CỨU & LIÊN KẾT HỒ SƠ BỆNH NHÂN CŨ (LIGHT GLASS SHEET)
+          MODAL 3: TRA CỨU & LIÊN KẾT HỒ SƠ BỆNH NHÂN CŨ (WF-05)
          ========================================================================= */}
-      <Modal
+      <LinkPatientModal
         visible={isLinkModalOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setIsLinkModalOpen(false)}
-      >
-        <KeyboardAvoidingView
-          style={styles.modalOverlay}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <View style={styles.glassModalSheet}>
-            <View style={styles.glassSpecularRim} pointerEvents="none" />
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalHeaderTitle}>
-                Tra Cứu & Liên Kết Hồ Sơ
-              </Text>
-              <Pressable
-                onPress={() => setIsLinkModalOpen(false)}
-                style={styles.glassCloseSmallCircle}
-              >
-                <Ionicons name="close" size={18} color="#475569" />
-              </Pressable>
-            </View>
-
-            <ScrollView
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={styles.modalScrollBody}
-            >
-              {linkError ? (
-                <View style={styles.errorGlassBanner}>
-                  <Ionicons name="alert-circle" size={16} color="#dc2626" />
-                  <Text style={styles.errorBannerText}>{linkError}</Text>
-                </View>
-              ) : null}
-
-              <View style={styles.formFieldGroup}>
-                <Text style={styles.glassInputLabel}>Số CCCD / CMND</Text>
-                <TextInput
-                  style={styles.glassTextInput}
-                  value={linkCccd}
-                  onChangeText={setLinkCccd}
-                  placeholder="Ví dụ: 079204012699"
-                  placeholderTextColor="#94a3b8"
-                />
-              </View>
-
-              <View style={styles.formFieldGroup}>
-                <Text style={styles.glassInputLabel}>
-                  Số Thẻ BHYT (tùy chọn)
-                </Text>
-                <TextInput
-                  style={styles.glassTextInput}
-                  value={linkBhyt}
-                  onChangeText={setLinkBhyt}
-                  placeholder="Ví dụ: DN4791234567890"
-                  placeholderTextColor="#94a3b8"
-                />
-              </View>
-
-              <View style={styles.formFieldGroup}>
-                <Text style={styles.glassInputLabel}>
-                  Số Điện Thoại Khai Báo Tại Viện
-                </Text>
-                <TextInput
-                  style={styles.glassTextInput}
-                  value={linkPhone}
-                  onChangeText={setLinkPhone}
-                  keyboardType="phone-pad"
-                  placeholder="Ví dụ: 0901234567"
-                  placeholderTextColor="#94a3b8"
-                />
-              </View>
-
-              <Pressable
-                style={styles.glassPrimaryActionBtn}
-                onPress={handleSearchMatch}
-                disabled={isSearchingMatch}
-              >
-                {isSearchingMatch ? (
-                  <ActivityIndicator size="small" color="#ffffff" />
-                ) : (
-                  <>
-                    <Ionicons name="search-outline" size={16} color="#ffffff" />
-                    <Text style={styles.glassPrimaryActionText}>
-                      Tìm Kiếm Hồ Sơ
-                    </Text>
-                  </>
-                )}
-              </Pressable>
-
-              {hasSearchedMatch ? (
-                matchedProfile ? (
-                  <View style={styles.matchedGlassBox}>
-                    <View style={styles.matchedTopRow}>
-                      <Text style={styles.matchedBadgeText}>
-                        Đã tìm thấy hồ sơ tại bệnh viện
-                      </Text>
-                      <Text style={styles.matchedCodeText}>
-                        Mã BN: {matchedProfile.patientCode}
-                      </Text>
-                    </View>
-                    <Text style={styles.matchedPatientName}>
-                      {matchedProfile.fullName}
-                    </Text>
-                    <Text style={styles.matchedSubMeta}>
-                      {matchedProfile.dateOfBirth
-                        ? `Ngày sinh: ${new Date(
-                          matchedProfile.dateOfBirth
-                        ).toLocaleDateString('vi-VN')}  `
-                        : ''}
-                      {matchedProfile.maskedIdentityNumber
-                        ? `• CCCD: ${matchedProfile.maskedIdentityNumber}  `
-                        : ''}
-                      {matchedProfile.maskedPhoneNumber
-                        ? `• SĐT: ${matchedProfile.maskedPhoneNumber}`
-                        : ''}
-                    </Text>
-
-                    <Pressable
-                      style={styles.glassPrimaryActionBtn}
-                      onPress={handleConfirmLinkProfile}
-                      disabled={isLinkingProfile}
-                    >
-                      {isLinkingProfile ? (
-                        <ActivityIndicator size="small" color="#ffffff" />
-                      ) : (
-                        <Text style={styles.glassPrimaryActionText}>
-                          Xác Nhận Liên Kết Hồ Sơ
-                        </Text>
-                      )}
-                    </Pressable>
-                  </View>
-                ) : (
-                  <View style={styles.emptyGlassCard}>
-                    <Ionicons
-                      name="alert-circle-outline"
-                      size={24}
-                      color="#64748b"
-                    />
-                    <Text style={styles.emptyGlassTitle}>
-                      Không tìm thấy hồ sơ khớp
-                    </Text>
-                    <Text style={styles.emptyGlassDesc}>
-                      Vui lòng kiểm tra lại số CCCD/SĐT hoặc khai báo hồ sơ mới.
-                    </Text>
-                  </View>
-                )
-              ) : null}
-            </ScrollView>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+        defaultPhoneNumber={user?.phoneNumber || ''}
+        onClose={() => setIsLinkModalOpen(false)}
+        onLinked={handlePatientSaved}
+        onSwitchToCreate={(prefill) => handleOpenCreateModal(prefill)}
+      />
 
       {/* =========================================================================
           MODAL 4: ĐỔI MẬT KHẨU (LIGHT GLASS SHEET)
