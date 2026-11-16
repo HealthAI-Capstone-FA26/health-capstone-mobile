@@ -3,7 +3,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { API_BASE_URL } from '@/services/api';
 import type { DiagnosticResultRow } from '@/services/results.service';
 
-export type ResultCategory = 'all' | 'ecg' | 'lab' | 'echo' | 'prescription';
+export type ResultCategory = 'all' | 'lab' | 'prescription';
 
 export function resolveFileUrl(rawUrl?: string | null): string | null {
     if (!rawUrl || !rawUrl.trim()) return null;
