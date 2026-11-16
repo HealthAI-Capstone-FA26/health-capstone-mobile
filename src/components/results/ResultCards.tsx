@@ -4,40 +4,24 @@ import { Ionicons } from '@expo/vector-icons';
 import { HospitalGlassCard } from '@/components/patient/HospitalGlassCard';
 import type {
     DiagnosticResultRow,
-    EcgAiAnalysisData,
-    EcgRecordingData,
     PrescriptionRecord,
 } from '@/services/results.service';
 import {
     formatDateTimeVi,
     getPrescriptionStatusMeta,
-    getSeverityMeta,
     openMedicalDocument,
 } from './results-utils';
 
 export const DiagnosticResultCard = memo(function DiagnosticResultCard({
     row,
-    category,
 }: {
     row: DiagnosticResultRow;
-    category: 'ecg' | 'lab' | 'echo';
 }) {
     const { result } = row;
-    const isEcg = category === 'ecg';
-    const isEcho = category === 'echo';
-
-    const badgeBg = isEcg ? '#ffe4e6' : isEcho ? '#f3e8ff' : '#ffedd5';
-    const badgeColor = isEcg ? '#be123c' : isEcho ? '#6d28d9' : '#c2410c';
-    const iconName: keyof typeof Ionicons.glyphMap = isEcg
-        ? 'pulse'
-        : isEcho
-          ? 'analytics'
-          : 'flask';
-    const badgeLabel = isEcg
-        ? 'ĐIỆN TÂM ĐỒ ECG'
-        : isEcho
-          ? 'SIÊU ÂM & CHẨN ĐOÁN HÌNH ẢNH'
-          : 'XÉT NGHIỆM CẬN LÂM SÀNG';
+    const badgeBg = '#ffedd5';
+    const badgeColor = '#c2410c';
+    const iconName: keyof typeof Ionicons.glyphMap = 'flask';
+    const badgeLabel = 'XÉT NGHIỆM CẬN LÂM SÀNG';
 
     const reviewerName =
         result.reviewedByUser?.profile?.fullName ||
@@ -158,95 +142,6 @@ export const DiagnosticResultCard = memo(function DiagnosticResultCard({
                     <Ionicons name="document-attach-outline" size={16} color="#0052cc" />
                     <Text style={styles.docBtnText}>Mở Tệp Kết Quả Đính Kèm</Text>
                 </Pressable>
-            ) : null}
-        </HospitalGlassCard>
-    );
-});
-
-export const EcgAiCard = memo(function EcgAiCard({
-    recording,
-    analysis,
-}: {
-    recording?: EcgRecordingData | null;
-    analysis: EcgAiAnalysisData;
-}) {
-    const events = analysis.events || [];
-
-    return (
-        <HospitalGlassCard style={styles.card}>
-            <View style={styles.cardTopRow}>
-                <View style={[styles.typeBadge, { backgroundColor: '#ffe4e6' }]}>
-                    <Ionicons name="pulse" size={13} color="#be123c" />
-                    <Text style={[styles.typeBadgeText, { color: '#be123c' }]}>
-                        PHÂN TÍCH ECG AI
-                    </Text>
-                </View>
-                <Text style={styles.dateText}>
-                    {formatDateTimeVi(analysis.completedAt || recording?.startedAt)}
-                </Text>
-            </View>
-
-            <Text style={styles.cardTitle}>
-                Bản ghi Điện tâm đồ {recording?.numLeads ? `${recording.numLeads} chuyển đạo` : ''}
-            </Text>
-
-            {recording ? (
-                <View style={styles.ecgSpecRow}>
-                    {recording.recordingType ? (
-                        <View style={styles.specChip}>
-                            <Text style={styles.specText}>{recording.recordingType}</Text>
-                        </View>
-                    ) : null}
-                    {recording.sampleRateHz ? (
-                        <View style={styles.specChip}>
-                            <Text style={styles.specText}>{recording.sampleRateHz} Hz</Text>
-                        </View>
-                    ) : null}
-                    {analysis.modelVersion?.modelName ? (
-                        <View style={styles.specChip}>
-                            <Text style={styles.specText}>
-                                {analysis.modelVersion.modelName} {analysis.modelVersion.version || ''}
-                            </Text>
-                        </View>
-                    ) : null}
-                </View>
-            ) : null}
-
-            <View style={styles.conclusionBox}>
-                <View style={styles.conclusionHeader}>
-                    <Ionicons name="sparkles" size={15} color="#0052cc" />
-                    <Text style={styles.conclusionTitle}>Kết quả phân tích tự động</Text>
-                </View>
-                <Text style={styles.conclusionHighlight}>
-                    {analysis.overallResult || 'Đã hoàn tất phân tích'}
-                </Text>
-                {analysis.summaryText ? (
-                    <Text style={styles.conclusionText}>{analysis.summaryText}</Text>
-                ) : null}
-            </View>
-
-            {events.length > 0 ? (
-                <View style={styles.anomalyList}>
-                    <Text style={styles.anomalyHeading}>
-                        Phát hiện {events.length} đoạn bất thường:
-                    </Text>
-                    {events.slice(0, 5).map((ev, idx) => {
-                        const sev = getSeverityMeta(ev.severity);
-                        return (
-                            <View key={ev.eventId || idx} style={styles.anomalyRow}>
-                                <View style={[styles.sevPill, { backgroundColor: sev.bg }]}>
-                                    <Text style={[styles.sevPillText, { color: sev.color }]}>
-                                        {sev.label}
-                                    </Text>
-                                </View>
-                                <Text style={styles.anomalyText} numberOfLines={2}>
-                                    {ev.eventType || 'Bất thường nhịp'}
-                                    {ev.description ? ` — ${ev.description}` : ''}
-                                </Text>
-                            </View>
-                        );
-                    })}
-                </View>
             ) : null}
         </HospitalGlassCard>
     );

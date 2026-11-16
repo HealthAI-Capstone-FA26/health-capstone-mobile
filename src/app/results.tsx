@@ -22,8 +22,6 @@ import {
     type EncounterSummary,
     type EncounterTimelineResponse,
     type DiagnosticResultRow,
-    type EcgAiAnalysisData,
-    type EcgRecordingData,
     type DiagnosisTimelineData,
     type TreatmentConsultationData,
     type PrescriptionRecord,
@@ -32,7 +30,6 @@ import { HospitalGlassCard } from '@/components/patient/HospitalGlassCard';
 import { EncounterSelectorBar } from '@/components/results/EncounterSelectorBar';
 import {
     DiagnosticResultCard,
-    EcgAiCard,
     PrescriptionResultCard,
 } from '@/components/results/ResultCards';
 import {
@@ -113,7 +110,7 @@ export default function ResultsScreen() {
                 if (sorted.length > 0) {
                     const targetId =
                         selectedEncounterId &&
-                        sorted.some((e) => e.encounterId === selectedEncounterId)
+                            sorted.some((e) => e.encounterId === selectedEncounterId)
                             ? selectedEncounterId
                             : sorted[0].encounterId;
                     setSelectedEncounterId(targetId);
@@ -153,26 +150,16 @@ export default function ResultsScreen() {
 
     const parsedTimeline = useMemo(() => {
         const events = timeline?.timeline || [];
-        const diagnosticRows: Array<{
-            row: DiagnosticResultRow;
-            category: 'ecg' | 'lab' | 'echo';
-        }> = [];
-        const ecgRecordings: EcgRecordingData[] = [];
-        const ecgAnalyses: EcgAiAnalysisData[] = [];
+        const labRows: DiagnosticResultRow[] = [];
         const diagnoses: DiagnosisTimelineData[] = [];
         let treatment: TreatmentConsultationData | null = null;
 
         for (const ev of events) {
             if (ev.type === 'diagnostic_result' && ev.data) {
                 const row = ev.data as DiagnosticResultRow;
-                diagnosticRows.push({
-                    row,
-                    category: classifyDiagnosticRow(row),
-                });
-            } else if (ev.type === 'ecg_recording' && ev.data) {
-                ecgRecordings.push(ev.data as EcgRecordingData);
-            } else if (ev.type === 'ecg_ai_analysis' && ev.data) {
-                ecgAnalyses.push(ev.data as EcgAiAnalysisData);
+                if (classifyDiagnosticRow(row) === 'lab') {
+                    labRows.push(row);
+                }
             } else if (ev.type === 'diagnosis' && ev.data) {
                 diagnoses.push(ev.data as DiagnosisTimelineData);
             } else if (ev.type === 'treatment_consultation' && ev.data) {
@@ -180,49 +167,32 @@ export default function ResultsScreen() {
             }
         }
 
-        const ecgRows = diagnosticRows.filter((d) => d.category === 'ecg');
-        const labRows = diagnosticRows.filter((d) => d.category === 'lab');
-        const echoRows = diagnosticRows.filter((d) => d.category === 'echo');
-
         return {
-            ecgRows,
             labRows,
-            echoRows,
-            ecgRecordings,
-            ecgAnalyses,
             diagnoses,
             treatment,
         };
     }, [timeline]);
 
     const counts = useMemo(() => {
-        const ecgCount =
-            parsedTimeline.ecgRows.length + parsedTimeline.ecgAnalyses.length;
         const labCount = parsedTimeline.labRows.length;
-        const echoCount = parsedTimeline.echoRows.length;
         const rxCount = prescriptions.length;
         return {
-            all: ecgCount + labCount + echoCount + rxCount,
-            ecg: ecgCount,
+            all: labCount + rxCount,
             lab: labCount,
-            echo: echoCount,
             prescription: rxCount,
         };
-    }, [parsedTimeline, prescriptions.length]);
+    }, [parsedTimeline.labRows.length, prescriptions.length]);
 
     if (!isAuthenticated) {
-        return <AuthScreen onSuccess={() => {}} />;
+        return <AuthScreen onSuccess={() => { }} />;
     }
 
-    const showEcg = activeCategory === 'all' || activeCategory === 'ecg';
     const showLab = activeCategory === 'all' || activeCategory === 'lab';
-    const showEcho = activeCategory === 'all' || activeCategory === 'echo';
     const showRx = activeCategory === 'all' || activeCategory === 'prescription';
 
     const hasAnyVisibleResult =
-        (showEcg && counts.ecg > 0) ||
         (showLab && counts.lab > 0) ||
-        (showEcho && counts.echo > 0) ||
         (showRx && counts.prescription > 0);
 
     return (
@@ -277,30 +247,6 @@ export default function ResultsScreen() {
                     <Pressable
                         style={({ pressed }) => [
                             styles.categoryPill,
-                            activeCategory === 'ecg' ? styles.categoryPillActive : null,
-                            pressed ? styles.pressed : null,
-                        ]}
-                        onPress={() => setActiveCategory('ecg')}
-                        accessibilityRole="button"
-                    >
-                        <Ionicons
-                            name="pulse"
-                            size={14}
-                            color={activeCategory === 'ecg' ? '#ffffff' : '#e11d48'}
-                        />
-                        <Text
-                            style={[
-                                styles.categoryText,
-                                activeCategory === 'ecg' ? styles.categoryTextActive : null,
-                            ]}
-                        >
-                            Điện Tâm Đồ ECG ({counts.ecg})
-                        </Text>
-                    </Pressable>
-
-                    <Pressable
-                        style={({ pressed }) => [
-                            styles.categoryPill,
                             activeCategory === 'lab' ? styles.categoryPillActive : null,
                             pressed ? styles.pressed : null,
                         ]}
@@ -319,30 +265,6 @@ export default function ResultsScreen() {
                             ]}
                         >
                             Xét Nghiệm ({counts.lab})
-                        </Text>
-                    </Pressable>
-
-                    <Pressable
-                        style={({ pressed }) => [
-                            styles.categoryPill,
-                            activeCategory === 'echo' ? styles.categoryPillActive : null,
-                            pressed ? styles.pressed : null,
-                        ]}
-                        onPress={() => setActiveCategory('echo')}
-                        accessibilityRole="button"
-                    >
-                        <Ionicons
-                            name="analytics"
-                            size={14}
-                            color={activeCategory === 'echo' ? '#ffffff' : '#7c3aed'}
-                        />
-                        <Text
-                            style={[
-                                styles.categoryText,
-                                activeCategory === 'echo' ? styles.categoryTextActive : null,
-                            ]}
-                        >
-                            Siêu Âm & CĐHA ({counts.echo})
                         </Text>
                     </Pressable>
 
@@ -472,58 +394,24 @@ export default function ResultsScreen() {
                             </HospitalGlassCard>
                         ) : (
                             <View style={styles.resultsList}>
-                                {/* ECG Diagnostic Results */}
-                                {showEcg
-                                    ? parsedTimeline.ecgRows.map((item) => (
-                                          <DiagnosticResultCard
-                                              key={item.row.orderItemId}
-                                              row={item.row}
-                                              category="ecg"
-                                          />
-                                      ))
-                                    : null}
-
-                                {/* ECG AI Analysis Cards */}
-                                {showEcg
-                                    ? parsedTimeline.ecgAnalyses.map((analysis, idx) => (
-                                          <EcgAiCard
-                                              key={analysis.analysisId || idx}
-                                              recording={parsedTimeline.ecgRecordings[idx] || null}
-                                              analysis={analysis}
-                                          />
-                                      ))
-                                    : null}
-
                                 {/* Lab Results */}
                                 {showLab
-                                    ? parsedTimeline.labRows.map((item) => (
-                                          <DiagnosticResultCard
-                                              key={item.row.orderItemId}
-                                              row={item.row}
-                                              category="lab"
-                                          />
-                                      ))
-                                    : null}
-
-                                {/* Echo / Imaging Results */}
-                                {showEcho
-                                    ? parsedTimeline.echoRows.map((item) => (
-                                          <DiagnosticResultCard
-                                              key={item.row.orderItemId}
-                                              row={item.row}
-                                              category="echo"
-                                          />
-                                      ))
+                                    ? parsedTimeline.labRows.map((row) => (
+                                        <DiagnosticResultCard
+                                            key={row.orderItemId}
+                                            row={row}
+                                        />
+                                    ))
                                     : null}
 
                                 {/* Prescriptions */}
                                 {showRx
                                     ? prescriptions.map((rx) => (
-                                          <PrescriptionResultCard
-                                              key={rx.prescriptionId}
-                                              prescription={rx}
-                                          />
-                                      ))
+                                        <PrescriptionResultCard
+                                            key={rx.prescriptionId}
+                                            prescription={rx}
+                                        />
+                                    ))
                                     : null}
 
                                 {showRx && rxPermissionDenied ? (
@@ -650,7 +538,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         paddingHorizontal: 16,
-        paddingTop: 6,
+        paddingTop: 16,
         paddingBottom: 10,
     },
     headerTitleWrap: {

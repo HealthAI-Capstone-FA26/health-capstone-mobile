@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     },
     sectionHint: {
         fontSize: 11,
-        color: '#64748b',
+        color: '#022d42ff',
     },
     chipsScroll: {
         paddingHorizontal: 16,
