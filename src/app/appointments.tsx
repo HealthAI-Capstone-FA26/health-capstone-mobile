@@ -28,6 +28,7 @@ import {
   type AppointmentSlotResponse,
   type AppointmentItem,
 } from '@/services/appointment.service';
+import { RescheduleAppointmentModal } from '@/components/appointments/RescheduleAppointmentModal';
 
 const QUICK_CARDIOLOGY_SYMPTOMS = [
   'Đau thắt ngực',
@@ -55,6 +56,7 @@ export default function AppointmentsScreen() {
   const [isLoadingInit, setIsLoadingInit] = useState(false);
   const [isLoadingSlots, setIsLoadingSlots] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [rescheduleTarget, setRescheduleTarget] = useState<AppointmentItem | null>(null);
 
   // --- Form Selection States ---
   const [selectedPatientId, setSelectedPatientId] = useState<string>('');
@@ -93,8 +95,20 @@ export default function AppointmentsScreen() {
     else setIsLoadingAppointments(true);
 
     try {
-      const data = await appointmentService.getMyAppointments();
-      setMyAppointments(Array.isArray(data) ? data : []);
+      const myPatients = await patientService.getMyPatients().catch(() => []);
+      const activePatientId =
+        Array.isArray(myPatients) && myPatients.length > 0
+          ? myPatients[0].patientId
+          : null;
+
+      if (!activePatientId) {
+        setMyAppointments([]);
+        return;
+      }
+
+      const data = await appointmentService.getMyAppointments(activePatientId);
+      const list = Array.isArray(data) ? data : [];
+      setMyAppointments(list.filter((a) => a.patientId === activePatientId));
     } catch (err: any) {
       console.warn('Lỗi lấy danh sách lịch hẹn:', err);
     } finally {
@@ -571,13 +585,24 @@ export default function AppointmentsScreen() {
                       </TouchableOpacity>
 
                       {canCancel ? (
-                        <TouchableOpacity
-                          style={styles.cancelBtn}
-                          onPress={() => handleCancelAppointment(item)}
-                        >
-                          <Ionicons name="close-circle-outline" size={14} color="#e11d48" />
-                          <Text style={styles.cancelBtnText}>Hủy lịch</Text>
-                        </TouchableOpacity>
+                        <View style={styles.rightActionGroup}>
+                          {item.appointmentType === 'follow_up' ? (
+                            <TouchableOpacity
+                              style={styles.rescheduleBtn}
+                              onPress={() => setRescheduleTarget(item)}
+                            >
+                              <Ionicons name="calendar-outline" size={14} color="#0052cc" />
+                              <Text style={styles.rescheduleBtnText}>Đổi lịch</Text>
+                            </TouchableOpacity>
+                          ) : null}
+                          <TouchableOpacity
+                            style={styles.cancelBtn}
+                            onPress={() => handleCancelAppointment(item)}
+                          >
+                            <Ionicons name="close-circle-outline" size={14} color="#e11d48" />
+                            <Text style={styles.cancelBtnText}>Hủy lịch</Text>
+                          </TouchableOpacity>
+                        </View>
                       ) : (
                         <TouchableOpacity
                           style={styles.rebookBtn}
@@ -932,6 +957,13 @@ export default function AppointmentsScreen() {
           </View>
         )}
       </ScrollView>
+
+      <RescheduleAppointmentModal
+        visible={rescheduleTarget !== null}
+        appointment={rescheduleTarget}
+        onClose={() => setRescheduleTarget(null)}
+        onRescheduled={() => loadAppointments(true)}
+      />
     </SafeAreaView>
   );
 }
@@ -1298,6 +1330,27 @@ const styles = StyleSheet.create({
     backgroundColor: '#eff6ff',
   },
   directionBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#0052cc',
+  },
+  rightActionGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  rescheduleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: '#eff6ff',
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+  },
+  rescheduleBtnText: {
     fontSize: 12,
     fontWeight: '700',
     color: '#0052cc',

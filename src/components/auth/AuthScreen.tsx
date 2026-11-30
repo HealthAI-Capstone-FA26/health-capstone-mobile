@@ -117,17 +117,17 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
   const sliderRef = useRef<FlatList>(null);
 
   // Input Refs để đảm bảo chạm vào bất kỳ đâu trên ô input (kể cả icon/viền) đều kích hoạt bàn phím ngay lập tức
-  const loginEmailRef = useRef<TextInput>(null);
-  const loginPasswordRef = useRef<TextInput>(null);
-  const regFullNameRef = useRef<TextInput>(null);
-  const regEmailRef = useRef<TextInput>(null);
-  const regPhoneRef = useRef<TextInput>(null);
-  const regPasswordRef = useRef<TextInput>(null);
-  const regConfirmPasswordRef = useRef<TextInput>(null);
-  const forgotEmailRef = useRef<TextInput>(null);
-  const otpInputRef = useRef<TextInput>(null);
-  const resetPasswordRef = useRef<TextInput>(null);
-  const confirmResetPasswordRef = useRef<TextInput>(null);
+  const loginEmailRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const loginPasswordRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const regFullNameRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const regEmailRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const regPhoneRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const regPasswordRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const regConfirmPasswordRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const forgotEmailRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const otpInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const resetPasswordRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const confirmResetPasswordRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   // Slider definition
   const SLIDES = [
@@ -258,8 +258,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
       setErrorMessage('Vui lòng nhập địa chỉ Email.');
       return;
     }
-    if (password.length < 6) {
-      setErrorMessage('Mật khẩu phải có ít nhất 6 ký tự.');
+    if (password.length < 8) {
+      setErrorMessage('Mật khẩu phải có ít nhất 8 ký tự.');
       return;
     }
     if (password !== confirmPassword) {
@@ -297,6 +297,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
       await contextVerifyOtp({
         email: email.trim().toLowerCase(),
         otp: otpCode.trim(),
+      });
+      await contextLogin({
+        email: email.trim().toLowerCase(),
+        password,
       });
       Alert.alert('Thành công', 'Tài khoản đã được kích hoạt thành công!');
       if (onSuccess) {
@@ -1221,6 +1225,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                   ) : (
                     <Text style={styles.formSubmitButtonText}>XÁC THỰC MÃ OTP</Text>
                   )}
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.secondaryButton}
+                  onPress={viewMode === 'register' ? handleRegister : handleForgotPassword}
+                  disabled={isSubmitting}
+                >
+                  <Text style={styles.secondaryButtonText}>Gửi lại mã OTP</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity

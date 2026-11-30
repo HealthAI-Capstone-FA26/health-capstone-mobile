@@ -31,12 +31,15 @@ import {
   type DoctorResponse,
   getSpecializationLabel,
 } from '@/services/doctor.service';
+import { notificationService } from '@/services/notification.service';
+import { NotificationsModal } from '@/components/notifications/NotificationsModal';
 
 export default function HomeScreen() {
   const router = useRouter();
   const { user, isAuthenticated, setUser, logout } = useAuth();
 
-  const [showQrModal, setShowQrModal] = useState(false);
+  const [showNotificationsModal, setShowNotificationsModal] = useState(false);
+  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [avatarLoadError, setAvatarLoadError] = useState(false);
@@ -56,13 +59,16 @@ export default function HomeScreen() {
       else setIsLoading(true);
 
       try {
-        const [myPatient, myAppointments, doctorList, freshProfile] =
+        const [myPatient, myAppointments, doctorList, freshProfile, unreadRes] =
           await Promise.all([
             patientService.getMyPatient().catch(() => null),
             appointmentService.getMyAppointments().catch(() => []),
             doctorService.getDoctors().catch(() => []),
             authService.getProfile().catch(() => null),
+            notificationService.getUnreadCount().catch(() => ({ unread: 0 })),
           ]);
+
+        setUnreadNotifCount(typeof unreadRes?.unread === 'number' ? unreadRes.unread : 0);
 
         if (freshProfile) {
           setUser({
@@ -73,7 +79,14 @@ export default function HomeScreen() {
         }
 
         setPatient(myPatient);
-        setAppointments(Array.isArray(myAppointments) ? myAppointments : []);
+        const rawAppointments = Array.isArray(myAppointments)
+          ? myAppointments
+          : [];
+        setAppointments(
+          myPatient?.patientId
+            ? rawAppointments.filter((a) => a.patientId === myPatient.patientId)
+            : []
+        );
         setDoctors(
           Array.isArray(doctorList) ? doctorList.filter((d) => d.isActive) : []
         );
@@ -252,10 +265,17 @@ export default function HomeScreen() {
             <View style={styles.headerActionRow}>
               <TouchableOpacity
                 style={styles.headerIconButton}
-                onPress={() => setShowQrModal(true)}
+                onPress={() => setShowNotificationsModal(true)}
                 activeOpacity={0.8}
               >
-                <Ionicons name="qr-code-outline" size={20} color="#0f172a" />
+                <Ionicons name="notifications-outline" size={20} color="#0052cc" />
+                {unreadNotifCount > 0 ? (
+                  <View style={styles.notifBadge}>
+                    <Text style={styles.notifBadgeText}>
+                      {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
+                    </Text>
+                  </View>
+                ) : null}
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -286,8 +306,8 @@ export default function HomeScreen() {
                     <Ionicons name="id-card-outline" size={18} color="#0052cc" />
                     <Text style={styles.sectionTitle}>Hồ Sơ Bệnh Nhân</Text>
                   </View>
-                  <TouchableOpacity onPress={() => setShowQrModal(true)}>
-                    <Text style={styles.viewAllText}>Xem thẻ QR</Text>
+                  <TouchableOpacity onPress={() => router.push('/account' as any)}>
+                    <Text style={styles.viewAllText}>Chi tiết</Text>
                   </TouchableOpacity>
                 </View>
 
@@ -501,102 +521,11 @@ export default function HomeScreen() {
         )}
       </ScrollView>
 
-      {/* =========================================================================
-          5. MODAL: THẺ KHÁM BỆNH ĐIỆN TỬ (DỮ LIỆU THẬT TỪ PATIENT & USER)
-         ========================================================================= */}
-      <Modal
-        visible={showQrModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowQrModal(false)}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalContentCard}>
-            <View style={styles.modalHeaderRow}>
-              <View style={styles.modalLogoRow}>
-                <Image
-                  source={require('@/assets/images/logo.png')}
-                  style={styles.modalLogo}
-                  resizeMode="contain"
-                />
-                <View>
-                  <Text style={styles.modalHospitalTitle}>
-                    PHÒNG KHÁM TIM MẠCH 4AM
-                  </Text>
-                  <Text style={styles.modalHospitalSub}>
-                    THẺ KHÁM BỆNH ĐIỆN TỬ
-                  </Text>
-                </View>
-              </View>
-              <TouchableOpacity
-                style={styles.closeModalBtn}
-                onPress={() => setShowQrModal(false)}
-              >
-                <Ionicons name="close" size={20} color="#64748b" />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.qrCodeBox}>
-              <Ionicons name="qr-code" size={150} color="#0b3c8f" />
-              <Text style={styles.qrPatientId}>
-                {patient?.patientCode
-                  ? `MÃ BN: ${patient.patientCode}`
-                  : `ID: ${user?.userId?.slice(0, 8) || ''}`}
-              </Text>
-            </View>
-
-            <View style={styles.patientInfoTable}>
-              <View style={styles.patientInfoRow}>
-                <Text style={styles.infoKey}>Họ và tên:</Text>
-                <Text style={styles.infoVal}>{displayName}</Text>
-              </View>
-              <View style={styles.patientInfoRow}>
-                <Text style={styles.infoKey}>Email:</Text>
-                <Text style={styles.infoVal}>
-                  {patient?.email || user?.email || 'Chưa cập nhật'}
-                </Text>
-              </View>
-              {(patient?.phoneNumber || user?.phoneNumber) ? (
-                <View style={styles.patientInfoRow}>
-                  <Text style={styles.infoKey}>Số điện thoại:</Text>
-                  <Text style={styles.infoVal}>
-                    {patient?.phoneNumber || user?.phoneNumber}
-                  </Text>
-                </View>
-              ) : null}
-              {formatGender(patient?.gender) ? (
-                <View style={styles.patientInfoRow}>
-                  <Text style={styles.infoKey}>Giới tính:</Text>
-                  <Text style={styles.infoVal}>
-                    {formatGender(patient?.gender)}
-                  </Text>
-                </View>
-              ) : null}
-              {patient?.dateOfBirth ? (
-                <View style={styles.patientInfoRow}>
-                  <Text style={styles.infoKey}>Ngày sinh:</Text>
-                  <Text style={styles.infoVal}>
-                    {new Date(patient.dateOfBirth).toLocaleDateString('vi-VN')}
-                  </Text>
-                </View>
-              ) : null}
-              {patient?.insuranceNumber ? (
-                <View style={styles.patientInfoRow}>
-                  <Text style={styles.infoKey}>Số BHYT:</Text>
-                  <Text style={styles.infoVal}>{patient.insuranceNumber}</Text>
-                </View>
-              ) : null}
-            </View>
-
-            <TouchableOpacity
-              style={styles.modalCloseActionButton}
-              onPress={() => setShowQrModal(false)}
-            >
-              <Text style={styles.modalCloseActionText}>Đóng</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      <NotificationsModal
+        visible={showNotificationsModal}
+        onClose={() => setShowNotificationsModal(false)}
+        onUnreadCountChange={setUnreadNotifCount}
+      />
     </SafeAreaView>
   );
 }
@@ -618,6 +547,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
+  },
+  notifBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 9,
+    backgroundColor: '#e11d48',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+    borderWidth: 1.5,
+    borderColor: '#ffffff',
+  },
+  notifBadgeText: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: '#ffffff',
   },
   loadingText: {
     fontSize: 13,
