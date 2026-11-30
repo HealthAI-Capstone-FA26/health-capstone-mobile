@@ -72,7 +72,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         user,
         accessToken,
-        isAuthenticated: !!user,
+        isAuthenticated: !!user && !!accessToken,
         isLoading,
         login,
         register,

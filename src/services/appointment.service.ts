@@ -18,9 +18,17 @@ export interface CreateAppointmentPayload {
   priority?: 'normal' | 'urgent' | 'emergency';
 }
 
+export interface RescheduleAppointmentPayload {
+  slotId?: string;
+  appointmentDate?: string;
+  appointmentTime?: string;
+  reason?: string;
+}
+
 export interface AppointmentItem {
   appointmentId: string;
   appointmentCode: string;
+  appointmentType?: 'consultation' | 'follow_up' | string;
   bookingChannel: 'online' | 'at_hospital';
   status: 'pending' | 'confirmed' | 'checked_in' | 'in_progress' | 'completed' | 'cancelled' | 'no_show';
   patientId: string | null;
@@ -64,8 +72,9 @@ export const appointmentService = {
     });
   },
 
-  async getMyAppointments(): Promise<AppointmentItem[]> {
-    return apiFetch<AppointmentItem[]>('/appointments', {
+  async getMyAppointments(patientId?: string): Promise<AppointmentItem[]> {
+    const qs = patientId ? `?patientId=${encodeURIComponent(patientId)}` : '';
+    return apiFetch<AppointmentItem[]>(`/appointments${qs}`, {
       method: 'GET',
     });
   },
@@ -74,6 +83,16 @@ export const appointmentService = {
     return apiFetch<AppointmentItem>(`/appointments/${id}/cancel`, {
       method: 'PATCH',
       body: JSON.stringify({ cancelReason: reason || 'Bệnh nhân chủ động hủy lịch' }),
+    });
+  },
+
+  async rescheduleAppointment(
+    id: string,
+    payload: RescheduleAppointmentPayload
+  ): Promise<AppointmentItem> {
+    return apiFetch<AppointmentItem>(`/appointments/${id}/reschedule`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
     });
   },
 };
