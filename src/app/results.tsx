@@ -48,6 +48,7 @@ export default function ResultsScreen() {
     const [timeline, setTimeline] = useState<EncounterTimelineResponse | null>(null);
     const [prescriptions, setPrescriptions] = useState<PrescriptionRecord[]>([]);
     const [rxPermissionDenied, setRxPermissionDenied] = useState(false);
+    const [encounterPermissionDenied, setEncounterPermissionDenied] = useState(false);
 
     const [isInitialLoading, setIsInitialLoading] = useState(true);
     const [isRefreshing, setIsRefreshing] = useState(false);
@@ -101,10 +102,28 @@ export default function ResultsScreen() {
                     return;
                 }
 
-                const encList = await resultsService.getEncountersByPatient(
-                    currentPatient.patientId
-                );
-                const sorted = Array.isArray(encList) ? encList : [];
+                setEncounterPermissionDenied(false);
+                let sorted: EncounterSummary[] = [];
+                try {
+                    const encList = await resultsService.getEncountersByPatient(
+                        currentPatient.patientId
+                    );
+                    sorted = Array.isArray(encList) ? encList : [];
+                } catch (encErr: any) {
+                    if (encErr?.status === 403) {
+                        setEncounterPermissionDenied(true);
+                        setEncounters([]);
+                        setSelectedEncounterId(null);
+                        setTimeline(null);
+                        const rxRes = await resultsService.getPrescriptions({
+                            patientId: currentPatient.patientId,
+                        });
+                        setPrescriptions(rxRes.items);
+                        setRxPermissionDenied(rxRes.permissionDenied);
+                        return;
+                    }
+                    throw encErr;
+                }
                 setEncounters(sorted);
 
                 if (sorted.length > 0) {
@@ -355,6 +374,28 @@ export default function ResultsScreen() {
                             <Text style={styles.primaryBtnText}>Đi tới Hồ Sơ Y Tế</Text>
                         </Pressable>
                     </HospitalGlassCard>
+                ) : encounterPermissionDenied ? (
+                    <View style={styles.resultsList}>
+                        <HospitalGlassCard style={styles.infoNoteCard}>
+                            <Ionicons
+                                name="lock-closed-outline"
+                                size={18}
+                                color="#b45309"
+                            />
+                            <Text style={styles.infoNoteText}>
+                                Tài khoản hiện tại chưa được cấp quyền xem lịch sử lượt khám (cần quyền encounter:read:group cho role PATIENT).
+                            </Text>
+                        </HospitalGlassCard>
+
+                        {showRx
+                            ? prescriptions.map((rx) => (
+                                <PrescriptionResultCard
+                                    key={rx.prescriptionId}
+                                    prescription={rx}
+                                />
+                            ))
+                            : null}
+                    </View>
                 ) : encounters.length === 0 ? (
                     <HospitalGlassCard style={styles.stateCard}>
                         <Ionicons name="folder-open-outline" size={38} color="#0052cc" />

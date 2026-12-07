@@ -68,7 +68,6 @@ export default function AppointmentsScreen() {
     return tomorrow.toISOString().split('T')[0];
   });
   const [selectedSlotId, setSelectedSlotId] = useState<string>('');
-  const [serviceLevel, setServiceLevel] = useState<'standard' | 'vip'>('standard');
   const [reasonForVisit, setReasonForVisit] = useState<string>('');
 
   // 7 Upcoming Days
@@ -330,16 +329,15 @@ export default function AppointmentsScreen() {
 
     setIsSubmitting(true);
     try {
-      const finalReason = `${serviceLevel === 'vip' ? '[Khám VIP] ' : ''}${
-        reasonForVisit.trim() || 'Khám tim mạch định kỳ'
-      }`;
+      const finalReason =
+        reasonForVisit.trim() || 'Khám tim mạch định kỳ';
 
       const res = await appointmentService.createAppointment({
         patientId: selectedPatientId,
         doctorId: selectedDoctorId,
         slotId: selectedSlotId,
         reasonForVisit: finalReason,
-        priority: serviceLevel === 'vip' ? 'urgent' : 'normal',
+        priority: 'normal',
       });
 
       Alert.alert(
@@ -749,35 +747,12 @@ export default function AppointmentsScreen() {
             </View>
 
             <View style={styles.serviceLevelRow}>
-              <TouchableOpacity
-                style={[styles.serviceLevelBtn, serviceLevel === 'standard' && styles.serviceLevelBtnActive]}
-                onPress={() => setServiceLevel('standard')}
-                activeOpacity={0.8}
-              >
-                <Ionicons
-                  name="pulse-outline"
-                  size={18}
-                  color={serviceLevel === 'standard' ? '#0052cc' : '#64748b'}
-                />
-                <Text style={[styles.serviceLevelText, serviceLevel === 'standard' && styles.serviceLevelTextActive]}>
+              <View style={[styles.serviceLevelBtn, styles.serviceLevelBtnActive]}>
+                <Ionicons name="pulse-outline" size={18} color="#0052cc" />
+                <Text style={[styles.serviceLevelText, styles.serviceLevelTextActive]}>
                   Khám Tiêu Chuẩn
                 </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.serviceLevelBtn, serviceLevel === 'vip' && styles.serviceLevelBtnActive]}
-                onPress={() => setServiceLevel('vip')}
-                activeOpacity={0.8}
-              >
-                <Ionicons
-                  name="ribbon-outline"
-                  size={18}
-                  color={serviceLevel === 'vip' ? '#0052cc' : '#64748b'}
-                />
-                <Text style={[styles.serviceLevelText, serviceLevel === 'vip' && styles.serviceLevelTextActive]}>
-                  Khám VIP (Ưu Tiên)
-                </Text>
-              </TouchableOpacity>
+              </View>
             </View>
 
             {/* STEP 4: PHÂN NHÁNH CHUYÊN MÔN & BÁC SĨ TIM MẠCH */}
@@ -930,9 +905,7 @@ export default function AppointmentsScreen() {
               </View>
               <View style={styles.summaryRow}>
                 <Text style={styles.summaryLabel}>Loại hình khám:</Text>
-                <Text style={styles.summaryVal}>
-                  {serviceLevel === 'vip' ? 'Khám VIP Tim Mạch (Ưu tiên)' : 'Khám Tiêu Chuẩn'}
-                </Text>
+                <Text style={styles.summaryVal}>Khám Tiêu Chuẩn</Text>
               </View>
             </View>
 

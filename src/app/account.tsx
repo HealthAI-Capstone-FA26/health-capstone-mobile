@@ -19,7 +19,7 @@ import {
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { GlassView } from 'expo-glass-effect';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/context/auth-context';
@@ -101,6 +101,8 @@ const GlassMenuRow = memo(function GlassMenuRow({
           />
         </View>
         <Text
+          numberOfLines={1}
+          ellipsizeMode="tail"
           style={[
             styles.menuRowLabel,
             isDanger ? styles.menuRowLabelDanger : null,
@@ -582,7 +584,7 @@ export default function AccountScreen() {
   };
 
   return (
-    <View style={styles.screenRoot}>
+    <SafeAreaView style={styles.screenRoot} edges={['top']}>
       <StatusBar barStyle="dark-content" />
 
       {/* =========================================================================
@@ -594,7 +596,7 @@ export default function AccountScreen() {
           FLOATING FROSTED TOP BAR (CHỈ HIỆN KHI Ở SUB-SCREEN CHI TIẾT)
          ========================================================================= */}
       {subScreen !== 'hub' ? (
-        <View style={[styles.floatingTopBar, { paddingTop: insets.top + 8 }]}>
+        <View style={[styles.floatingTopBar, { paddingTop: 10 }]}>
           <Pressable
             onPress={() => setSubScreen('hub')}
             style={({ pressed }) => [
@@ -635,7 +637,7 @@ export default function AccountScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: subScreen !== 'hub' ? insets.top + 68 : insets.top + 14 },
+          { paddingTop: 12 },
         ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -779,23 +781,18 @@ export default function AccountScreen() {
                 onPress={() => router.push('/appointments' as any)}
               />
 
-              <GlassMenuRow
-                icon="checkmark-done-circle-outline"
-                label="Tra cứu & Liên kết hồ sơ cũ"
-                onPress={handleOpenLinkModal}
-              />
+              {!hasSelfProfile ? (
+                <GlassMenuRow
+                  icon="checkmark-done-circle-outline"
+                  label="Tra cứu & Liên kết hồ sơ cũ"
+                  onPress={handleOpenLinkModal}
+                />
+              ) : null}
 
               <GlassMenuRow
                 icon="book-outline"
                 label="Kết quả khám & Cận lâm sàng"
                 onPress={() => router.push('/results' as any)}
-              />
-
-              <GlassMenuRow
-                icon="extension-puzzle-outline"
-                label="Đồng bộ dữ liệu y tế"
-                rightText={isRefreshing ? 'Đang tải...' : 'Làm mới'}
-                onPress={() => loadData(true)}
               />
 
               <GlassMenuRow
@@ -1255,7 +1252,7 @@ export default function AccountScreen() {
         onRequestClose={() => setInfoModal(null)}
       >
         <View style={styles.modalOverlayCenter}>
-          <GlassCard style={styles.infoGlassModalCard}>
+          <View style={styles.infoGlassModalCard}>
             <Text style={styles.infoModalTitle}>{infoModal?.title}</Text>
             <Text style={styles.infoModalContent}>{infoModal?.content}</Text>
             <Pressable
@@ -1264,10 +1261,10 @@ export default function AccountScreen() {
             >
               <Text style={styles.glassPrimaryActionText}>Đóng</Text>
             </Pressable>
-          </GlassCard>
+          </View>
         </View>
       </Modal>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -1308,17 +1305,13 @@ const styles = StyleSheet.create({
 
   // Floating Frosted Top Header (When in sub-screen)
   floatingTopBar: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
     zIndex: 20,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 18,
     paddingBottom: 12,
-    backgroundColor: 'rgba(238, 245, 255, 0.78)',
+    backgroundColor: 'rgba(238, 245, 255, 0.85)',
   },
   glassBackCircle: {
     width: 42,
@@ -1526,6 +1519,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderRadius: 18,
@@ -1537,8 +1531,9 @@ const styles = StyleSheet.create({
   menuRowLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: 12,
     flex: 1,
+    minWidth: 0,
   },
   menuIconBox: {
     width: 36,
@@ -1555,6 +1550,8 @@ const styles = StyleSheet.create({
     borderColor: '#fecdd3',
   },
   menuRowLabel: {
+    flex: 1,
+    flexShrink: 1,
     fontSize: 15,
     fontWeight: '600',
     color: '#1e293b',
@@ -1566,6 +1563,7 @@ const styles = StyleSheet.create({
   menuRowRight: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 0,
     gap: 6,
   },
   menuRightPill: {
@@ -1865,7 +1863,7 @@ const styles = StyleSheet.create({
   },
   modalOverlayCenter: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: 'rgba(15, 23, 42, 0.56)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
@@ -2028,13 +2026,20 @@ const styles = StyleSheet.create({
     color: '#475569',
   },
 
-  // Info Glass Modal
+  // Info Solid Modal
   infoGlassModalCard: {
     width: '100%',
     maxWidth: 360,
-    paddingHorizontal: 20,
-    paddingVertical: 20,
+    backgroundColor: '#ffffff',
+    borderRadius: 24,
+    paddingHorizontal: 22,
+    paddingVertical: 22,
     gap: 14,
+    shadowColor: '#0f172a',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.18,
+    shadowRadius: 24,
+    elevation: 12,
   },
   infoModalTitle: {
     fontSize: 16.5,

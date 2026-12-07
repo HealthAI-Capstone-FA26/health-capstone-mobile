@@ -65,7 +65,7 @@ export const getAvatarUrl = (avatar?: string | null) => {
 
   const defaultBaseUrl = isLocalBackend
     ? `http://${apiHost}:9000/app-uploads`
-    : 'https://storage.googleapis.com/healthcare-ai-uploads';
+    : 'https://gljqmokmvcyararjgugt.supabase.co/storage/v1/object/public/capstone';
 
   let baseUrl = process.env.EXPO_PUBLIC_UPLOAD_BASE_URL || defaultBaseUrl;
   if (isLocalBackend && apiHost !== 'localhost' && apiHost !== '127.0.0.1') {
