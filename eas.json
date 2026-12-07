@@ -11,7 +11,8 @@
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://healthcare-ai-capstone-1.onrender.com/api/v1"
+        "EXPO_PUBLIC_API_URL": "https://healthcare-ai-capstone-1.onrender.com/api/v1",
+        "EXPO_PUBLIC_UPLOAD_BASE_URL": "https://gljqmokmvcyararjgugt.supabase.co/storage/v1/object/public/capstone"
       },
       "android": {
         "buildType": "apk"
