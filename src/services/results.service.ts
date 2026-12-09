@@ -57,12 +57,21 @@ export interface EncounterSummary {
 
 export interface DiagnosticResultValue {
     resultValueId?: string;
+    valueNumeric?: number | string | null;
+    valueBoolean?: boolean | null;
+    valueText?: string | null;
     numericValue?: number | string | null;
     textValue?: string | null;
     unit?: string | null;
     referenceRange?: string | null;
     isAbnormal?: boolean;
     abnormalFlag?: string | null;
+    alerts?: Array<{
+        alertId?: string;
+        severity?: string;
+        flag?: string;
+        message?: string;
+    }> | null;
     parameter?: {
         parameterCode: string;
         parameterName: string;

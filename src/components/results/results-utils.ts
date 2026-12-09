@@ -1,16 +1,13 @@
 import { Alert, Linking } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
-import { API_BASE_URL } from '@/services/api';
+import { getAvatarUrl } from '@/services/api';
 import type { DiagnosticResultRow } from '@/services/results.service';
 
 export type ResultCategory = 'all' | 'lab' | 'prescription';
 
 export function resolveFileUrl(rawUrl?: string | null): string | null {
     if (!rawUrl || !rawUrl.trim()) return null;
-    const trimmed = rawUrl.trim();
-    if (/^https?:\/\//i.test(trimmed)) return trimmed;
-    const baseOrigin = API_BASE_URL.replace(/\/api\/v\d+\/?$/i, '');
-    return `${baseOrigin}${trimmed.startsWith('/') ? '' : '/'}${trimmed}`;
+    return getAvatarUrl(rawUrl.trim()) || null;
 }
 
 export async function openMedicalDocument(
