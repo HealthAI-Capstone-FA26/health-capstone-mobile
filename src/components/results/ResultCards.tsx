@@ -60,10 +60,16 @@ export const DiagnosticResultCard = memo(function DiagnosticResultCard({
                             val.parameter?.parameterCode ||
                             `Chỉ số ${idx + 1}`;
                         const unit = val.unit || val.parameter?.unit || '';
+                        const numericVal = val.valueNumeric ?? val.numericValue;
+                        const textVal = val.valueText ?? val.textValue;
                         const valueText =
-                            val.numericValue !== null && val.numericValue !== undefined
-                                ? `${val.numericValue}${unit ? ` ${unit}` : ''}`
-                                : val.textValue || '—';
+                            numericVal !== null && numericVal !== undefined && String(numericVal) !== ''
+                                ? `${numericVal}${unit ? ` ${unit}` : ''}`
+                                : val.valueBoolean !== null && val.valueBoolean !== undefined
+                                  ? val.valueBoolean
+                                      ? 'Dương tính / Có'
+                                      : 'Âm tính / Không'
+                                  : textVal || '—';
                         const refText =
                             val.referenceRange ||
                             (val.parameter?.referenceMin !== null &&
@@ -99,7 +105,7 @@ export const DiagnosticResultCard = memo(function DiagnosticResultCard({
                                     {val.isAbnormal ? (
                                         <View style={styles.abnormalPill}>
                                             <Text style={styles.abnormalPillText}>
-                                                {val.abnormalFlag || 'Bất thường'}
+                                                {val.abnormalFlag || val.alerts?.[0]?.flag || 'Bất thường'}
                                             </Text>
                                         </View>
                                     ) : null}
