@@ -226,34 +226,26 @@ export const PrescriptionResultCard = memo(function PrescriptionResultCard({
                 ))}
             </View>
 
-            <Pressable
-                onPress={() =>
-                    openMedicalDocument(
-                        prescription.pdfFileUrl,
-                        `Đơn thuốc ${prescription.prescriptionCode}`
-                    )
-                }
-                style={({ pressed }) => [
-                    prescription.pdfFileUrl ? styles.pdfPrimaryBtn : styles.docBtn,
-                    pressed ? styles.pressed : null,
-                ]}
-                accessibilityRole="button"
-            >
-                <Ionicons
-                    name="document-text-outline"
-                    size={16}
-                    color={prescription.pdfFileUrl ? '#ffffff' : '#0052cc'}
-                />
-                <Text
-                    style={
-                        prescription.pdfFileUrl ? styles.pdfPrimaryBtnText : styles.docBtnText
+            {prescription.pdfFileUrl ? (
+                <Pressable
+                    onPress={() =>
+                        openMedicalDocument(
+                            prescription.pdfFileUrl,
+                            `Đơn thuốc ${prescription.prescriptionCode}`
+                        )
                     }
+                    style={({ pressed }) => [
+                        styles.pdfPrimaryBtn,
+                        pressed ? styles.pressed : null,
+                    ]}
+                    accessibilityRole="button"
                 >
-                    {prescription.pdfFileUrl
-                        ? 'Tải Đơn Thuốc PDF (Đã Ký Số)'
-                        : 'Kiểm Tra File PDF Đơn Thuốc'}
-                </Text>
-            </Pressable>
+                    <Ionicons name="document-text-outline" size={16} color="#ffffff" />
+                    <Text style={styles.pdfPrimaryBtnText}>
+                        Tải Đơn Thuốc PDF (Đã Ký Số)
+                    </Text>
+                </Pressable>
+            ) : null}
         </HospitalGlassCard>
     );
 });

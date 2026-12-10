@@ -7,6 +7,8 @@ import {
   Pressable,
   ActivityIndicator,
   RefreshControl,
+  Platform,
+  StatusBar,
   StyleSheet,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -259,7 +261,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 18,
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 14 : 18,
     paddingBottom: 14,
     backgroundColor: '#ffffff',
     borderBottomWidth: 1,

@@ -353,11 +353,34 @@ export default function HomeScreen() {
             {upcomingAppointment ? (
               <View style={styles.heroAppointmentCard}>
                 <View style={styles.appointmentTagRow}>
-                  <View style={styles.statusBadgeLive}>
-                    <View style={styles.livePulseDot} />
-                    <Text style={styles.statusBadgeLiveText}>
-                      {getStatusLabel(upcomingAppointment.status)}
-                    </Text>
+                  <View style={styles.appointmentLeftTags}>
+                    <View style={styles.statusBadgeLive}>
+                      <View style={styles.livePulseDot} />
+                      <Text style={styles.statusBadgeLiveText}>
+                        {getStatusLabel(upcomingAppointment.status)}
+                      </Text>
+                    </View>
+                    <View
+                      style={[
+                        styles.heroTypeBadge,
+                        upcomingAppointment.appointmentType === 'follow_up'
+                          ? styles.heroTypeFollowUp
+                          : styles.heroTypeConsult,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.heroTypeText,
+                          upcomingAppointment.appointmentType === 'follow_up'
+                            ? styles.heroTypeTextFollowUp
+                            : styles.heroTypeTextConsult,
+                        ]}
+                      >
+                        {upcomingAppointment.appointmentType === 'follow_up'
+                          ? 'Lịch tái khám'
+                          : 'Lịch khám mới'}
+                      </Text>
+                    </View>
                   </View>
                   <Text style={styles.appointmentDateBadge}>
                     {upcomingAppointment.appointmentDate
@@ -735,6 +758,35 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
+  },
+  appointmentLeftTags: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    flex: 1,
+  },
+  heroTypeBadge: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  heroTypeFollowUp: {
+    backgroundColor: '#f3e8ff',
+  },
+  heroTypeConsult: {
+    backgroundColor: '#e0f2fe',
+  },
+  heroTypeText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  heroTypeTextFollowUp: {
+    color: '#7c3aed',
+  },
+  heroTypeTextConsult: {
+    color: '#0369a1',
   },
   statusBadgeLive: {
     flexDirection: 'row',

@@ -44,6 +44,7 @@ export default function AppointmentsScreen() {
   const { isAuthenticated, user } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'my-appointments' | 'new-booking'>('my-appointments');
+  const [appointmentTypeFilter, setAppointmentTypeFilter] = useState<'all' | 'follow_up' | 'consultation'>('all');
 
   // --- Real Data States ---
   const [myAppointments, setMyAppointments] = useState<AppointmentItem[]>([]);
@@ -474,8 +475,71 @@ export default function AppointmentsScreen() {
                 </TouchableOpacity>
               </View>
             ) : (
-              /* List of Real Appointments */
-              myAppointments.map((item) => {
+              /* Filter Bar + List of Real Appointments */
+              <>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.typeFilterScroll}
+                >
+                  {[
+                    {
+                      key: 'all' as const,
+                      label: `Tất cả (${myAppointments.length})`,
+                    },
+                    {
+                      key: 'follow_up' as const,
+                      label: `Lịch tái khám (${
+                        myAppointments.filter((a) => a.appointmentType === 'follow_up').length
+                      })`,
+                    },
+                    {
+                      key: 'consultation' as const,
+                      label: `Lịch khám mới (${
+                        myAppointments.filter((a) => a.appointmentType !== 'follow_up').length
+                      })`,
+                    },
+                  ].map((tab) => {
+                    const active = appointmentTypeFilter === tab.key;
+                    const isFollowUpTab = tab.key === 'follow_up';
+                    return (
+                      <TouchableOpacity
+                        key={tab.key}
+                        style={[
+                          styles.typeFilterPill,
+                          active
+                            ? isFollowUpTab
+                              ? styles.typeFilterPillFollowUpActive
+                              : styles.typeFilterPillActive
+                            : null,
+                        ]}
+                        onPress={() => setAppointmentTypeFilter(tab.key)}
+                        activeOpacity={0.8}
+                      >
+                        <Text
+                          style={[
+                            styles.typeFilterText,
+                            active ? styles.typeFilterTextActive : null,
+                          ]}
+                        >
+                          {tab.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+
+                {myAppointments
+                  .filter((a) => {
+                    if (appointmentTypeFilter === 'follow_up') {
+                      return a.appointmentType === 'follow_up';
+                    }
+                    if (appointmentTypeFilter === 'consultation') {
+                      return a.appointmentType !== 'follow_up';
+                    }
+                    return true;
+                  })
+                  .map((item) => {
                 const docSpecialty = getSpecializationLabel(item.doctor?.specialization);
                 const timeRange = item.slot
                   ? formatSlotRange(item.slot.slotStartTime, item.slot.slotEndTime)
@@ -490,12 +554,49 @@ export default function AppointmentsScreen() {
                   : 'Chưa cập nhật';
 
                 const canCancel = item.status === 'pending' || item.status === 'confirmed';
+                const isFollowUp = item.appointmentType === 'follow_up';
 
                 return (
-                  <View key={item.appointmentId} style={styles.ticketCard}>
+                  <View
+                    key={item.appointmentId}
+                    style={[
+                      styles.ticketCard,
+                      isFollowUp ? styles.ticketCardFollowUp : null,
+                    ]}
+                  >
                     {/* Header Row */}
                     <View style={styles.ticketBadgeRow}>
-                      {renderStatusBadge(item.status)}
+                      <View style={styles.badgeLeftGroup}>
+                        {renderStatusBadge(item.status)}
+                        <View
+                          style={[
+                            styles.typeTagBadge,
+                            isFollowUp
+                              ? styles.typeTagFollowUp
+                              : styles.typeTagConsultation,
+                          ]}
+                        >
+                          <Ionicons
+                            name={isFollowUp ? 'repeat' : 'calendar-outline'}
+                            size={11}
+                            color={isFollowUp ? '#7c3aed' : '#0369a1'}
+                          />
+                          <Text
+                            style={[
+                              styles.typeTagText,
+                              isFollowUp
+                                ? styles.typeTagTextFollowUp
+                                : styles.typeTagTextConsultation,
+                            ]}
+                          >
+                            {isFollowUp
+                              ? 'Lịch tái khám (BS chỉ định)'
+                              : item.bookingChannel === 'at_hospital'
+                                ? 'Lịch khám (Tại quầy)'
+                                : 'Lịch khám mới'}
+                          </Text>
+                        </View>
+                      </View>
                       <View style={styles.ticketCodeChip}>
                         <Ionicons name="receipt-outline" size={12} color="#64748b" />
                         <Text style={styles.ticketId}>
@@ -618,7 +719,8 @@ export default function AppointmentsScreen() {
                     </View>
                   </View>
                 );
-              })
+              })}
+              </>
             )}
 
             {/* Quick Action: Book more */}
@@ -1080,6 +1182,34 @@ const styles = StyleSheet.create({
   },
 
   /* Ticket Card - Mobbin Boarding Pass Style */
+  typeFilterScroll: {
+    gap: 8,
+    paddingBottom: 4,
+  },
+  typeFilterPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  typeFilterPillActive: {
+    backgroundColor: '#0052cc',
+    borderColor: '#0052cc',
+  },
+  typeFilterPillFollowUpActive: {
+    backgroundColor: '#7c3aed',
+    borderColor: '#7c3aed',
+  },
+  typeFilterText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  typeFilterTextActive: {
+    color: '#ffffff',
+  },
   ticketCard: {
     backgroundColor: '#ffffff',
     borderRadius: 22,
@@ -1096,11 +1226,47 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     position: 'relative',
   },
+  ticketCardFollowUp: {
+    borderLeftWidth: 4,
+    borderLeftColor: '#7c3aed',
+  },
   ticketBadgeRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    gap: 8,
     marginBottom: 12,
+  },
+  badgeLeftGroup: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+  },
+  typeTagBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  typeTagFollowUp: {
+    backgroundColor: '#f3e8ff',
+  },
+  typeTagConsultation: {
+    backgroundColor: '#e0f2fe',
+  },
+  typeTagText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  typeTagTextFollowUp: {
+    color: '#7c3aed',
+  },
+  typeTagTextConsultation: {
+    color: '#0369a1',
   },
   statusBadge: {
     flexDirection: 'row',
