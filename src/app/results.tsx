@@ -8,6 +8,8 @@ import {
     ActivityIndicator,
     RefreshControl,
     Modal,
+    Platform,
+    StatusBar,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -717,7 +719,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         paddingHorizontal: 20,
-        paddingTop: 18,
+        paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 14 : 18,
         paddingBottom: 14,
         backgroundColor: '#ffffff',
         borderBottomWidth: 1,
