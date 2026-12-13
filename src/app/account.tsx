@@ -215,11 +215,11 @@ export default function AccountScreen() {
           setUser(
             user
               ? {
-                  ...user,
-                  ...freshUser,
-                  avatarUrl: freshUser.avatarUrl || user.avatarUrl,
-                  avatarPreviewUri: user.avatarPreviewUri,
-                }
+                ...user,
+                ...freshUser,
+                avatarUrl: freshUser.avatarUrl || user.avatarUrl,
+                avatarPreviewUri: user.avatarPreviewUri,
+              }
               : freshUser
           );
           setAccFullName(freshUser.fullName || user?.fullName || '');
@@ -750,8 +750,9 @@ export default function AccountScreen() {
               </GlassCard>
             ) : null}
 
-            {/* KHỐI KÍNH 2: CÁC DỊCH VỤ HỒ SƠ & TÀI KHOẢN BỆNH VIỆN */}
+            {/* MỤC 1: QUẢN LÝ HỒ SƠ & TÀI KHOẢN */}
             <GlassCard>
+              <Text style={styles.menuSectionHeader}>HỒ SƠ &amp; TÀI KHOẢN</Text>
               <GlassMenuRow
                 icon="briefcase-outline"
                 label="Tài khoản đăng nhập"
@@ -775,12 +776,6 @@ export default function AccountScreen() {
                 }}
               />
 
-              <GlassMenuRow
-                icon="calendar-outline"
-                label="Lịch hẹn & Đặt khám"
-                onPress={() => router.push('/appointments' as any)}
-              />
-
               {!hasSelfProfile ? (
                 <GlassMenuRow
                   icon="checkmark-done-circle-outline"
@@ -788,13 +783,27 @@ export default function AccountScreen() {
                   onPress={handleOpenLinkModal}
                 />
               ) : null}
+            </GlassCard>
+
+            {/* MỤC 2: DỊCH VỤ KHÁM CHỮA BỆNH */}
+            <GlassCard>
+              <Text style={styles.menuSectionHeader}>DỊCH VỤ KHÁM CHỮA BỆNH</Text>
+              <GlassMenuRow
+                icon="calendar-outline"
+                label="Lịch hẹn & Đặt khám"
+                onPress={() => router.push('/appointments' as any)}
+              />
 
               <GlassMenuRow
                 icon="book-outline"
                 label="Kết quả khám & Cận lâm sàng"
                 onPress={() => router.push('/results' as any)}
               />
+            </GlassCard>
 
+            {/* MỤC 3: HỖ TRỢ & HỆ THỐNG */}
+            <GlassCard>
+              <Text style={styles.menuSectionHeader}>HỖ TRỢ &amp; HỆ THỐNG</Text>
               <GlassMenuRow
                 icon="globe-outline"
                 label="Tổng đài cấp cứu & Tư vấn"
@@ -807,10 +816,7 @@ export default function AccountScreen() {
                   })
                 }
               />
-            </GlassCard>
 
-            {/* KHỐI KÍNH 3: VỀ CHÚNG TÔI & ĐĂNG XUẤT */}
-            <GlassCard>
               <GlassMenuRow
                 icon="information-circle-outline"
                 label="Về Phòng khám Tim mạch 4AM"
@@ -1363,17 +1369,17 @@ const styles = StyleSheet.create({
 
   // Core Hospital Light Glassmorphism Card
   glassCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.74)',
-    borderRadius: 26,
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.92)',
-    paddingVertical: 8,
+    borderColor: 'rgba(15, 23, 42, 0.14)',
+    paddingVertical: 10,
     overflow: 'hidden',
-    shadowColor: '#0052cc',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.08,
-    shadowRadius: 20,
-    elevation: 4,
+    shadowColor: '#0f172a',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 3,
   },
   glassSpecularRim: {
     position: 'absolute',
@@ -1396,6 +1402,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     gap: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(15, 23, 42, 0.08)',
+    marginBottom: 6,
   },
   glassAvatarContainer: {
     width: 52,
@@ -1515,6 +1524,15 @@ const styles = StyleSheet.create({
   },
 
   // Clean Light Glass Menu Rows
+  menuSectionHeader: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#64748b',
+    letterSpacing: 0.7,
+    paddingHorizontal: 14,
+    paddingTop: 4,
+    paddingBottom: 6,
+  },
   menuRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1522,8 +1540,12 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    borderRadius: 18,
-    marginHorizontal: 6,
+    borderRadius: 16,
+    marginHorizontal: 10,
+    marginVertical: 4,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: 'rgba(15, 23, 42, 0.13)',
   },
   menuRowPressed: {
     backgroundColor: 'rgba(219, 234, 254, 0.45)',

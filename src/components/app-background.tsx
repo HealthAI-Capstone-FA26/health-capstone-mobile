@@ -1,19 +1,11 @@
 import React, { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Image } from 'expo-image';
-
-export const APP_BACKGROUND_URI =
-  'https://i.pinimg.com/1200x/02/44/2f/02442fd1c5eaa108ee9c9effbcd31151.jpg';
 
 export const AppBackground = memo(function AppBackground() {
   return (
     <View style={styles.bgWrapper} pointerEvents="none">
-      <Image
-        source={{ uri: APP_BACKGROUND_URI }}
-        style={styles.bgImage}
-        contentFit="cover"
-        transition={200}
-      />
+      <View style={styles.topGlow} />
+      <View style={styles.bottomGlow} />
     </View>
   );
 });
@@ -26,10 +18,25 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     zIndex: 0,
+    backgroundColor: '#f6f9fc',
+    overflow: 'hidden',
   },
-  bgImage: {
-    width: '100%',
-    height: '100%',
+  topGlow: {
+    position: 'absolute',
+    top: -120,
+    right: -80,
+    width: 300,
+    height: 300,
+    borderRadius: 150,
+    backgroundColor: 'rgba(219, 234, 254, 0.45)',
+  },
+  bottomGlow: {
+    position: 'absolute',
+    bottom: -140,
+    left: -100,
+    width: 320,
+    height: 320,
+    borderRadius: 160,
+    backgroundColor: 'rgba(224, 242, 254, 0.35)',
   },
 });
-
