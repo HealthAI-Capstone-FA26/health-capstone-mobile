@@ -229,7 +229,7 @@ export const PatientProfileSection = memo(function PatientProfileSection({
           {/* Group 1: Nhân khẩu học */}
           <View style={styles.sectionBlock}>
             <Text style={styles.sectionHeading}>
-              THÔNG TIN CÁ NHÂN & NHÂN KHẨU HỌC
+              THÔNG TIN CÁ NHÂN
             </Text>
             <View style={styles.grid2Col}>
               <View style={styles.cellHalf}>

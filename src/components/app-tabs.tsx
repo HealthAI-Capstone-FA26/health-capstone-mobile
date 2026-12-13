@@ -7,7 +7,7 @@ import {
   type TabTriggerSlotProps,
   type TabListProps,
 } from 'expo-router/ui';
-import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -32,11 +32,9 @@ function CustomTabButton({
       {...props}
       style={({ pressed }) => [
         styles.tabItem,
-        isFocused ? styles.tabItemActive : null,
         pressed ? styles.tabItemPressed : null,
       ]}
     >
-      {isFocused ? <View style={styles.activeTopIndicator} /> : null}
       <View
         style={[
           styles.iconBadge,
@@ -45,8 +43,8 @@ function CustomTabButton({
       >
         <Ionicons
           name={isFocused ? activeIcon : inactiveIcon}
-          size={19}
-          color={isFocused ? '#ffffff' : '#475569'}
+          size={23}
+          color={isFocused ? '#1d4ed8' : '#1e293b'}
         />
       </View>
       <Text
@@ -75,13 +73,12 @@ function FloatingHospitalTabList({
   return (
     <View
       {...props}
-      pointerEvents="box-none"
       style={[
-        styles.floatingDockWrapper,
-        { bottom: Math.max(insets.bottom, 10) },
+        styles.bottomBarWrapper,
+        { paddingBottom: Math.max(insets.bottom, 10) },
       ]}
     >
-      <View style={styles.floatingDockCard}>{props.children}</View>
+      <View style={styles.bottomBarInner}>{props.children}</View>
     </View>
   );
 }
@@ -116,16 +113,16 @@ export default function AppTabs() {
 
           <TabTrigger name="results" href="/results" asChild>
             <CustomTabButton
-              label="Kết quả"
-              activeIcon="pulse"
-              inactiveIcon="pulse-outline"
+              label="Chức năng"
+              activeIcon="layers"
+              inactiveIcon="layers-outline"
             />
           </TabTrigger>
 
           <TabTrigger name="account" href="/account" asChild>
             <CustomTabButton
               label="Tài khoản"
-              activeIcon="person"
+              activeIcon="person-circle"
               inactiveIcon="person-outline"
             />
           </TabTrigger>
@@ -145,86 +142,59 @@ const styles = StyleSheet.create({
     width: 0,
     overflow: 'hidden',
   },
-  floatingDockWrapper: {
-    position: 'absolute',
-    left: 14,
-    right: 14,
-    zIndex: 999,
-    elevation: 20,
-    alignItems: 'center',
-  },
-  floatingDockCard: {
-    width: '100%',
-    maxWidth: 520,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#ffffff',
-    borderRadius: 24,
-    paddingHorizontal: 8,
-    paddingVertical: 7,
-    borderWidth: 1.5,
-    borderColor: '#bfdbfe',
-    shadowColor: '#0052cc',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: Platform.OS === 'ios' ? 0.18 : 0.25,
-    shadowRadius: 18,
-    elevation: 16,
-    gap: 4,
-  },
-  tabItem: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 6,
-    paddingHorizontal: 4,
-    borderRadius: 18,
-    position: 'relative',
-    gap: 3,
-  },
-  tabItemActive: {
-    backgroundColor: '#eff6ff',
-  },
-  tabItemPressed: {
-    opacity: 0.85,
-    transform: [{ scale: 0.96 }],
-  },
-  activeTopIndicator: {
-    position: 'absolute',
-    top: 2,
-    width: 18,
-    height: 3,
-    borderRadius: 999,
-    backgroundColor: '#0052cc',
-  },
-  iconBadge: {
-    width: 34,
-    height: 30,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconBadgeActive: {
-    backgroundColor: '#0052cc',
-    shadowColor: '#0052cc',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
-    shadowRadius: 5,
-    elevation: 4,
-  },
-  iconBadgeInactive: {
-    backgroundColor: '#f1f5f9',
-  },
-  tabLabel: {
-    fontSize: 11,
-    letterSpacing: 0.1,
-  },
-  tabLabelActive: {
-    color: '#0052cc',
-    fontWeight: '800',
-  },
-  tabLabelInactive: {
-    color: '#334155',
-    fontWeight: '700',
-  },
-});
+    bottomBarWrapper: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      zIndex: 999,
+      elevation: 12,
+      backgroundColor: '#ffffff',
+      borderTopWidth: 1,
+      borderTopColor: '#e2e8f0',
+      paddingTop: 8,
+      alignItems: 'center',
+    },
+      bottomBarInner: {
+        width: '100%',
+        maxWidth: 540,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-around',
+        paddingHorizontal: 8,
+      },
+      tabItem: {
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 4,
+      },
+      tabItemPressed: {
+        opacity: 0.75,
+      },
+      iconBadge: {
+        width: 44,
+        height: 38,
+        borderRadius: 12,
+        alignItems: 'center',
+        justifyContent: 'center',
+      },
+      iconBadgeActive: {
+        backgroundColor: '#e8f1ff',
+      },
+      iconBadgeInactive: {
+        backgroundColor: 'transparent',
+      },
+      tabLabel: {
+        fontSize: 12,
+        letterSpacing: 0.1,
+      },
+      tabLabelActive: {
+        color: '#1d4ed8',
+        fontWeight: '700',
+      },
+      tabLabelInactive: {
+        color: '#334155',
+        fontWeight: '500',
+      },
+    });

@@ -10,6 +10,7 @@ import {
     Modal,
     Platform,
     StatusBar,
+    Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -43,7 +44,7 @@ export default function ResultsScreen() {
     const router = useRouter();
     const { user, isAuthenticated } = useAuth();
 
-    const [activeCategory, setActiveCategory] = useState<ResultCategory>('all');
+    const [activeView, setActiveView] = useState<'hub' | 'lab' | 'prescription'>('hub');
     const [patient, setPatient] = useState<PatientResponse | null>(null);
     const [encounters, setEncounters] = useState<EncounterSummary[]>([]);
     const [selectedEncounterId, setSelectedEncounterId] = useState<string | null>(null);
@@ -209,8 +210,8 @@ export default function ResultsScreen() {
         return <AuthScreen onSuccess={() => { }} />;
     }
 
-    const showLab = activeCategory === 'all' || activeCategory === 'lab';
-    const showRx = activeCategory === 'all' || activeCategory === 'prescription';
+    const showLab = activeView === 'lab';
+    const showRx = activeView === 'prescription';
 
     const hasAnyVisibleResult =
         (showLab && counts.lab > 0) ||
@@ -220,11 +221,125 @@ export default function ResultsScreen() {
         <SafeAreaView style={styles.safeArea} edges={['top']}>
             <AppBackground />
 
-            {/* Top Header */}
+            {activeView === 'hub' ? (
+                <>
+                    {/* Clean White Top Header matching UMC "Chức năng" layout */}
+                    <View style={styles.hubTopHeader}>
+                        <Text style={styles.hubTopTitle}>Chức năng</Text>
+                        <Pressable
+                            style={({ pressed }) => [
+                                styles.hubHeaderBtn,
+                                pressed ? styles.pressed : null,
+                            ]}
+                            onPress={() => setIsPatientModalOpen(true)}
+                            accessibilityRole="button"
+                            accessibilityLabel="Thông tin bệnh nhân"
+                        >
+                            <Ionicons name="person-circle-outline" size={24} color="#1d4ed8" />
+                        </Pressable>
+                    </View>
+
+                    <ScrollView
+                        contentInsetAdjustmentBehavior="automatic"
+                        contentContainerStyle={[
+                            styles.hubScrollContent,
+                            { paddingBottom: BottomTabInset + Spacing.four + 20 },
+                        ]}
+                        showsVerticalScrollIndicator={false}
+                        refreshControl={
+                            <RefreshControl
+                                refreshing={isRefreshing}
+                                onRefresh={() => loadAllData(true)}
+                                tintColor="#1d4ed8"
+                            />
+                        }
+                    >
+                        {/* Nhóm 1: Tiện ích chính */}
+                        <Text style={styles.hubSectionTitle}>Tiện ích chính</Text>
+                        <View style={styles.hubGroupCard}>
+                            <Pressable
+                                style={({ pressed }) => [
+                                    styles.hubMenuRow,
+                                    styles.hubMenuRowDivider,
+                                    pressed ? styles.hubMenuRowPressed : null,
+                                ]}
+                                onPress={() => router.push('/appointments' as any)}
+                                accessibilityRole="button"
+                            >
+                                <View style={styles.hubIconSquare}>
+                                    <Ionicons name="calendar" size={22} color="#1d4ed8" />
+                                </View>
+                                <Text style={styles.hubRowLabel}>Lịch khám bệnh</Text>
+                                <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
+                            </Pressable>
+
+                            <Pressable
+                                style={({ pressed }) => [
+                                    styles.hubMenuRow,
+                                    styles.hubMenuRowDivider,
+                                    pressed ? styles.hubMenuRowPressed : null,
+                                ]}
+                                onPress={() => setActiveView('lab')}
+                                accessibilityRole="button"
+                            >
+                                <View style={styles.hubIconSquare}>
+                                    <Ionicons name="flask" size={22} color="#1d4ed8" />
+                                </View>
+                                <Text style={styles.hubRowLabel}>Kết quả xét nghiệm</Text>
+                                {counts.lab > 0 ? (
+                                    <View style={styles.hubCountBadge}>
+                                        <Text style={styles.hubCountText}>{counts.lab}</Text>
+                                    </View>
+                                ) : null}
+                                <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
+                            </Pressable>
+
+                            <Pressable
+                                style={({ pressed }) => [
+                                    styles.hubMenuRow,
+                                    pressed ? styles.hubMenuRowPressed : null,
+                                ]}
+                                onPress={() => setActiveView('prescription')}
+                                accessibilityRole="button"
+                            >
+                                <View style={styles.hubIconSquare}>
+                                    <Ionicons name="medkit" size={22} color="#1d4ed8" />
+                                </View>
+                                <Text style={styles.hubRowLabel}>Đơn thuốc điện tử</Text>
+                                {counts.prescription > 0 ? (
+                                    <View style={styles.hubCountBadge}>
+                                        <Text style={styles.hubCountText}>{counts.prescription}</Text>
+                                    </View>
+                                ) : null}
+                                <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
+                            </Pressable>
+                        </View>
+                    </ScrollView>
+                </>
+            ) : (
+                <>
+            {/* Top Header riêng cho Kết quả xét nghiệm hoặc Đơn thuốc */}
             <View style={styles.headerBar}>
+                <Pressable
+                    style={({ pressed }) => [
+                        styles.backCircleBtn,
+                        pressed ? styles.pressed : null,
+                    ]}
+                    onPress={() => setActiveView('hub')}
+                    accessibilityRole="button"
+                    accessibilityLabel="Quay lại Chức năng"
+                >
+                    <Ionicons name="arrow-back" size={20} color="#0052cc" />
+                </Pressable>
                 <View style={styles.headerTitleWrap}>
-                    <Text style={styles.headerSub}>HỒ SƠ Y TẾ ĐIỆN TỬ • 4AM CLINIC</Text>
-                    <Text style={styles.headerTitle}>Kết Quả Khám & Đơn Thuốc</Text>
+                    <Text style={styles.headerSub}>
+                        {showRx
+                            ? 'TOA THUỐC & HƯỚNG DẪN • 4AM CLINIC'
+                            : 'CẬN LÂM SÀNG • 4AM CLINIC'}
+                    </Text>
+                    <Text style={styles.headerTitle}>
+                        {showRx ? 'Đơn Thuốc Điện Tử' : 'Kết Quả Xét Nghiệm'}
+                    </Text>
                 </View>
                 <Pressable
                     style={({ pressed }) => [
@@ -237,84 +352,6 @@ export default function ResultsScreen() {
                 >
                     <Ionicons name="person-circle-outline" size={24} color="#0052cc" />
                 </Pressable>
-            </View>
-
-            {/* Category Pills */}
-            <View style={styles.categoryWrap}>
-                <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.categoryScroll}
-                >
-                    <Pressable
-                        style={({ pressed }) => [
-                            styles.categoryPill,
-                            activeCategory === 'all' ? styles.categoryPillActive : null,
-                            pressed ? styles.pressed : null,
-                        ]}
-                        onPress={() => setActiveCategory('all')}
-                        accessibilityRole="button"
-                    >
-                        <Text
-                            style={[
-                                styles.categoryText,
-                                activeCategory === 'all' ? styles.categoryTextActive : null,
-                            ]}
-                        >
-                            Tất Cả ({counts.all})
-                        </Text>
-                    </Pressable>
-
-                    <Pressable
-                        style={({ pressed }) => [
-                            styles.categoryPill,
-                            activeCategory === 'lab' ? styles.categoryPillActive : null,
-                            pressed ? styles.pressed : null,
-                        ]}
-                        onPress={() => setActiveCategory('lab')}
-                        accessibilityRole="button"
-                    >
-                        <Ionicons
-                            name="flask"
-                            size={14}
-                            color={activeCategory === 'lab' ? '#ffffff' : '#ea580c'}
-                        />
-                        <Text
-                            style={[
-                                styles.categoryText,
-                                activeCategory === 'lab' ? styles.categoryTextActive : null,
-                            ]}
-                        >
-                            Xét Nghiệm ({counts.lab})
-                        </Text>
-                    </Pressable>
-
-                    <Pressable
-                        style={({ pressed }) => [
-                            styles.categoryPill,
-                            activeCategory === 'prescription' ? styles.categoryPillActive : null,
-                            pressed ? styles.pressed : null,
-                        ]}
-                        onPress={() => setActiveCategory('prescription')}
-                        accessibilityRole="button"
-                    >
-                        <Ionicons
-                            name="medkit"
-                            size={14}
-                            color={activeCategory === 'prescription' ? '#ffffff' : '#16a34a'}
-                        />
-                        <Text
-                            style={[
-                                styles.categoryText,
-                                activeCategory === 'prescription'
-                                    ? styles.categoryTextActive
-                                    : null,
-                            ]}
-                        >
-                            Đơn Thuốc ({counts.prescription})
-                        </Text>
-                    </Pressable>
-                </ScrollView>
             </View>
 
             <ScrollView
@@ -490,6 +527,8 @@ export default function ResultsScreen() {
                     </>
                 )}
             </ScrollView>
+                </>
+            )}
 
             {/* Patient Overview Modal (Native PageSheet) */}
             <Modal
@@ -575,6 +614,105 @@ export default function ResultsScreen() {
 const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
+    },
+    hubTopHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        backgroundColor: '#ffffff',
+        paddingHorizontal: 20,
+        paddingVertical: 14,
+        borderBottomWidth: 1,
+        borderBottomColor: '#f1f5f9',
+    },
+    hubTopTitle: {
+        fontSize: 21,
+        fontWeight: '800',
+        color: '#0f172a',
+    },
+    hubHeaderBtn: {
+        width: 38,
+        height: 38,
+        borderRadius: 19,
+        backgroundColor: '#e8f1ff',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    hubScrollContent: {
+        paddingHorizontal: 16,
+        paddingTop: 14,
+    },
+    hubSectionTitle: {
+        fontSize: 14,
+        fontWeight: '700',
+        color: '#64748b',
+        marginBottom: 10,
+        marginTop: 8,
+        paddingHorizontal: 4,
+    },
+    hubGroupCard: {
+        backgroundColor: '#ffffff',
+        borderRadius: 18,
+        borderWidth: 1,
+        borderColor: 'rgba(15, 23, 42, 0.08)',
+        overflow: 'hidden',
+        marginBottom: 12,
+        shadowColor: '#0f172a',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.04,
+        shadowRadius: 8,
+        elevation: 2,
+    },
+    hubMenuRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 16,
+        paddingVertical: 14,
+        gap: 14,
+        backgroundColor: '#ffffff',
+    },
+    hubMenuRowDivider: {
+        borderBottomWidth: 1,
+        borderBottomColor: '#f1f5f9',
+    },
+    hubMenuRowPressed: {
+        backgroundColor: '#f8fafc',
+    },
+    hubIconSquare: {
+        width: 44,
+        height: 44,
+        borderRadius: 12,
+        backgroundColor: '#e8f1ff',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    hubRowLabel: {
+        flex: 1,
+        fontSize: 15.5,
+        fontWeight: '700',
+        color: '#1e293b',
+    },
+    hubCountBadge: {
+        backgroundColor: '#e8f1ff',
+        paddingHorizontal: 9,
+        paddingVertical: 3,
+        borderRadius: 999,
+    },
+    hubCountText: {
+        fontSize: 12,
+        fontWeight: '700',
+        color: '#1d4ed8',
+    },
+    backCircleBtn: {
+        width: 38,
+        height: 38,
+        borderRadius: 19,
+        backgroundColor: 'rgba(255, 255, 255, 0.9)',
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginRight: 10,
     },
     headerBar: {
         flexDirection: 'row',

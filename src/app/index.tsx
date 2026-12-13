@@ -116,7 +116,7 @@ export default function HomeScreen() {
   }, [appointments]);
 
   if (!isAuthenticated) {
-    return <AuthScreen onSuccess={() => {}} />;
+    return <AuthScreen onSuccess={() => { }} />;
   }
 
   const handleLogoutConfirm = () => {
@@ -149,6 +149,14 @@ export default function HomeScreen() {
   const formatSlotRange = (start?: string, end?: string) => {
     if (!start || !end) return '';
     return `${formatSlotTime(start)} - ${formatSlotTime(end)}`;
+  };
+
+  const maskPhoneMiddle4 = (phone?: string | null): string => {
+    if (!phone) return 'Chưa cập nhật';
+    const trimmed = phone.trim();
+    if (trimmed.length <= 4) return '****';
+    const startLen = Math.max(0, Math.floor((trimmed.length - 4) / 2));
+    return `${trimmed.slice(0, startLen)}****${trimmed.slice(startLen + 4)}`;
   };
 
   const formatDoctorDisplayName = (doc?: {
@@ -322,7 +330,7 @@ export default function HomeScreen() {
                   <View style={styles.patientInfoItem}>
                     <Text style={styles.patientInfoLabel}>Số điện thoại</Text>
                     <Text style={styles.patientInfoValue}>
-                      {patient.phoneNumber || user?.phoneNumber || 'Chưa cập nhật'}
+                      {maskPhoneMiddle4(patient.phoneNumber || user?.phoneNumber)}
                     </Text>
                   </View>
 
@@ -385,13 +393,13 @@ export default function HomeScreen() {
                   <Text style={styles.appointmentDateBadge}>
                     {upcomingAppointment.appointmentDate
                       ? new Date(
-                          upcomingAppointment.appointmentDate
-                        ).toLocaleDateString('vi-VN', {
-                          weekday: 'short',
-                          day: '2-digit',
-                          month: '2-digit',
-                          year: 'numeric',
-                        })
+                        upcomingAppointment.appointmentDate
+                      ).toLocaleDateString('vi-VN', {
+                        weekday: 'short',
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                      })
                       : ''}
                   </Text>
                 </View>
@@ -414,11 +422,11 @@ export default function HomeScreen() {
                       <Text style={styles.appointmentMetaText}>
                         {upcomingAppointment.slot
                           ? formatSlotRange(
-                              upcomingAppointment.slot.slotStartTime,
-                              upcomingAppointment.slot.slotEndTime
-                            )
+                            upcomingAppointment.slot.slotStartTime,
+                            upcomingAppointment.slot.slotEndTime
+                          )
                           : formatSlotTime(upcomingAppointment.appointmentTime) ||
-                            'Theo lịch hẹn'}
+                          'Theo lịch hẹn'}
                       </Text>
                     </View>
                     {upcomingAppointment.appointmentCode ? (
