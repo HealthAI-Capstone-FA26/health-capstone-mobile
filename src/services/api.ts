@@ -14,12 +14,20 @@ if (__DEV__) {
 }
 
 let currentAccessToken: string | null = null;
+let onUnauthorizedHandler: (() => void) | null = null;
+
+const DEFAULT_TIMEOUT_MS = 25000;
+const AUTH_EXEMPT_401_RE = /\/auth\/(login|register|verify-otp|forgot-password|change-password)/i;
 
 export const setAuthToken = (token: string | null) => {
   currentAccessToken = token;
 };
 
 export const getAuthToken = () => currentAccessToken;
+
+export const setOnUnauthorized = (handler: (() => void) | null) => {
+  onUnauthorizedHandler = handler;
+};
 
 export class ApiError extends Error {
   status: number;
@@ -79,33 +87,61 @@ export const getAvatarUrl = (avatar?: string | null) => {
   return `${baseUrl}/${cleanPath}`;
 };
 
+export type ApiFetchOptions = RequestInit & {
+  timeoutMs?: number;
+};
+
 export async function apiFetch<T = any>(
   endpoint: string,
-  options: RequestInit = {}
+  options: ApiFetchOptions = {}
 ): Promise<T> {
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, signal: externalSignal, ...fetchOptions } = options;
   const url = endpoint.startsWith('http') ? endpoint : `${API_BASE_URL}${endpoint}`;
 
-  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  const isFormData = typeof FormData !== 'undefined' && fetchOptions.body instanceof FormData;
 
   const headers: Record<string, string> = {
     Accept: 'application/json; charset=utf-8',
     ...(isFormData ? {} : { 'Content-Type': 'application/json; charset=utf-8' }),
-    ...(options.headers as Record<string, string>),
+    ...(fetchOptions.headers as Record<string, string>),
   };
 
-  if (currentAccessToken && !headers['Authorization']) {
+  const hadToken = Boolean(currentAccessToken && !headers['Authorization']);
+  if (hadToken) {
     headers['Authorization'] = `Bearer ${currentAccessToken}`;
   }
 
+  const controller = new AbortController();
+  let timedOut = false;
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+
   try {
     const response = await fetch(url, {
-      ...options,
+      ...fetchOptions,
       headers,
+      signal: controller.signal,
     });
 
     const data = await response.json().catch(() => null);
 
     if (!response.ok) {
+      if (response.status === 401 && hadToken && !AUTH_EXEMPT_401_RE.test(url)) {
+        // Xóa token trước để các request song song khác không gọi logout trùng lặp
+        currentAccessToken = null;
+        onUnauthorizedHandler?.();
+      }
       const errorMsg = Array.isArray(data?.message)
         ? data.message.join(', ')
         : data?.message || data?.error || `Yêu cầu thất bại (${response.status})`;
@@ -117,10 +153,19 @@ export async function apiFetch<T = any>(
     if (error instanceof ApiError) {
       throw error;
     }
+    if (timedOut) {
+      throw new ApiError(
+        'Kết nối máy chủ quá lâu. Vui lòng kiểm tra mạng hoặc thử lại sau.',
+        408
+      );
+    }
     // Network or connection error
     throw new ApiError(
       error?.message || 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng.',
       0
     );
+  } finally {
+    clearTimeout(timeoutId);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
   }
 }
