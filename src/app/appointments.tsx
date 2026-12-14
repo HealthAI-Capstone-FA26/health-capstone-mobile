@@ -28,7 +28,10 @@ import {
   type AppointmentSlotResponse,
   type AppointmentItem,
 } from '@/services/appointment.service';
-import { RescheduleAppointmentModal } from '@/components/appointments/RescheduleAppointmentModal';
+import {
+  RescheduleAppointmentModal,
+  formatIsoDate,
+} from '@/components/appointments/RescheduleAppointmentModal';
 
 const QUICK_CARDIOLOGY_SYMPTOMS = [
   'Đau thắt ngực',
@@ -59,34 +62,28 @@ export default function AppointmentsScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [rescheduleTarget, setRescheduleTarget] = useState<AppointmentItem | null>(null);
 
+  // 7 Upcoming Days (local timezone — tránh lệch ngày khi dùng toISOString() từ 00:00-06:59 UTC+7)
+  const next7Days = useMemo(() => {
+    const today = new Date();
+    const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+      return {
+        dateStr: formatIsoDate(d),
+        label: i === 0 ? 'Hôm nay' : i === 1 ? 'Ngày mai' : dayNames[d.getDay()],
+        dateDisplay: `${d.getDate()}/${d.getMonth() + 1}`,
+        isToday: i === 0,
+      };
+    });
+  }, []);
+
   // --- Form Selection States ---
   const [selectedPatientId, setSelectedPatientId] = useState<string>('');
   const [selectedSpecialization, setSelectedSpecialization] = useState<string>('all');
   const [selectedDoctorId, setSelectedDoctorId] = useState<string>('');
-  const [selectedDate, setSelectedDate] = useState<string>(() => {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    return tomorrow.toISOString().split('T')[0];
-  });
+  const [selectedDate, setSelectedDate] = useState<string>(next7Days[1].dateStr);
   const [selectedSlotId, setSelectedSlotId] = useState<string>('');
   const [reasonForVisit, setReasonForVisit] = useState<string>('');
-
-  // 7 Upcoming Days
-  const next7Days = useMemo(() => {
-    const days = [];
-    const today = new Date();
-    const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-    for (let i = 0; i < 7; i++) {
-      const d = new Date();
-      d.setDate(today.getDate() + i);
-      const dateStr = d.toISOString().split('T')[0];
-      const dayOfWeek = d.getDay();
-      const label = i === 0 ? 'Hôm nay' : i === 1 ? 'Ngày mai' : dayNames[dayOfWeek];
-      const dateDisplay = `${d.getDate()}/${d.getMonth() + 1}`;
-      days.push({ dateStr, label, dateDisplay, isToday: i === 0 });
-    }
-    return days;
-  }, []);
 
   // Fetch My Appointments
   const loadAppointments = useCallback(async (isRefresh = false) => {
