@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { ApiError, setAuthToken } from '../services/api';
+import { ApiError, setAuthToken, setOnUnauthorized } from '../services/api';
 import {
   authService,
   type AuthUserResponse,
@@ -197,12 +197,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const logout = () => {
+  const logout = useCallback(() => {
     authService.logout();
     setUserState(null);
     setAccessToken(null);
     void clearPersistedSession();
-  };
+  }, [clearPersistedSession]);
+
+  useEffect(() => {
+    setOnUnauthorized(logout);
+    return () => setOnUnauthorized(null);
+  }, [logout]);
 
   if (isRestoring) {
     return (
