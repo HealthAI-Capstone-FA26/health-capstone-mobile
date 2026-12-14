@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { apiFetch, setAuthToken } from './api';
+import { apiFetch, getAuthToken, setAuthToken } from './api';
 
 function base64ToUint8Array(base64: string): Uint8Array {
   const clean = base64.replace(/^data:[^;]+;base64,/, '').replace(/[^A-Za-z0-9+/=]/g, '');
@@ -226,8 +226,16 @@ export const authService = {
     });
   },
 
-  // Đăng xuất
+  // Đăng xuất: xóa token local ngay lập tức và thu hồi session trên backend ở nền
   logout() {
+    const token = getAuthToken();
     setAuthToken(null);
+    if (token) {
+      void apiFetch('/auth/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        timeoutMs: 8000,
+      }).catch(() => {});
+    }
   },
 };

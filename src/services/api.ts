@@ -17,7 +17,7 @@ let currentAccessToken: string | null = null;
 let onUnauthorizedHandler: (() => void) | null = null;
 
 const DEFAULT_TIMEOUT_MS = 25000;
-const AUTH_EXEMPT_401_RE = /\/auth\/(login|register|verify-otp|forgot-password|change-password)/i;
+const AUTH_EXEMPT_401_RE = /\/auth\/(login|register|verify-otp|forgot-password|change-password|logout)/i;
 
 export const setAuthToken = (token: string | null) => {
   currentAccessToken = token;
