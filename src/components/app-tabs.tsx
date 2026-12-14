@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Tabs,
   TabList,
@@ -12,17 +12,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/context/auth-context';
+import { notificationService } from '@/services/notification.service';
 
 interface CustomTabButtonProps extends TabTriggerSlotProps {
   label: string;
   activeIcon: keyof typeof Ionicons.glyphMap;
   inactiveIcon: keyof typeof Ionicons.glyphMap;
+  badgeCount?: number;
 }
 
 function CustomTabButton({
   label,
   activeIcon,
   inactiveIcon,
+  badgeCount = 0,
   isFocused,
   ref: _ref,
   ...props
@@ -43,9 +46,16 @@ function CustomTabButton({
       >
         <Ionicons
           name={isFocused ? activeIcon : inactiveIcon}
-          size={23}
+          size={22}
           color={isFocused ? '#1d4ed8' : '#1e293b'}
         />
+        {badgeCount > 0 ? (
+          <View style={styles.notifBadge}>
+            <Text style={styles.notifBadgeText}>
+              {badgeCount > 99 ? '99+' : badgeCount}
+            </Text>
+          </View>
+        ) : null}
       </View>
       <Text
         numberOfLines={1}
@@ -86,6 +96,20 @@ function FloatingHospitalTabList({
 export default function AppTabs() {
   const { isAuthenticated } = useAuth();
   const pathname = usePathname();
+  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setUnreadNotifCount(0);
+      return;
+    }
+    notificationService
+      .getUnreadCount()
+      .then((res) => {
+        setUnreadNotifCount(typeof res?.unread === 'number' ? res.unread : 0);
+      })
+      .catch(() => {});
+  }, [isAuthenticated, pathname]);
 
   // Ẩn hoàn toàn thanh tab bar khi chưa đăng nhập hoặc đang ở trang /auth
   const hideTabBar = !isAuthenticated || pathname === '/auth';
@@ -103,11 +127,18 @@ export default function AppTabs() {
             />
           </TabTrigger>
 
-          <TabTrigger name="appointments" href="/appointments" asChild>
+          <TabTrigger
+            name="appointments"
+            href="/appointments"
+            style={styles.hiddenTabTrigger}
+          />
+
+          <TabTrigger name="notifications" href="/notifications" asChild>
             <CustomTabButton
-              label="Đặt lịch"
-              activeIcon="calendar"
-              inactiveIcon="calendar-outline"
+              label="Thông báo"
+              activeIcon="notifications"
+              inactiveIcon="notifications-outline"
+              badgeCount={unreadNotifCount}
             />
           </TabTrigger>
 
@@ -142,59 +173,84 @@ const styles = StyleSheet.create({
     width: 0,
     overflow: 'hidden',
   },
-    bottomBarWrapper: {
-      position: 'absolute',
-      left: 0,
-      right: 0,
-      bottom: 0,
-      zIndex: 999,
-      elevation: 12,
-      backgroundColor: '#ffffff',
-      borderTopWidth: 1,
-      borderTopColor: '#e2e8f0',
-      paddingTop: 8,
-      alignItems: 'center',
-    },
-      bottomBarInner: {
-        width: '100%',
-        maxWidth: 540,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-around',
-        paddingHorizontal: 8,
-      },
-      tabItem: {
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 4,
-      },
-      tabItemPressed: {
-        opacity: 0.75,
-      },
-      iconBadge: {
-        width: 44,
-        height: 38,
-        borderRadius: 12,
-        alignItems: 'center',
-        justifyContent: 'center',
-      },
-      iconBadgeActive: {
-        backgroundColor: '#e8f1ff',
-      },
-      iconBadgeInactive: {
-        backgroundColor: 'transparent',
-      },
-      tabLabel: {
-        fontSize: 12,
-        letterSpacing: 0.1,
-      },
-      tabLabelActive: {
-        color: '#1d4ed8',
-        fontWeight: '700',
-      },
-      tabLabelInactive: {
-        color: '#334155',
-        fontWeight: '500',
-      },
-    });
+  hiddenTabTrigger: {
+    display: 'none',
+    width: 0,
+    height: 0,
+  },
+  bottomBarWrapper: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 999,
+    elevation: 12,
+    backgroundColor: '#ffffff',
+    borderTopWidth: 1,
+    borderTopColor: '#e2e8f0',
+    paddingTop: 8,
+    alignItems: 'center',
+  },
+  bottomBarInner: {
+    width: '100%',
+    maxWidth: 540,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    paddingHorizontal: 6,
+  },
+  tabItem: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  tabItemPressed: {
+    opacity: 0.75,
+  },
+  iconBadge: {
+    width: 42,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  iconBadgeActive: {
+    backgroundColor: '#e8f1ff',
+  },
+  iconBadgeInactive: {
+    backgroundColor: 'transparent',
+  },
+  notifBadge: {
+    position: 'absolute',
+    top: 2,
+    right: 4,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#e11d48',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+    borderWidth: 1.5,
+    borderColor: '#ffffff',
+  },
+  notifBadgeText: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: '#ffffff',
+  },
+  tabLabel: {
+    fontSize: 11,
+    letterSpacing: 0.1,
+  },
+  tabLabelActive: {
+    color: '#1d4ed8',
+    fontWeight: '700',
+  },
+  tabLabelInactive: {
+    color: '#334155',
+    fontWeight: '500',
+  },
+});

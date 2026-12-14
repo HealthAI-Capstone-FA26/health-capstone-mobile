@@ -31,17 +31,17 @@ export const HospitalGlassCard = memo(function HospitalGlassCard({
 
 const styles = StyleSheet.create({
   glassCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.74)',
-    borderRadius: 26,
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.92)',
+    borderColor: 'rgba(15, 23, 42, 0.15)',
     paddingVertical: 8,
     overflow: 'hidden',
-    shadowColor: '#0052cc',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.08,
-    shadowRadius: 20,
-    elevation: 4,
+    shadowColor: '#0f172a',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    elevation: 3,
   },
   glassSpecularRim: {
     position: 'absolute',
