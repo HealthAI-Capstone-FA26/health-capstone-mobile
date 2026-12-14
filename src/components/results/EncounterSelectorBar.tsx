@@ -212,9 +212,9 @@ const styles = StyleSheet.create({
         paddingHorizontal: 14,
         paddingVertical: 10,
         borderRadius: 16,
-        backgroundColor: 'rgba(255, 255, 255, 0.82)',
+        backgroundColor: '#ffffff',
         borderWidth: 1,
-        borderColor: 'rgba(255, 255, 255, 0.9)',
+        borderColor: 'rgba(15, 23, 42, 0.15)',
     },
     encounterChipActive: {
         backgroundColor: '#0052cc',
@@ -311,9 +311,9 @@ const styles = StyleSheet.create({
         marginTop: 12,
         padding: 12,
         borderRadius: 12,
-        backgroundColor: 'rgba(0, 82, 204, 0.06)',
+        backgroundColor: '#f8fafc',
         borderWidth: 1,
-        borderColor: 'rgba(0, 82, 204, 0.14)',
+        borderColor: 'rgba(15, 23, 42, 0.14)',
         gap: 4,
     },
     adviceHeader: {

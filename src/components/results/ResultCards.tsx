@@ -291,11 +291,11 @@ const styles = StyleSheet.create({
         marginBottom: 10,
     },
     labTable: {
-        marginTop: 4,
+        marginTop: 6,
         borderRadius: 12,
-        backgroundColor: 'rgba(248, 250, 252, 0.9)',
+        backgroundColor: '#f8fafc',
         borderWidth: 1,
-        borderColor: '#e2e8f0',
+        borderColor: 'rgba(15, 23, 42, 0.14)',
         paddingHorizontal: 12,
     },
     labRow: {
@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         paddingVertical: 10,
         borderBottomWidth: 1,
-        borderBottomColor: '#e2e8f0',
+        borderBottomColor: 'rgba(15, 23, 42, 0.1)',
         gap: 10,
     },
     labRowLast: {
@@ -350,9 +350,9 @@ const styles = StyleSheet.create({
         marginTop: 10,
         padding: 12,
         borderRadius: 12,
-        backgroundColor: 'rgba(0, 82, 204, 0.06)',
+        backgroundColor: '#f8fafc',
         borderWidth: 1,
-        borderColor: 'rgba(0, 82, 204, 0.14)',
+        borderColor: 'rgba(15, 23, 42, 0.14)',
         gap: 4,
     },
     conclusionHeader: {
@@ -443,17 +443,17 @@ const styles = StyleSheet.create({
         marginBottom: 8,
     },
     drugList: {
-        marginTop: 4,
+        marginTop: 6,
         borderRadius: 12,
-        backgroundColor: 'rgba(248, 250, 252, 0.9)',
+        backgroundColor: '#f8fafc',
         borderWidth: 1,
-        borderColor: '#e2e8f0',
+        borderColor: 'rgba(15, 23, 42, 0.14)',
         paddingHorizontal: 12,
     },
     drugRow: {
-        paddingVertical: 10,
+        paddingVertical: 11,
         borderBottomWidth: 1,
-        borderBottomColor: '#e2e8f0',
+        borderBottomColor: 'rgba(15, 23, 42, 0.1)',
         gap: 3,
     },
     drugTop: {

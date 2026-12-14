@@ -31,15 +31,11 @@ import {
   type DoctorResponse,
   getSpecializationLabel,
 } from '@/services/doctor.service';
-import { notificationService } from '@/services/notification.service';
-import { NotificationsModal } from '@/components/notifications/NotificationsModal';
 
 export default function HomeScreen() {
   const router = useRouter();
   const { user, isAuthenticated, setUser, logout } = useAuth();
 
-  const [showNotificationsModal, setShowNotificationsModal] = useState(false);
-  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [avatarLoadError, setAvatarLoadError] = useState(false);
@@ -59,16 +55,13 @@ export default function HomeScreen() {
       else setIsLoading(true);
 
       try {
-        const [myPatient, myAppointments, doctorList, freshProfile, unreadRes] =
+        const [myPatient, myAppointments, doctorList, freshProfile] =
           await Promise.all([
             patientService.getMyPatient().catch(() => null),
             appointmentService.getMyAppointments().catch(() => []),
             doctorService.getDoctors().catch(() => []),
             authService.getProfile().catch(() => null),
-            notificationService.getUnreadCount().catch(() => ({ unread: 0 })),
           ]);
-
-        setUnreadNotifCount(typeof unreadRes?.unread === 'number' ? unreadRes.unread : 0);
 
         if (freshProfile) {
           setUser({
@@ -271,21 +264,6 @@ export default function HomeScreen() {
             </View>
 
             <View style={styles.headerActionRow}>
-              <TouchableOpacity
-                style={styles.headerIconButton}
-                onPress={() => setShowNotificationsModal(true)}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="notifications-outline" size={20} color="#0052cc" />
-                {unreadNotifCount > 0 ? (
-                  <View style={styles.notifBadge}>
-                    <Text style={styles.notifBadgeText}>
-                      {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
-                    </Text>
-                  </View>
-                ) : null}
-              </TouchableOpacity>
-
               <TouchableOpacity
                 style={styles.headerIconButton}
                 onPress={handleLogoutConfirm}
@@ -552,11 +530,6 @@ export default function HomeScreen() {
         )}
       </ScrollView>
 
-      <NotificationsModal
-        visible={showNotificationsModal}
-        onClose={() => setShowNotificationsModal(false)}
-        onUnreadCountChange={setUnreadNotifCount}
-      />
     </SafeAreaView>
   );
 }
