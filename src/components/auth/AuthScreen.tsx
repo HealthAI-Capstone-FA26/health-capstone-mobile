@@ -211,10 +211,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
 
     setIsSubmitting(true);
     try {
-      await contextLogin({
-        email: email.trim().toLowerCase(),
-        password,
-      });
+      await contextLogin(
+        {
+          email: email.trim().toLowerCase(),
+          password,
+        },
+        rememberMe
+      );
       setSuccessMessage('Đăng nhập thành công!');
       if (onSuccess) {
         onSuccess();
@@ -298,10 +301,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
         email: email.trim().toLowerCase(),
         otp: otpCode.trim(),
       });
-      await contextLogin({
-        email: email.trim().toLowerCase(),
-        password,
-      });
+      await contextLogin(
+        {
+          email: email.trim().toLowerCase(),
+          password,
+        },
+        rememberMe
+      );
       Alert.alert('Thành công', 'Tài khoản đã được kích hoạt thành công!');
       if (onSuccess) {
         onSuccess();
