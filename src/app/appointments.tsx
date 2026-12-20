@@ -27,11 +27,24 @@ import {
   appointmentService,
   type AppointmentSlotResponse,
   type AppointmentItem,
+  type OnlineBookingResponse,
 } from '@/services/appointment.service';
 import {
   RescheduleAppointmentModal,
   formatIsoDate,
 } from '@/components/appointments/RescheduleAppointmentModal';
+import { PrepayPaymentPanel } from '@/components/appointments/PrepayPaymentPanel';
+
+const isSlotPassed = (slotStartTime?: string | null, dateStr?: string | null): boolean => {
+  if (!slotStartTime || !dateStr) return false;
+  const todayStr = formatIsoDate(new Date());
+  if (dateStr < todayStr) return true;
+  if (dateStr > todayStr) return false;
+  const slotDate = new Date(slotStartTime);
+  if (Number.isNaN(slotDate.getTime())) return false;
+  const now = new Date();
+  return slotDate.getUTCHours() * 60 + slotDate.getUTCMinutes() <= now.getHours() * 60 + now.getMinutes();
+};
 
 const QUICK_CARDIOLOGY_SYMPTOMS = [
   'Đau thắt ngực',
@@ -61,6 +74,12 @@ export default function AppointmentsScreen() {
   const [isLoadingSlots, setIsLoadingSlots] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [rescheduleTarget, setRescheduleTarget] = useState<AppointmentItem | null>(null);
+  const [pendingBooking, setPendingBooking] = useState<{
+    booking: OnlineBookingResponse;
+    patientLabel: string;
+    doctorLabel: string;
+    slotLabel: string;
+  } | null>(null);
 
   // 7 Upcoming Days (local timezone — tránh lệch ngày khi dùng toISOString() từ 00:00-06:59 UTC+7)
   const next7Days = useMemo(() => {
@@ -319,11 +338,15 @@ export default function AppointmentsScreen() {
       return;
     }
 
+    const selectedPatientObj = patients.find((p) => p.patientId === selectedPatientId);
     const selectedDoc = doctors.find((d) => d.doctorId === selectedDoctorId);
     const selectedSlotObj = slots.find((s) => s.slotId === selectedSlotId);
-    const timeDisplay = selectedSlotObj
-      ? formatSlotRange(selectedSlotObj.slotStartTime, selectedSlotObj.slotEndTime)
-      : '';
+    if (!selectedSlotObj || isSlotPassed(selectedSlotObj.slotStartTime, selectedDate)) {
+      Alert.alert('Khung giờ đã qua', 'Khung giờ bạn chọn đã kết thúc, vui lòng chọn khung giờ khác.');
+      return;
+    }
+
+    const timeDisplay = formatSlotRange(selectedSlotObj.slotStartTime, selectedSlotObj.slotEndTime);
 
     setIsSubmitting(true);
     try {
@@ -337,6 +360,20 @@ export default function AppointmentsScreen() {
         reasonForVisit: finalReason,
         priority: 'normal',
       });
+
+      if (res.payment || res.invoice) {
+        const displayDate = selectedDate.split('-').reverse().join('/');
+        setPendingBooking({
+          booking: res,
+          patientLabel: selectedPatientObj
+            ? `${selectedPatientObj.fullName} (${selectedPatientObj.patientCode || 'BN'})`
+            : user?.fullName || 'Bệnh nhân',
+          doctorLabel: selectedDoc ? formatDoctorDisplayName(selectedDoc) : 'Bác sĩ Tim mạch trực',
+          slotLabel: `${timeDisplay}, ${displayDate}`,
+        });
+        loadAppointments(true);
+        return;
+      }
 
       Alert.alert(
         'Đặt lịch thành công! 🎉',
@@ -354,7 +391,19 @@ export default function AppointmentsScreen() {
         ]
       );
     } catch (err: any) {
-      Alert.alert('Đặt lịch thất bại', err?.message || 'Không thể đặt lịch khám lúc này.');
+      const msg = String(err?.message || '');
+      const isConflict =
+        err?.status === 409 ||
+        msg.toLowerCase().includes('đầy') ||
+        msg.toLowerCase().includes('đã được đặt');
+      if (isConflict && selectedDoctorId && selectedDate) {
+        setSelectedSlotId('');
+        appointmentService
+          .getFreeSlots(selectedDoctorId, selectedDate)
+          .then((s) => setSlots(Array.isArray(s) ? s : []))
+          .catch(() => {});
+      }
+      Alert.alert('Đặt lịch thất bại', msg || 'Không thể đặt lịch khám lúc này.');
     } finally {
       setIsSubmitting(false);
     }
@@ -746,6 +795,30 @@ export default function AppointmentsScreen() {
               <Text style={styles.guideItem}>• Có mặt trước giờ hẹn 15 phút tại Quầy tiếp đón Tầng 1 để kiểm tra sinh hiệu ban đầu.</Text>
             </View>
           </View>
+        ) : pendingBooking ? (
+          <View style={styles.tabContent}>
+            <PrepayPaymentPanel
+              booking={pendingBooking.booking}
+              patientLabel={pendingBooking.patientLabel}
+              doctorLabel={pendingBooking.doctorLabel}
+              slotLabel={pendingBooking.slotLabel}
+              onPaymentSuccess={() => {
+                loadAppointments(true);
+              }}
+              onViewAppointments={() => {
+                setPendingBooking(null);
+                setSelectedSlotId('');
+                setReasonForVisit('');
+                setActiveTab('my-appointments');
+                loadAppointments();
+              }}
+              onReset={() => {
+                setPendingBooking(null);
+                setSelectedSlotId('');
+                setReasonForVisit('');
+              }}
+            />
+          </View>
         ) : (
           /* ======================================================== */
           /* TAB 2: ĐẶT LỊCH HẸN MỚI (REAL API & CARDIOLOGY SPECIALTY) */
@@ -970,16 +1043,33 @@ export default function AppointmentsScreen() {
             ) : (
               <View style={styles.slotGrid}>
                 {slots.map((s) => {
-                  const isSelected = selectedSlotId === s.slotId;
+                  const isPassed = isSlotPassed(s.slotStartTime, selectedDate);
+                  const isSelected = selectedSlotId === s.slotId && !isPassed;
                   const timeText = formatSlotRange(s.slotStartTime, s.slotEndTime);
                   return (
                     <TouchableOpacity
                       key={s.slotId}
-                      style={[styles.slotItem, isSelected && styles.slotItemActive]}
-                      onPress={() => setSelectedSlotId(s.slotId)}
+                      style={[
+                        styles.slotItem,
+                        isSelected && styles.slotItemActive,
+                        isPassed && styles.slotItemPassed,
+                      ]}
+                      onPress={() => {
+                        if (!isPassed) setSelectedSlotId(s.slotId);
+                      }}
+                      disabled={isPassed}
                       activeOpacity={0.8}
                     >
-                      <Text style={[styles.slotText, isSelected && styles.slotTextActive]}>{timeText}</Text>
+                      <Text
+                        style={[
+                          styles.slotText,
+                          isSelected && styles.slotTextActive,
+                          isPassed && styles.slotTextPassed,
+                        ]}
+                      >
+                        {timeText}
+                      </Text>
+                      {isPassed ? <Text style={styles.slotPassedLabel}>Hết giờ</Text> : null}
                     </TouchableOpacity>
                   );
                 })}
@@ -1985,6 +2075,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#eff6ff',
     borderColor: '#0052cc',
   },
+  slotItemPassed: {
+    backgroundColor: '#f1f5f9',
+    borderColor: '#e2e8f0',
+    opacity: 0.6,
+  },
   slotText: {
     fontSize: 11.5,
     fontWeight: '700',
@@ -1993,6 +2088,16 @@ const styles = StyleSheet.create({
   slotTextActive: {
     color: '#0052cc',
     fontWeight: '800',
+  },
+  slotTextPassed: {
+    color: '#94a3b8',
+    textDecorationLine: 'line-through',
+  },
+  slotPassedLabel: {
+    fontSize: 9.5,
+    fontWeight: '700',
+    color: '#94a3b8',
+    marginTop: 2,
   },
 
   /* Summary Card */
