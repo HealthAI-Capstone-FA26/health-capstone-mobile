@@ -5,7 +5,7 @@ import { Platform } from 'react-native';
 // - iOS Simulator / Web: localhost
 // - Configurable via process.env.EXPO_PUBLIC_API_URL
 const DEFAULT_HOST = Platform.OS === 'android' ? 'http://10.0.2.2:3000' : 'http://localhost:3000';
-const PROD_FALLBACK_API_URL = 'https://healthcare-ai-capstone-1.onrender.com/api/v1';
+const PROD_FALLBACK_API_URL = 'https://healthcare-ai-capstone-nr9f.onrender.com/api/v1';
 export const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_URL || (__DEV__ ? `${DEFAULT_HOST}/api/v1` : PROD_FALLBACK_API_URL);
 

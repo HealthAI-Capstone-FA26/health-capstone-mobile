@@ -34,7 +34,7 @@ import {
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { user, isAuthenticated, setUser, logout } = useAuth();
+  const { user, isAuthenticated, setUser, logout, showSuccessModal } = useAuth();
 
   const [isLoading, setIsLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -113,18 +113,14 @@ export default function HomeScreen() {
   }
 
   const handleLogoutConfirm = () => {
-    Alert.alert(
-      'Đăng xuất',
-      'Bạn có chắc chắn muốn đăng xuất khỏi tài khoản?',
-      [
-        { text: 'Hủy', style: 'cancel' },
-        {
-          text: 'Đăng xuất',
-          style: 'destructive',
-          onPress: () => logout(),
-        },
-      ]
-    );
+    showSuccessModal({
+      title: 'Đăng xuất tài khoản',
+      message: 'Bạn có chắc chắn muốn đăng xuất khỏi tài khoản hiện tại?',
+      buttonLabel: 'Đăng xuất',
+      cancelLabel: 'Hủy',
+      variant: 'danger',
+      onConfirm: logout,
+    });
   };
 
   const formatSlotTime = (isoString?: string) => {

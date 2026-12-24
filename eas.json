@@ -11,8 +11,11 @@
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://healthcare-ai-capstone-1.onrender.com/api/v1",
-        "EXPO_PUBLIC_UPLOAD_BASE_URL": "https://gljqmokmvcyararjgugt.supabase.co/storage/v1/object/public/capstone"
+        "EXPO_PUBLIC_API_URL": "https://healthcare-ai-capstone-nr9f.onrender.com/api/v1",
+        "EXPO_PUBLIC_UPLOAD_BASE_URL": "https://gljqmokmvcyararjgugt.supabase.co/storage/v1/object/public/capstone",
+        "EXPO_PUBLIC_VIETQR_BANK_BIN": "970407",
+        "EXPO_PUBLIC_VIETQR_ACCOUNT_NUMBER": "1910059999",
+        "EXPO_PUBLIC_VIETQR_ACCOUNT_NAME": "NGUYEN BA ANH NGUYEN"
       },
       "android": {
         "buildType": "apk"
@@ -21,7 +24,11 @@
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://healthcare-ai-capstone-1.onrender.com/api/v1"
+        "EXPO_PUBLIC_API_URL": "https://healthcare-ai-capstone-nr9f.onrender.com/api/v1",
+        "EXPO_PUBLIC_UPLOAD_BASE_URL": "https://gljqmokmvcyararjgugt.supabase.co/storage/v1/object/public/capstone",
+        "EXPO_PUBLIC_VIETQR_BANK_BIN": "970407",
+        "EXPO_PUBLIC_VIETQR_ACCOUNT_NUMBER": "1910059999",
+        "EXPO_PUBLIC_VIETQR_ACCOUNT_NAME": "NGUYEN BA ANH NGUYEN"
       }
     }
   },

@@ -133,7 +133,7 @@ const GlassMenuRow = memo(function GlassMenuRow({
 export default function AccountScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { user, isAuthenticated, setUser, logout } = useAuth();
+  const { user, isAuthenticated, setUser, logout, showSuccessModal } = useAuth();
 
   const [subScreen, setSubScreen] = useState<ActiveSubScreen>('hub');
 
@@ -274,13 +274,15 @@ export default function AccountScreen() {
     }
   }, [isAuthenticated, loadData]);
 
-  // Open Create Modal
+  // Open Create Modal (đóng các modal khác trước để tránh đè modal)
   const handleOpenCreateModal = useCallback(
     (prefill?: {
       identityNumber?: string;
       insuranceNumber?: string;
       phoneNumber?: string;
     }) => {
+      setIsLinkModalOpen(false);
+      setIsPasswordModalOpen(false);
       setPatientFormInitial(
         createEmptyPatientForm({
           fullName: user?.fullName || '',
@@ -298,34 +300,23 @@ export default function AccountScreen() {
   // Open Edit Modal
   const handleOpenEditModal = useCallback(() => {
     if (!patientRecord) return;
+    setIsLinkModalOpen(false);
+    setIsPasswordModalOpen(false);
     setPatientFormInitial(patientToFormValues(patientRecord));
     setPatientModalMode('edit');
   }, [patientRecord]);
 
   // Open Link Modal
   const handleOpenLinkModal = useCallback(() => {
+    setPatientModalMode(null);
+    setIsPasswordModalOpen(false);
     setIsLinkModalOpen(true);
   }, []);
 
-  // Quick link suggested profile directly from PatientProfileSection
-  const handleQuickLinkSuggested = useCallback(async () => {
-    if (!suggestedProfile?.patientId || isQuickLinking) return;
-    setIsQuickLinking(true);
-    try {
-      const linked = await patientService.linkUser(suggestedProfile.patientId);
-      setPatientRecord(linked);
-      setSuggestedProfile(null);
-      showToast(`Liên kết hồ sơ ${linked.fullName || ''} thành công!`);
-      loadData(true);
-    } catch (err) {
-      Alert.alert(
-        'Không thể liên kết',
-        extractFriendlyPatientError(err, 'Không thể liên kết hồ sơ lúc này.')
-      );
-    } finally {
-      setIsQuickLinking(false);
-    }
-  }, [suggestedProfile, isQuickLinking, showToast, loadData]);
+  // Bắt buộc xác thực lại cả CCCD + SĐT qua LinkPatientModal trước khi liên kết
+  const handleQuickLinkSuggested = useCallback(() => {
+    handleOpenLinkModal();
+  }, [handleOpenLinkModal]);
 
   const handlePatientSaved = useCallback(
     (saved: PatientResponse) => {
@@ -569,18 +560,14 @@ export default function AccountScreen() {
   };
 
   const handleLogoutConfirm = () => {
-    Alert.alert(
-      'Đăng xuất',
-      'Bạn có chắc chắn muốn đăng xuất khỏi tài khoản?',
-      [
-        { text: 'Hủy', style: 'cancel' },
-        {
-          text: 'Đăng xuất',
-          style: 'destructive',
-          onPress: () => logout(),
-        },
-      ]
-    );
+    showSuccessModal({
+      title: 'Đăng xuất tài khoản',
+      message: 'Bạn có chắc chắn muốn đăng xuất khỏi tài khoản hiện tại?',
+      buttonLabel: 'Đăng xuất',
+      cancelLabel: 'Hủy',
+      variant: 'danger',
+      onConfirm: logout,
+    });
   };
 
   return (
@@ -1108,7 +1095,10 @@ export default function AccountScreen() {
         defaultPhoneNumber={user?.phoneNumber || ''}
         onClose={() => setIsLinkModalOpen(false)}
         onLinked={handlePatientSaved}
-        onSwitchToCreate={(prefill) => handleOpenCreateModal(prefill)}
+        onSwitchToCreate={(prefill) => {
+          setIsLinkModalOpen(false);
+          setTimeout(() => handleOpenCreateModal(prefill), 220);
+        }}
       />
 
       {/* =========================================================================

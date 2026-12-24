@@ -11,7 +11,6 @@ import type {
   MatchedPatientSummary,
   PatientResponse,
 } from '@/services/patient.service';
-import { HospitalGlassCard } from './HospitalGlassCard';
 import { formatDateForDisplay, mapGenderLabel } from './patient-utils';
 
 interface PatientProfileSectionProps {
@@ -25,6 +24,36 @@ interface PatientProfileSectionProps {
   onPressOpenEditModal: (patient: PatientResponse) => void;
   onPressQuickLinkSuggested: (patient: MatchedPatientSummary) => void;
   onPressRetryLoad: () => void;
+}
+
+function InfoRow({
+  icon,
+  label,
+  value,
+  highlight = false,
+  isLast = false,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  value: string;
+  highlight?: boolean;
+  isLast?: boolean;
+}) {
+  return (
+    <View style={[styles.infoRow, !isLast && styles.infoRowBorder]}>
+      <View style={styles.infoRowLeft}>
+        <View style={styles.rowIconWrap}>
+          <Ionicons name={icon} size={15} color="#1d4ed8" />
+        </View>
+        <Text style={styles.rowLabel}>{label}</Text>
+      </View>
+      <Text
+        style={[styles.rowValue, highlight && styles.rowValueHighlight]}
+      >
+        {value}
+      </Text>
+    </View>
+  );
 }
 
 export const PatientProfileSection = memo(function PatientProfileSection({
@@ -41,87 +70,31 @@ export const PatientProfileSection = memo(function PatientProfileSection({
 }: PatientProfileSectionProps) {
   return (
     <View style={styles.container}>
-      {/* Top Overview & Action Card */}
-      <HospitalGlassCard style={styles.cardPadding}>
-        <View style={styles.headerRow}>
-          <View style={styles.iconSquare}>
-            <Ionicons name="id-card-outline" size={22} color="#0052cc" />
-          </View>
-          <View style={styles.textCol}>
-            <Text style={styles.cardTitle}>Hồ Sơ Y Tế Cá Nhân</Text>
-            <Text style={styles.cardDesc}>
-              Thông tin định danh bệnh nhân gắn với tài khoản tại Phòng Khám Tim Mạch 4AM.
-            </Text>
-          </View>
-        </View>
-
-        {patient ? (
-          <Pressable
-            onPress={() => onPressOpenEditModal(patient)}
-            style={({ pressed }) => [
-              styles.primaryBtn,
-              pressed ? styles.btnPressed : null,
-            ]}
-          >
-            <Ionicons name="create-outline" size={16} color="#ffffff" />
-            <Text style={styles.primaryBtnText}>Chỉnh Sửa Thông Tin Hồ Sơ</Text>
-          </Pressable>
-        ) : (
-          <View style={styles.actionStack}>
-            <Pressable
-              onPress={onPressOpenLinkModal}
-              style={({ pressed }) => [
-                styles.secondaryBtn,
-                pressed ? styles.btnPressed : null,
-              ]}
-            >
-              <Ionicons name="search-outline" size={16} color="#0052cc" />
-              <Text style={styles.secondaryBtnText}>
-                Tìm & Liên Kết Hồ Sơ Đã Có
-              </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={onPressOpenCreateModal}
-              style={({ pressed }) => [
-                styles.primaryBtn,
-                pressed ? styles.btnPressed : null,
-              ]}
-            >
-              <Ionicons name="add-circle-outline" size={18} color="#ffffff" />
-              <Text style={styles.primaryBtnText}>
-                Khai Báo Hồ Sơ Bệnh Nhân Mới
-              </Text>
-            </Pressable>
-          </View>
-        )}
-      </HospitalGlassCard>
-
       {/* Error Banner */}
       {errorMessage ? (
-        <HospitalGlassCard style={styles.errorBanner}>
+        <View style={styles.errorBanner}>
           <Ionicons name="alert-circle" size={18} color="#dc2626" />
           <Text style={styles.errorBannerText}>{errorMessage}</Text>
           <Pressable
             onPress={onPressRetryLoad}
             style={({ pressed }) => [
               styles.retryPill,
-              pressed ? styles.btnPressed : null,
+              pressed && styles.pressed,
             ]}
           >
             <Text style={styles.retryPillText}>Thử lại</Text>
           </Pressable>
-        </HospitalGlassCard>
+        </View>
       ) : null}
 
-      {/* Smart Match Suggestion Card (khi chưa có hồ sơ nhưng backend gợi ý khớp SĐT) */}
+      {/* Smart Match Suggestion Card */}
       {!patient && suggestedProfile ? (
-        <HospitalGlassCard style={styles.suggestionCard}>
+        <View style={styles.suggestionCard}>
           <View style={styles.suggestionTopRow}>
             <View style={styles.suggestionBadge}>
-              <Ionicons name="sparkles" size={13} color="#0052cc" />
+              <Ionicons name="sparkles" size={12} color="#1d4ed8" />
               <Text style={styles.suggestionBadgeText}>
-                Gợi ý hồ sơ trùng khớp tại viện
+                Gợi ý hồ sơ khớp tại viện
               </Text>
             </View>
             <View style={styles.codePill}>
@@ -133,18 +106,18 @@ export const PatientProfileSection = memo(function PatientProfileSection({
 
           <Text style={styles.suggestionName}>{suggestedProfile.fullName}</Text>
 
-          <View style={styles.suggestionMetaList}>
+          <View style={styles.suggestionMetaRow}>
             <Text style={styles.suggestionMetaText}>
-              Ngày sinh: {formatDateForDisplay(suggestedProfile.dateOfBirth)}
+              NS: {formatDateForDisplay(suggestedProfile.dateOfBirth)}
             </Text>
             {suggestedProfile.maskedIdentityNumber ? (
               <Text style={styles.suggestionMetaText}>
-                CCCD: {suggestedProfile.maskedIdentityNumber}
+                • CCCD: {suggestedProfile.maskedIdentityNumber}
               </Text>
             ) : null}
             {suggestedProfile.maskedPhoneNumber ? (
               <Text style={styles.suggestionMetaText}>
-                SĐT: {suggestedProfile.maskedPhoneNumber}
+                • SĐT: {suggestedProfile.maskedPhoneNumber}
               </Text>
             ) : null}
           </View>
@@ -154,8 +127,8 @@ export const PatientProfileSection = memo(function PatientProfileSection({
             disabled={isQuickLinking}
             style={({ pressed }) => [
               styles.emeraldBtn,
-              pressed ? styles.btnPressed : null,
-              isQuickLinking ? styles.btnDisabled : null,
+              pressed && styles.pressed,
+              isQuickLinking && styles.btnDisabled,
             ]}
           >
             {isQuickLinking ? (
@@ -164,155 +137,169 @@ export const PatientProfileSection = memo(function PatientProfileSection({
               <>
                 <Ionicons name="link" size={16} color="#ffffff" />
                 <Text style={styles.primaryBtnText}>
-                  Liên Kết Hồ Sơ Này Ngay
+                  Liên kết hồ sơ này ngay
                 </Text>
               </>
             )}
           </Pressable>
-        </HospitalGlassCard>
+        </View>
       ) : null}
 
       {/* Loading / Empty / Detail */}
       {isLoading && !patient ? (
-        <HospitalGlassCard style={styles.centerCard}>
-          <ActivityIndicator size="large" color="#0052cc" />
+        <View style={styles.centerCard}>
+          <ActivityIndicator size="large" color="#1d4ed8" />
           <Text style={styles.loadingText}>
             Đang tải thông tin hồ sơ bệnh nhân...
           </Text>
-        </HospitalGlassCard>
+        </View>
       ) : !patient ? (
-        <HospitalGlassCard style={styles.centerCard}>
-          <View style={styles.emptyIconCircle}>
-            <Ionicons name="person-add-outline" size={28} color="#0052cc" />
+        <View style={styles.emptyCard}>
+          <View style={styles.emptyIconBox}>
+            <Ionicons name="id-card-outline" size={28} color="#1d4ed8" />
           </View>
-          <Text style={styles.emptyTitle}>
-            Tài khoản chưa liên kết hồ sơ bệnh nhân
-          </Text>
+          <Text style={styles.emptyTitle}>Chưa liên kết hồ sơ bệnh nhân</Text>
           <Text style={styles.emptyDesc}>
-            Nếu bạn đã từng khám hoặc đặt lịch tại Phòng khám 4AM, hãy dùng chức
-            năng Tìm & Liên kết để đồng bộ dữ liệu cũ. Nếu chưa, hãy khai báo
-            hồ sơ mới.
+            Nếu bạn đã từng khám tại Phòng khám Tim Mạch 4AM, hãy tra cứu để
+            đồng bộ hồ sơ cũ. Nếu lần đầu khám, hãy khai báo hồ sơ mới.
           </Text>
-        </HospitalGlassCard>
-      ) : (
-        <HospitalGlassCard style={styles.cardPadding}>
-          {/* Identity Header */}
-          <View style={styles.identityHeader}>
-            <View style={styles.avatarContainer}>
-              <Text style={styles.avatarInitial}>
-                {patient.fullName
-                  ? patient.fullName.charAt(0).toUpperCase()
-                  : 'B'}
+
+          <View style={styles.actionStack}>
+            <Pressable
+              onPress={onPressOpenLinkModal}
+              style={({ pressed }) => [
+                styles.secondaryBtn,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Ionicons name="search-outline" size={17} color="#1d4ed8" />
+              <Text style={styles.secondaryBtnText}>
+                Tìm &amp; Liên kết hồ sơ đã có
               </Text>
-            </View>
-            <View style={styles.textCol}>
-              <View style={styles.inlineWrap}>
+            </Pressable>
+
+            <Pressable
+              onPress={onPressOpenCreateModal}
+              style={({ pressed }) => [
+                styles.primaryBtn,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Ionicons name="person-add-outline" size={17} color="#ffffff" />
+              <Text style={styles.primaryBtnText}>
+                Khai báo hồ sơ bệnh nhân mới
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : (
+        <>
+          {/* Card 1: Định danh bệnh nhân + nút Chỉnh sửa */}
+          <View style={styles.heroCard}>
+            <View style={styles.heroTopRow}>
+              <View style={styles.avatarBox}>
+                <Text style={styles.avatarInitial}>
+                  {patient.fullName
+                    ? patient.fullName.charAt(0).toUpperCase()
+                    : 'B'}
+                </Text>
+              </View>
+              <View style={styles.heroInfo}>
                 <Text style={styles.patientName}>{patient.fullName}</Text>
-                <View style={styles.verifiedBadge}>
-                  <Ionicons
-                    name="shield-checkmark"
-                    size={12}
-                    color="#059669"
-                  />
-                  <Text style={styles.verifiedBadgeText}>Hồ sơ chính chủ</Text>
+                <View style={styles.badgeRow}>
+                  <View style={styles.verifiedBadge}>
+                    <Ionicons
+                      name="shield-checkmark"
+                      size={12}
+                      color="#059669"
+                    />
+                    <Text style={styles.verifiedBadgeText}>Hồ sơ chính chủ</Text>
+                  </View>
+                  <View style={styles.patientCodePill}>
+                    <Text style={styles.patientCodeText}>
+                      {patient.patientCode || 'Chưa cấp mã'}
+                    </Text>
+                  </View>
                 </View>
               </View>
-              <Text style={styles.codeSubtitle}>
-                Mã Bệnh Nhân:{' '}
-                <Text style={styles.codeHighlight}>
-                  {patient.patientCode || 'Chưa cấp mã'}
-                </Text>
+            </View>
+
+            <Pressable
+              onPress={() => onPressOpenEditModal(patient)}
+              style={({ pressed }) => [
+                styles.editProfileBtn,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Ionicons name="create-outline" size={16} color="#1d4ed8" />
+              <Text style={styles.editProfileBtnText}>
+                Chỉnh sửa thông tin hồ sơ
               </Text>
-            </View>
+            </Pressable>
           </View>
 
-          {/* Group 1: Nhân khẩu học */}
-          <View style={styles.sectionBlock}>
-            <Text style={styles.sectionHeading}>
-              THÔNG TIN CÁ NHÂN
-            </Text>
-            <View style={styles.grid2Col}>
-              <View style={styles.cellHalf}>
-                <Text style={styles.cellLabel}>HỌ VÀ TÊN</Text>
-                <Text style={styles.cellValue}>
-                  {patient.fullName || 'Chưa cập nhật'}
-                </Text>
-              </View>
-              <View style={styles.cellHalf}>
-                <Text style={styles.cellLabel}>TRẠNG THÁI</Text>
-                <Text style={styles.cellValueEmerald}>
-                  Đã liên kết tài khoản
-                </Text>
-              </View>
-              <View style={styles.cellHalf}>
-                <Text style={styles.cellLabel}>NGÀY SINH</Text>
-                <Text style={styles.cellValue}>
-                  {formatDateForDisplay(patient.dateOfBirth)}
-                </Text>
-              </View>
-              <View style={styles.cellHalf}>
-                <Text style={styles.cellLabel}>GIỚI TÍNH</Text>
-                <Text style={styles.cellValue}>
-                  {mapGenderLabel(patient.gender)}
-                </Text>
-              </View>
-              <View style={styles.cellFull}>
-                <Text style={styles.cellLabel}>DÂN TỘC</Text>
-                <Text style={styles.cellValue}>
-                  {patient.ethnicity || 'Chưa cập nhật'}
-                </Text>
-              </View>
-            </View>
+          {/* Card 2: Thông tin cá nhân */}
+          <View style={styles.sectionCard}>
+            <Text style={styles.sectionHeading}>THÔNG TIN CÁ NHÂN</Text>
+            <InfoRow
+              icon="calendar-outline"
+              label="Ngày sinh"
+              value={formatDateForDisplay(patient.dateOfBirth)}
+            />
+            <InfoRow
+              icon="person-outline"
+              label="Giới tính"
+              value={mapGenderLabel(patient.gender)}
+            />
+            <InfoRow
+              icon="flag-outline"
+              label="Dân tộc"
+              value={patient.ethnicity || 'Chưa cập nhật'}
+              isLast
+            />
           </View>
 
-          {/* Group 2: Giấy tờ định danh & BHYT */}
-          <View style={styles.sectionBlock}>
+          {/* Card 3: Giấy tờ định danh & BHYT */}
+          <View style={styles.sectionCard}>
             <Text style={styles.sectionHeading}>
-              GIẤY TỜ ĐỊNH DANH & BẢO HIỂM Y TẾ
+              GIẤY TỜ ĐỊNH DANH &amp; BHYT
             </Text>
-            <View style={styles.grid2Col}>
-              <View style={styles.cellHalf}>
-                <Text style={styles.cellLabel}>SỐ CCCD / CMND</Text>
-                <Text style={styles.cellValue}>
-                  {patient.identityNumber || 'Chưa cập nhật'}
-                </Text>
-              </View>
-              <View style={styles.cellHalf}>
-                <Text style={styles.cellLabel}>MÃ THẺ BHYT</Text>
-                <Text style={styles.cellValue}>
-                  {patient.insuranceNumber || 'Chưa cập nhật'}
-                </Text>
-              </View>
-            </View>
+            <InfoRow
+              icon="card-outline"
+              label="Số CCCD / CMND"
+              value={patient.identityNumber || 'Chưa cập nhật'}
+              highlight={Boolean(patient.identityNumber)}
+            />
+            <InfoRow
+              icon="medkit-outline"
+              label="Mã thẻ BHYT"
+              value={patient.insuranceNumber || 'Chưa cập nhật'}
+              highlight={Boolean(patient.insuranceNumber)}
+              isLast
+            />
           </View>
 
-          {/* Group 3: Liên hệ & Nơi cư trú */}
-          <View style={styles.sectionBlock}>
-            <Text style={styles.sectionHeading}>
-              THÔNG TIN LIÊN HỆ & NƠI CƯ TRÚ
-            </Text>
-            <View style={styles.grid2Col}>
-              <View style={styles.cellHalf}>
-                <Text style={styles.cellLabel}>SỐ ĐIỆN THOẠI</Text>
-                <Text style={styles.cellValue}>
-                  {patient.phoneNumber || 'Chưa cập nhật'}
-                </Text>
-              </View>
-              <View style={styles.cellHalf}>
-                <Text style={styles.cellLabel}>EMAIL</Text>
-                <Text style={styles.cellValue} numberOfLines={1}>
-                  {patient.email || 'Chưa cập nhật'}
-                </Text>
-              </View>
-              <View style={styles.cellFull}>
-                <Text style={styles.cellLabel}>ĐỊA CHỈ THƯỜNG TRÚ</Text>
-                <Text style={styles.cellValue}>
-                  {patient.address || 'Chưa cập nhật'}
-                </Text>
-              </View>
-            </View>
+          {/* Card 4: Liên hệ & Nơi cư trú */}
+          <View style={styles.sectionCard}>
+            <Text style={styles.sectionHeading}>LIÊN HỆ &amp; NƠI CƯ TRÚ</Text>
+            <InfoRow
+              icon="call-outline"
+              label="Số điện thoại"
+              value={patient.phoneNumber || 'Chưa cập nhật'}
+            />
+            <InfoRow
+              icon="mail-outline"
+              label="Email"
+              value={patient.email || 'Chưa cập nhật'}
+            />
+            <InfoRow
+              icon="location-outline"
+              label="Địa chỉ"
+              value={patient.address || 'Chưa cập nhật'}
+              isLast
+            />
           </View>
-        </HospitalGlassCard>
+        </>
       )}
     </View>
   );
@@ -320,103 +307,13 @@ export const PatientProfileSection = memo(function PatientProfileSection({
 
 const styles = StyleSheet.create({
   container: {
-    gap: 14,
+    gap: 12,
   },
-  cardPadding: {
-    paddingHorizontal: 18,
-    paddingVertical: 18,
-    gap: 16,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 14,
-  },
-  iconSquare: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: '#eff6ff',
-    borderWidth: 1,
-    borderColor: '#bfdbfe',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  textCol: {
-    flex: 1,
-    gap: 3,
-  },
-  cardTitle: {
-    fontSize: 16.5,
-    fontWeight: '800',
-    color: '#0f172a',
-  },
-  cardDesc: {
-    fontSize: 12.5,
-    color: '#64748b',
-    lineHeight: 18,
-  },
-  actionStack: {
-    gap: 10,
-  },
-  primaryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-    backgroundColor: '#0052cc',
-    paddingVertical: 13,
-    paddingHorizontal: 18,
-    borderRadius: 16,
-    shadowColor: '#0052cc',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  primaryBtnText: {
-    color: '#ffffff',
-    fontSize: 13.5,
-    fontWeight: '700',
-  },
-  secondaryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-    backgroundColor: '#eff6ff',
-    borderWidth: 1,
-    borderColor: '#bfdbfe',
-    paddingVertical: 12,
-    paddingHorizontal: 18,
-    borderRadius: 16,
-  },
-  secondaryBtnText: {
-    color: '#0052cc',
-    fontSize: 13.5,
-    fontWeight: '700',
-  },
-  emeraldBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-    backgroundColor: '#059669',
-    paddingVertical: 12,
-    paddingHorizontal: 18,
-    borderRadius: 16,
-    shadowColor: '#059669',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  btnPressed: {
-    opacity: 0.82,
-    transform: [{ scale: 0.98 }],
+  pressed: {
+    opacity: 0.8,
   },
   btnDisabled: {
-    opacity: 0.65,
+    opacity: 0.6,
   },
   errorBanner: {
     flexDirection: 'row',
@@ -425,6 +322,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     backgroundColor: '#fef2f2',
+    borderRadius: 16,
+    borderWidth: 1,
     borderColor: '#fecaca',
   },
   errorBannerText: {
@@ -437,7 +336,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#fee2e2',
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 999,
+    borderRadius: 8,
   },
   retryPillText: {
     fontSize: 11.5,
@@ -445,11 +344,12 @@ const styles = StyleSheet.create({
     color: '#b91c1c',
   },
   suggestionCard: {
-    paddingHorizontal: 18,
-    paddingVertical: 16,
-    gap: 10,
-    backgroundColor: 'rgba(239, 246, 255, 0.92)',
+    backgroundColor: '#eff6ff',
+    borderRadius: 20,
+    padding: 16,
+    borderWidth: 1,
     borderColor: '#93c5fd',
+    gap: 10,
   },
   suggestionTopRow: {
     flexDirection: 'row',
@@ -463,14 +363,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     backgroundColor: '#dbeafe',
-    paddingHorizontal: 10,
+    paddingHorizontal: 9,
     paddingVertical: 4,
-    borderRadius: 999,
+    borderRadius: 8,
   },
   suggestionBadgeText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#0052cc',
+    color: '#1d4ed8',
   },
   codePill: {
     backgroundColor: '#ffffff',
@@ -478,7 +378,7 @@ const styles = StyleSheet.create({
     borderColor: '#bfdbfe',
     paddingHorizontal: 9,
     paddingVertical: 3,
-    borderRadius: 999,
+    borderRadius: 8,
   },
   codePillText: {
     fontSize: 11,
@@ -486,12 +386,14 @@ const styles = StyleSheet.create({
     color: '#0f172a',
   },
   suggestionName: {
-    fontSize: 16.5,
+    fontSize: 16,
     fontWeight: '800',
     color: '#0f172a',
   },
-  suggestionMetaList: {
-    gap: 3,
+  suggestionMetaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
   },
   suggestionMetaText: {
     fontSize: 12.5,
@@ -499,7 +401,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   centerCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
     padding: 28,
+    borderWidth: 1,
+    borderColor: 'rgba(15, 23, 42, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
@@ -509,10 +415,19 @@ const styles = StyleSheet.create({
     color: '#64748b',
     fontWeight: '600',
   },
-  emptyIconCircle: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
+  emptyCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(15, 23, 42, 0.12)',
+    alignItems: 'center',
+    gap: 10,
+  },
+  emptyIconBox: {
+    width: 54,
+    height: 54,
+    borderRadius: 16,
     backgroundColor: '#eff6ff',
     borderWidth: 1,
     borderColor: '#bfdbfe',
@@ -520,32 +435,79 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyTitle: {
-    fontSize: 15.5,
+    fontSize: 16,
     fontWeight: '800',
     color: '#0f172a',
     textAlign: 'center',
   },
   emptyDesc: {
-    fontSize: 12.5,
+    fontSize: 13,
     color: '#64748b',
     textAlign: 'center',
     lineHeight: 19,
   },
-  identityHeader: {
+  actionStack: {
+    width: '100%',
+    gap: 10,
+    marginTop: 6,
+  },
+  primaryBtn: {
+    height: 46,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    paddingBottom: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    justifyContent: 'center',
+    gap: 7,
+    backgroundColor: '#1d4ed8',
+    borderRadius: 12,
   },
-  avatarContainer: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: '#0052cc',
-    borderWidth: 2,
-    borderColor: '#bfdbfe',
+  primaryBtnText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  secondaryBtn: {
+    height: 46,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    backgroundColor: '#eff6ff',
+    borderWidth: 1.2,
+    borderColor: '#93c5fd',
+    borderRadius: 12,
+  },
+  secondaryBtnText: {
+    color: '#1d4ed8',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  emeraldBtn: {
+    height: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    backgroundColor: '#059669',
+    borderRadius: 12,
+  },
+  heroCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(15, 23, 42, 0.12)',
+    gap: 14,
+  },
+  heroTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  avatarBox: {
+    width: 50,
+    height: 50,
+    borderRadius: 15,
+    backgroundColor: '#1d4ed8',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -554,16 +516,20 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#ffffff',
   },
-  inlineWrap: {
+  heroInfo: {
+    flex: 1,
+    gap: 6,
+  },
+  patientName: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#0f172a',
+  },
+  badgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: 8,
-  },
-  patientName: {
-    fontSize: 17.5,
-    fontWeight: '800',
-    color: '#0f172a',
+    gap: 6,
   },
   verifiedBadge: {
     flexDirection: 'row',
@@ -574,70 +540,95 @@ const styles = StyleSheet.create({
     borderColor: '#a7f3d0',
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 999,
+    borderRadius: 8,
   },
   verifiedBadgeText: {
-    fontSize: 10.5,
+    fontSize: 11,
     fontWeight: '700',
     color: '#047857',
   },
-  codeSubtitle: {
-    fontSize: 12.5,
-    color: '#64748b',
-    marginTop: 3,
+  patientCodePill: {
+    backgroundColor: '#eff6ff',
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
   },
-  codeHighlight: {
+  patientCodeText: {
+    fontSize: 11,
     fontWeight: '800',
-    color: '#0052cc',
+    color: '#1d4ed8',
   },
-  sectionBlock: {
-    gap: 10,
+  editProfileBtn: {
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#eff6ff',
+    borderWidth: 1.2,
+    borderColor: '#bfdbfe',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+  },
+  editProfileBtnText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: '#1d4ed8',
+  },
+  sectionCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(15, 23, 42, 0.12)',
   },
   sectionHeading: {
     fontSize: 11,
     fontWeight: '800',
     color: '#64748b',
-    letterSpacing: 0.6,
+    letterSpacing: 0.7,
+    marginBottom: 8,
   },
-  grid2Col: {
+  infoRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 11,
+    gap: 12,
   },
-  cellHalf: {
-    minWidth: '47%',
-    flex: 1,
-    backgroundColor: 'rgba(241, 245, 249, 0.8)',
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    borderRadius: 16,
-    padding: 12,
-    gap: 4,
+  infoRowBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(15, 23, 42, 0.07)',
   },
-  cellFull: {
-    width: '100%',
-    backgroundColor: 'rgba(241, 245, 249, 0.8)',
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    borderRadius: 16,
-    padding: 12,
-    gap: 4,
+  infoRowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
   },
-  cellLabel: {
-    fontSize: 10,
-    fontWeight: '700',
+  rowIconWrap: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: '#eff6ff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowLabel: {
+    fontSize: 13,
     color: '#64748b',
-    letterSpacing: 0.4,
+    fontWeight: '600',
   },
-  cellValue: {
+  rowValue: {
+    flex: 1,
     fontSize: 13.5,
     fontWeight: '700',
     color: '#0f172a',
+    textAlign: 'right',
   },
-  cellValueEmerald: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#059669',
+  rowValueHighlight: {
+    color: '#1d4ed8',
   },
 });
-
