@@ -9,6 +9,10 @@ import {
   type RegisterDto,
   type VerifyOtpDto,
 } from '../services/auth.service';
+import {
+  SuccessModal,
+  type SuccessModalPayload,
+} from '../components/ui/SuccessModal';
 
 const TOKEN_STORAGE_KEY = 'healthai_access_token';
 const USER_STORAGE_KEY = 'healthai_auth_user';
@@ -63,6 +67,7 @@ interface AuthContextType {
   verifyRegisterOtp: (data: VerifyOtpDto) => Promise<AuthUserResponse>;
   logout: () => void;
   setUser: (user: AuthUserResponse | null) => void;
+  showSuccessModal: (payload: SuccessModalPayload) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -72,6 +77,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isRestoring, setIsRestoring] = useState<boolean>(true);
+  const [successModal, setSuccessModal] = useState<SuccessModalPayload | null>(null);
+
+  const showSuccessModal = useCallback((payload: SuccessModalPayload) => {
+    setSuccessModal(payload);
+  }, []);
 
   const clearPersistedSession = useCallback(async () => {
     await Promise.all([
@@ -229,9 +239,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         verifyRegisterOtp,
         logout,
         setUser,
+        showSuccessModal,
       }}
     >
       {children}
+      <SuccessModal
+        payload={successModal}
+        onClose={() => setSuccessModal(null)}
+      />
     </AuthContext.Provider>
   );
 };

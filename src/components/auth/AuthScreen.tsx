@@ -84,7 +84,14 @@ const MedicalCross: React.FC<{ size?: number; color?: string }> = ({
 
 export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
   const router = useRouter();
-  const { user, isAuthenticated, login: contextLogin, verifyRegisterOtp: contextVerifyOtp, logout } = useAuth();
+  const {
+    user,
+    isAuthenticated,
+    login: contextLogin,
+    verifyRegisterOtp: contextVerifyOtp,
+    logout,
+    showSuccessModal,
+  } = useAuth();
   const { width: screenWidth } = useWindowDimensions();
 
   // Screen modes
@@ -308,7 +315,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
         },
         rememberMe
       );
-      Alert.alert('Thành công', 'Tài khoản đã được kích hoạt thành công!');
+      showSuccessModal({
+        title: 'Kích hoạt thành công',
+        message: 'Tài khoản của bạn đã được kích hoạt thành công và sẵn sàng sử dụng.',
+        buttonLabel: 'Bắt đầu ngay',
+      });
       if (onSuccess) {
         onSuccess();
       } else {

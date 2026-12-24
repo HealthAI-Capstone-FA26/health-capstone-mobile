@@ -103,11 +103,18 @@ export const patientService = {
     });
   },
 
-  async linkUser(id: string): Promise<PatientResponse> {
+  async linkUser(
+    id: string,
+    payload: { identityNumber: string; phoneNumber: string }
+  ): Promise<PatientResponse> {
     const res = await apiFetch<
       PatientResponse | { message?: string; patient?: PatientResponse }
     >(`/patients/${id}/link-user`, {
       method: 'POST',
+      body: JSON.stringify({
+        identityNumber: payload.identityNumber.trim(),
+        phoneNumber: payload.phoneNumber.trim(),
+      }),
     });
     if (res && typeof res === 'object' && 'patient' in res && res.patient) {
       return res.patient;

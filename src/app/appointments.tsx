@@ -277,9 +277,9 @@ export default function AppointmentsScreen() {
         );
       case 'completed':
         return (
-          <View style={[styles.statusBadge, { backgroundColor: '#f1f5f9' }]}>
-            <View style={[styles.statusDot, { backgroundColor: '#64748b' }]} />
-            <Text style={[styles.statusText, { color: '#475569' }]}>HOÀN THÀNH</Text>
+          <View style={[styles.statusBadge, { backgroundColor: '#dcfce7' }]}>
+            <View style={[styles.statusDot, { backgroundColor: '#16a34a' }]} />
+            <Text style={[styles.statusText, { color: '#15803d' }]}>HOÀN THÀNH</Text>
           </View>
         );
       case 'cancelled':
