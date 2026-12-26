@@ -177,6 +177,12 @@ export const appointmentService = {
     });
   },
 
+  async regenerateAppointmentPaymentQr(appointmentId: string): Promise<PrepayQr> {
+    return apiFetch<PrepayQr>(`/appointments/${appointmentId}/payment-qr`, {
+      method: 'POST',
+    });
+  },
+
   async uploadPaymentProof(
     token: string,
     proofFile: ProofImageFile,

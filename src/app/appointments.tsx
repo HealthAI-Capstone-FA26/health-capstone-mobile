@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useAuth } from '@/context/auth-context';
 import { AuthScreen } from '@/components/auth/AuthScreen';
 import { AppBackground } from '@/components/app-background';
@@ -73,6 +74,7 @@ export default function AppointmentsScreen() {
   const [isLoadingInit, setIsLoadingInit] = useState(false);
   const [isLoadingSlots, setIsLoadingSlots] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [payingAppointmentId, setPayingAppointmentId] = useState<string | null>(null);
   const [rescheduleTarget, setRescheduleTarget] = useState<AppointmentItem | null>(null);
   const [pendingBooking, setPendingBooking] = useState<{
     booking: OnlineBookingResponse;
@@ -298,6 +300,46 @@ export default function AppointmentsScreen() {
         );
     }
   };
+
+  // Mở lại QR PayOS cho lịch online đang pending từ danh sách "Lịch hẹn của tôi"
+  const handleResumePayment = useCallback(
+    async (item: AppointmentItem) => {
+      if (payingAppointmentId) return;
+      setPayingAppointmentId(item.appointmentId);
+      try {
+        const freshQr = await appointmentService.regenerateAppointmentPaymentQr(
+          item.appointmentId
+        );
+        const dateDisplay = item.appointmentDate
+          ? new Date(item.appointmentDate).toLocaleDateString('vi-VN')
+          : '';
+        const slotRange = item.slot
+          ? `${formatSlotTime(item.slot.slotStartTime)} - ${formatSlotTime(item.slot.slotEndTime)}`
+          : '';
+        setPendingBooking({
+          booking: {
+            ...item,
+            payment: freshQr,
+          },
+          patientLabel: item.patient
+            ? `${item.patient.fullName} (${item.patient.patientCode || 'BN'})`
+            : user?.fullName || 'Bệnh nhân',
+          doctorLabel: formatDoctorDisplayName(item.doctor),
+          slotLabel: [slotRange, dateDisplay].filter(Boolean).join(', ') || 'Theo lịch hẹn',
+        });
+        setActiveTab('new-booking');
+      } catch (err: any) {
+        Alert.alert(
+          'Không thể mở thanh toán',
+          err?.message || 'Hóa đơn có thể đã quá hạn thanh toán 30 phút. Vui lòng đặt lại lịch mới.'
+        );
+        loadAppointments(true);
+      } finally {
+        setPayingAppointmentId(null);
+      }
+    },
+    [payingAppointmentId, user?.fullName, loadAppointments]
+  );
 
   // Handle Cancel Appointment
   const handleCancelAppointment = (item: AppointmentItem) => {
@@ -585,7 +627,7 @@ export default function AppointmentsScreen() {
                     }
                     return true;
                   })
-                  .map((item) => {
+                  .map((item, idx) => {
                 const docSpecialty = getSpecializationLabel(item.doctor?.specialization);
                 const timeRange = item.slot
                   ? formatSlotRange(item.slot.slotStartTime, item.slot.slotEndTime)
@@ -603,8 +645,9 @@ export default function AppointmentsScreen() {
                 const isFollowUp = item.appointmentType === 'follow_up';
 
                 return (
-                  <View
-                    key={item.appointmentId}
+                  <Animated.View
+                    key={`${appointmentTypeFilter}-${item.appointmentId}`}
+                    entering={FadeInDown.delay(Math.min(idx, 5) * 40).duration(200)}
                     style={[
                       styles.ticketCard,
                       isFollowUp ? styles.ticketCardFollowUp : null,
@@ -715,6 +758,31 @@ export default function AppointmentsScreen() {
                     ) : null}
 
                     {/* Action Buttons */}
+                    {item.status === 'pending' &&
+                    item.bookingChannel === 'online' &&
+                    item.appointmentType !== 'follow_up' ? (
+                      <TouchableOpacity
+                        style={[
+                          styles.payNowBtn,
+                          payingAppointmentId === item.appointmentId && { opacity: 0.65 },
+                        ]}
+                        onPress={() => handleResumePayment(item)}
+                        disabled={Boolean(payingAppointmentId)}
+                        activeOpacity={0.85}
+                      >
+                        {payingAppointmentId === item.appointmentId ? (
+                          <ActivityIndicator size="small" color="#ffffff" />
+                        ) : (
+                          <Ionicons name="qr-code-outline" size={16} color="#ffffff" />
+                        )}
+                        <Text style={styles.payNowBtnText}>
+                          {payingAppointmentId === item.appointmentId
+                            ? 'Đang mở cổng thanh toán...'
+                            : 'Thanh toán ngay (PayOS / QR)'}
+                        </Text>
+                      </TouchableOpacity>
+                    ) : null}
+
                     <View style={styles.ticketActionRow}>
                       <TouchableOpacity
                         style={styles.directionBtn}
@@ -763,7 +831,7 @@ export default function AppointmentsScreen() {
                         </TouchableOpacity>
                       )}
                     </View>
-                  </View>
+                  </Animated.View>
                 );
               })}
               </>
@@ -1536,6 +1604,22 @@ const styles = StyleSheet.create({
   },
 
   /* Ticket Actions */
+  payNowBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    backgroundColor: '#16a34a',
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    marginTop: 12,
+  },
+  payNowBtnText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#ffffff',
+  },
   ticketActionRow: {
     flexDirection: 'row',
     justifyContent: 'flex-end',

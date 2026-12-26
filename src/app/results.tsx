@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import Animated, { FadeIn, FadeInRight } from 'react-native-reanimated';
 import { useAuth } from '@/context/auth-context';
 import { AuthScreen } from '@/components/auth/AuthScreen';
 import { AppBackground } from '@/components/app-background';
@@ -317,7 +318,11 @@ export default function ResultsScreen() {
                     </ScrollView>
                 </>
             ) : (
-                <>
+                <Animated.View
+                    key={activeView}
+                    entering={FadeInRight.duration(200)}
+                    style={{ flex: 1 }}
+                >
             {/* Top Header riêng cho Kết quả xét nghiệm hoặc Đơn thuốc */}
             <View style={styles.headerBar}>
                 <Pressable
@@ -473,7 +478,11 @@ export default function ResultsScreen() {
                                 </Text>
                             </HospitalGlassCard>
                         ) : (
-                            <View style={styles.resultsList}>
+                            <Animated.View
+                                key={selectedEncounterId || 'enc'}
+                                entering={FadeIn.duration(200)}
+                                style={styles.resultsList}
+                            >
                                 {/* Lab Results */}
                                 {showLab
                                     ? parsedTimeline.labRows.map((row) => (
@@ -522,12 +531,12 @@ export default function ResultsScreen() {
                                         </Text>
                                     </HospitalGlassCard>
                                 ) : null}
-                            </View>
+                            </Animated.View>
                         )}
                     </>
                 )}
             </ScrollView>
-                </>
+                </Animated.View>
             )}
 
             {/* Patient Overview Modal (Native PageSheet) */}

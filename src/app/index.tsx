@@ -174,17 +174,22 @@ export default function HomeScreen() {
   const getStatusLabel = (status: string) => {
     switch (status) {
       case 'confirmed':
-        return 'ĐÃ XÁC NHẬN';
+        return 'Đã xác nhận';
       case 'checked_in':
       case 'in_progress':
-        return 'ĐANG KHÁM';
+        return 'Đang khám';
       case 'completed':
-        return 'HOÀN THÀNH';
+        return 'Hoàn thành';
       case 'cancelled':
-        return 'ĐÃ HỦY';
+        return 'Đã hủy';
       default:
-        return 'CHỜ XÁC NHẬN';
+        return 'Chờ xác nhận';
     }
+  };
+
+  const getDoctorAvatarUri = (doc?: any): string => {
+    const raw = doc?.avatarUrl || doc?.user?.avatarUrl;
+    return raw ? getAvatarUrl(raw) : '';
   };
 
   const displayName =
@@ -211,7 +216,7 @@ export default function HomeScreen() {
         }
       >
         {/* =========================================================================
-            1. TOP BAR / PATIENT PROFILE HEADER (DỮ LIỆU THẬT TỪ AUTH & PATIENT API)
+            1. TOP BAR / PATIENT PROFILE HEADER (4AM CARDIOLOGY LIQUID GLASS)
            ========================================================================= */}
         <View style={styles.headerContainer}>
           <View style={styles.patientProfileRow}>
@@ -240,17 +245,18 @@ export default function HomeScreen() {
 
             <View style={styles.greetingCol}>
               <View style={styles.hospitalTagRow}>
+                <Ionicons name="heart" size={11} color="#005284" />
                 <Text style={styles.hospitalTagName}>PHÒNG KHÁM TIM MẠCH 4AM</Text>
               </View>
-              <Text style={styles.patientGreetingText}>
-                Xin chào, {displayName} 👋
+              <Text style={styles.patientGreetingText} numberOfLines={1}>
+                Xin chào, {displayName}
               </Text>
-              <Text style={styles.patientSubDetail}>
+              <Text style={styles.patientSubDetail} numberOfLines={1}>
                 {patient?.patientCode ? (
                   <>
-                    Mã BN: <Text style={styles.boldDetail}>#{patient.patientCode}</Text>
+                    <Text style={styles.boldDetail}>#{patient.patientCode}</Text>
                     {formatGender(patient.gender)
-                      ? ` • ${formatGender(patient.gender)}`
+                      ? `  •  ${formatGender(patient.gender)}`
                       : ''}
                   </>
                 ) : (
@@ -259,21 +265,19 @@ export default function HomeScreen() {
               </Text>
             </View>
 
-            <View style={styles.headerActionRow}>
-              <TouchableOpacity
-                style={styles.headerIconButton}
-                onPress={handleLogoutConfirm}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="log-out-outline" size={20} color="#e11d48" />
-              </TouchableOpacity>
-            </View>
+            <TouchableOpacity
+              style={styles.headerIconButton}
+              onPress={handleLogoutConfirm}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="log-out-outline" size={20} color="#48617A" />
+            </TouchableOpacity>
           </View>
         </View>
 
         {isLoading ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#0052cc" />
+            <ActivityIndicator size="large" color="#005284" />
             <Text style={styles.loadingText}>Đang đồng bộ dữ liệu...</Text>
           </View>
         ) : (
@@ -285,47 +289,64 @@ export default function HomeScreen() {
               <View style={styles.patientSummaryCard}>
                 <View style={styles.sectionHeaderRow}>
                   <View style={styles.sectionTitleRow}>
-                    <Ionicons name="id-card-outline" size={18} color="#0052cc" />
+                    <View style={styles.patientCardIconBadge}>
+                      <Ionicons name="id-card-outline" size={17} color="#005284" />
+                    </View>
                     <Text style={styles.sectionTitle}>Hồ Sơ Bệnh Nhân</Text>
                   </View>
-                  <TouchableOpacity onPress={() => router.push('/account' as any)}>
-                    <Text style={styles.viewAllText}>Chi tiết</Text>
+                  <TouchableOpacity
+                    style={styles.detailPillBtn}
+                    onPress={() => router.push('/account' as any)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.detailPillText}>Chi tiết</Text>
+                    <Ionicons name="chevron-forward" size={13} color="#005284" />
                   </TouchableOpacity>
                 </View>
 
-                <View style={styles.patientSummaryGrid}>
+                <View style={styles.patientTopGrid}>
                   <View style={styles.patientInfoItem}>
                     <Text style={styles.patientInfoLabel}>Mã bệnh nhân</Text>
-                    <Text style={styles.patientInfoValue}>
+                    <Text style={styles.patientInfoValue} numberOfLines={1}>
                       #{patient.patientCode}
                     </Text>
                   </View>
 
                   <View style={styles.patientInfoItem}>
                     <Text style={styles.patientInfoLabel}>Số điện thoại</Text>
-                    <Text style={styles.patientInfoValue}>
+                    <Text style={styles.patientInfoValue} numberOfLines={1}>
                       {maskPhoneMiddle4(patient.phoneNumber || user?.phoneNumber)}
                     </Text>
                   </View>
+                </View>
 
-                  {patient.dateOfBirth ? (
-                    <View style={styles.patientInfoItem}>
+                {patient.dateOfBirth ? (
+                  <View style={styles.patientDobRow}>
+                    <View style={{ flex: 1 }}>
                       <Text style={styles.patientInfoLabel}>Ngày sinh</Text>
                       <Text style={styles.patientInfoValue}>
                         {new Date(patient.dateOfBirth).toLocaleDateString('vi-VN')}
                       </Text>
                     </View>
-                  ) : null}
+                    <View style={styles.dobIconCircle}>
+                      <Ionicons name="options-outline" size={16} color="#48617A" />
+                    </View>
+                  </View>
+                ) : null}
 
-                  {patient.insuranceNumber ? (
-                    <View style={styles.patientInfoItem}>
-                      <Text style={styles.patientInfoLabel}>Số BHYT</Text>
+                {patient.insuranceNumber ? (
+                  <View style={styles.patientDobRow}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.patientInfoLabel}>Số thẻ BHYT</Text>
                       <Text style={styles.patientInfoValue}>
                         {patient.insuranceNumber}
                       </Text>
                     </View>
-                  ) : null}
-                </View>
+                    <View style={styles.dobIconCircle}>
+                      <Ionicons name="medkit-outline" size={16} color="#48617A" />
+                    </View>
+                  </View>
+                ) : null}
               </View>
             )}
 
@@ -334,114 +355,101 @@ export default function HomeScreen() {
                ========================================================================= */}
             {upcomingAppointment ? (
               <View style={styles.heroAppointmentCard}>
-                <View style={styles.appointmentTagRow}>
-                  <View style={styles.appointmentLeftTags}>
-                    <View style={styles.statusBadgeLive}>
-                      <View style={styles.livePulseDot} />
-                      <Text style={styles.statusBadgeLiveText}>
-                        {getStatusLabel(upcomingAppointment.status)}
-                      </Text>
-                    </View>
-                    <View
-                      style={[
-                        styles.heroTypeBadge,
-                        upcomingAppointment.appointmentType === 'follow_up'
-                          ? styles.heroTypeFollowUp
-                          : styles.heroTypeConsult,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.heroTypeText,
-                          upcomingAppointment.appointmentType === 'follow_up'
-                            ? styles.heroTypeTextFollowUp
-                            : styles.heroTypeTextConsult,
-                        ]}
-                      >
-                        {upcomingAppointment.appointmentType === 'follow_up'
-                          ? 'Lịch tái khám'
-                          : 'Lịch khám mới'}
-                      </Text>
-                    </View>
+                <View style={styles.heroAmbientGlow} pointerEvents="none" />
+
+                <View style={styles.appointmentLeftTags}>
+                  <View style={styles.statusBadgeLive}>
+                    <View style={styles.livePulseDot} />
+                    <Text style={styles.statusBadgeLiveText}>
+                      {getStatusLabel(upcomingAppointment.status)}
+                    </Text>
                   </View>
-                  <Text style={styles.appointmentDateBadge}>
-                    {upcomingAppointment.appointmentDate
-                      ? new Date(
-                        upcomingAppointment.appointmentDate
-                      ).toLocaleDateString('vi-VN', {
-                        weekday: 'short',
-                        day: '2-digit',
-                        month: '2-digit',
-                        year: 'numeric',
-                      })
-                      : ''}
-                  </Text>
+                  <View style={styles.heroTypeBadge}>
+                    <Text style={styles.heroTypeText}>
+                      {upcomingAppointment.appointmentType === 'follow_up'
+                        ? 'Lịch tái khám'
+                        : 'Lịch khám mới'}
+                    </Text>
+                  </View>
                 </View>
+
+                {upcomingAppointment.appointmentDate ? (
+                  <Text style={styles.appointmentDateBadge}>
+                    {new Date(
+                      upcomingAppointment.appointmentDate
+                    ).toLocaleDateString('vi-VN', {
+                      weekday: 'short',
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric',
+                    })}
+                  </Text>
+                ) : null}
 
                 <View style={styles.doctorInfoRow}>
                   <View style={styles.doctorAvatarBox}>
-                    <Ionicons name="person" size={28} color="#0052cc" />
+                    {getDoctorAvatarUri(upcomingAppointment.doctor) ? (
+                      <ExpoImage
+                        source={{ uri: getDoctorAvatarUri(upcomingAppointment.doctor) }}
+                        style={styles.doctorAvatarImg}
+                        contentFit="cover"
+                      />
+                    ) : null}
                   </View>
                   <View style={styles.doctorDetailsCol}>
-                    <Text style={styles.doctorName}>
+                    <Text style={styles.doctorName} numberOfLines={1}>
                       {formatDoctorDisplayName(upcomingAppointment.doctor)}
                     </Text>
-                    <Text style={styles.doctorSpecialty}>
+                    <Text style={styles.doctorSpecialty} numberOfLines={1}>
                       {getSpecializationLabel(
                         upcomingAppointment.doctor?.specialization
                       )}
                     </Text>
-                    <View style={styles.appointmentTimeLocation}>
-                      <Ionicons name="time-outline" size={14} color="#bfdbfe" />
-                      <Text style={styles.appointmentMetaText}>
-                        {upcomingAppointment.slot
-                          ? formatSlotRange(
-                            upcomingAppointment.slot.slotStartTime,
-                            upcomingAppointment.slot.slotEndTime
-                          )
-                          : formatSlotTime(upcomingAppointment.appointmentTime) ||
-                          'Theo lịch hẹn'}
-                      </Text>
-                    </View>
-                    {upcomingAppointment.appointmentCode ? (
+                    <View style={styles.heroMetaInline}>
                       <View style={styles.appointmentTimeLocation}>
-                        <Ionicons
-                          name="receipt-outline"
-                          size={14}
-                          color="#bfdbfe"
-                        />
+                        <Ionicons name="time-outline" size={13} color="#C6DFFD" />
                         <Text style={styles.appointmentMetaText}>
-                          Mã phiếu: #{upcomingAppointment.appointmentCode}
+                          {upcomingAppointment.slot
+                            ? formatSlotRange(
+                              upcomingAppointment.slot.slotStartTime,
+                              upcomingAppointment.slot.slotEndTime
+                            )
+                            : formatSlotTime(upcomingAppointment.appointmentTime) ||
+                            'Theo lịch hẹn'}
                         </Text>
                       </View>
-                    ) : null}
+                      {upcomingAppointment.appointmentCode ? (
+                        <View style={styles.appointmentTimeLocation}>
+                          <Ionicons
+                            name="receipt-outline"
+                            size={13}
+                            color="#C6DFFD"
+                          />
+                          <Text style={styles.appointmentMetaText} numberOfLines={1}>
+                            #{upcomingAppointment.appointmentCode}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
                   </View>
                 </View>
 
-                {upcomingAppointment.reasonForVisit ? (
-                  <Text style={styles.appointmentReasonText} numberOfLines={2}>
-                    Lý do khám: {upcomingAppointment.reasonForVisit}
+                <TouchableOpacity
+                  style={styles.appointmentPrimaryBtn}
+                  onPress={() => router.push('/appointments' as any)}
+                  activeOpacity={0.88}
+                >
+                  <Text style={styles.appointmentPrimaryBtnText}>
+                    Quản Lý Lịch Khám ({appointments.length})
                   </Text>
-                ) : null}
-
-                <View style={styles.appointmentActionRow}>
-                  <TouchableOpacity
-                    style={styles.appointmentPrimaryBtn}
-                    onPress={() => router.push('/appointments' as any)}
-                    activeOpacity={0.85}
-                  >
-                    <Text style={styles.appointmentPrimaryBtnText}>
-                      Quản Lý Lịch Khám ({appointments.length})
-                    </Text>
-                    <Ionicons name="arrow-forward" size={14} color="#0052cc" />
-                  </TouchableOpacity>
-                </View>
+                  <Ionicons name="arrow-forward" size={16} color="#005284" />
+                </TouchableOpacity>
               </View>
             ) : (
               <View style={styles.emptyAppointmentCard}>
                 <View style={styles.emptyAppointmentRow}>
                   <View style={styles.emptyAppointmentIcon}>
-                    <Ionicons name="calendar-outline" size={24} color="#0052cc" />
+                    <Ionicons name="calendar-outline" size={24} color="#005284" />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.emptyAppointmentTitle}>
@@ -475,13 +483,16 @@ export default function HomeScreen() {
                ========================================================================= */}
             <View style={styles.doctorsSection}>
               <View style={styles.sectionHeaderRow}>
-                <Text style={styles.sectionTitle}>
+                <Text style={styles.doctorsSectionTitle}>
                   Đội Ngũ Bác Sĩ ({doctors.length})
                 </Text>
                 <TouchableOpacity
+                  style={styles.bookPillBtn}
                   onPress={() => router.push('/appointments' as any)}
+                  activeOpacity={0.85}
                 >
-                  <Text style={styles.viewAllText}>Đặt lịch</Text>
+                  <Ionicons name="calendar-outline" size={14} color="#ffffff" />
+                  <Text style={styles.bookPillBtnText}>Đặt lịch</Text>
                 </TouchableOpacity>
               </View>
 
@@ -497,28 +508,38 @@ export default function HomeScreen() {
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={styles.doctorsScrollContainer}
                 >
-                  {doctors.map((doc) => (
-                    <View key={doc.doctorId} style={styles.doctorCardItem}>
-                      <View style={styles.doctorCardAvatarBox}>
-                        <Ionicons name="medical" size={28} color="#0052cc" />
-                      </View>
-                      <Text style={styles.doctorCardName} numberOfLines={2}>
-                        {formatDoctorDisplayName(doc)}
-                      </Text>
-                      <Text style={styles.doctorCardSub} numberOfLines={1}>
-                        {getSpecializationLabel(doc.specialization)}
-                      </Text>
-                      <Text style={styles.doctorCardCode}>
-                        Mã BS: #{doc.doctorCode}
-                      </Text>
+                  {doctors.map((doc) => {
+                    const docAvatar = getDoctorAvatarUri(doc);
+                    return (
                       <TouchableOpacity
-                        style={styles.bookDoctorBtn}
+                        key={doc.doctorId}
+                        style={styles.doctorCardItem}
                         onPress={() => router.push('/appointments' as any)}
+                        activeOpacity={0.88}
                       >
-                        <Text style={styles.bookDoctorBtnText}>Đặt Hẹn</Text>
+                        <View style={styles.doctorCardAvatarBox}>
+                          {docAvatar ? (
+                            <ExpoImage
+                              source={{ uri: docAvatar }}
+                              style={styles.doctorAvatarImg}
+                              contentFit="cover"
+                            />
+                          ) : null}
+                        </View>
+                        <Text style={styles.doctorCardName} numberOfLines={2}>
+                          {formatDoctorDisplayName(doc)}
+                        </Text>
+                        <Text style={styles.doctorCardSub} numberOfLines={1}>
+                          {getSpecializationLabel(doc.specialization)}
+                        </Text>
+                        <View style={styles.doctorCodePill}>
+                          <Text style={styles.doctorCardCode} numberOfLines={1}>
+                            #{doc.doctorCode}
+                          </Text>
+                        </View>
                       </TouchableOpacity>
-                    </View>
-                  ))}
+                    );
+                  })}
                 </ScrollView>
               )}
             </View>
@@ -533,7 +554,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#F7F9FF',
   },
   scrollContent: {
     paddingHorizontal: 16,
@@ -548,43 +569,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
-  notifBadge: {
-    position: 'absolute',
-    top: -4,
-    right: -4,
-    minWidth: 17,
-    height: 17,
-    borderRadius: 9,
-    backgroundColor: '#e11d48',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-    borderWidth: 1.5,
-    borderColor: '#ffffff',
-  },
-  notifBadgeText: {
-    fontSize: 9,
-    fontWeight: '800',
-    color: '#ffffff',
-  },
   loadingText: {
     fontSize: 13,
-    color: '#64748b',
+    color: '#48617A',
     fontWeight: '600',
   },
 
-  // 1. Header Styles
+  // 1. Floating Greeting Header
   headerContainer: {
-    backgroundColor: '#ffffff',
-    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
-    shadowColor: '#0052cc',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 2,
+    borderColor: 'rgba(0, 82, 132, 0.08)',
+    shadowColor: '#005284',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
+    elevation: 3,
   },
   patientProfileRow: {
     flexDirection: 'row',
@@ -595,12 +597,10 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   avatarCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#0052cc',
-    borderWidth: 2,
-    borderColor: '#bfdbfe',
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: '#005284',
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
@@ -608,267 +608,295 @@ const styles = StyleSheet.create({
   avatarImage: {
     width: '100%',
     height: '100%',
-    borderRadius: 24,
+    borderRadius: 25,
   },
   avatarInitialText: {
-    fontSize: 18,
+    fontSize: 19,
     fontWeight: '800',
-    color: '#ffffff',
+    color: '#FFFFFF',
   },
   onlineBadge: {
     position: 'absolute',
-    bottom: -2,
-    right: -2,
-    width: 13,
-    height: 13,
-    borderRadius: 6.5,
-    backgroundColor: '#10b981',
+    bottom: 0,
+    right: 0,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: '#0F9D58',
     borderWidth: 2,
-    borderColor: '#ffffff',
+    borderColor: '#FFFFFF',
   },
   greetingCol: {
     flex: 1,
   },
   hospitalTagRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     marginBottom: 2,
   },
   hospitalTagName: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: '800',
-    color: '#0052cc',
-    letterSpacing: 0.5,
+    color: '#0E68A8',
+    letterSpacing: 0.4,
   },
   patientGreetingText: {
-    fontSize: 15,
-    fontWeight: '900',
+    fontSize: 19,
+    fontWeight: '800',
     color: '#0f172a',
+    letterSpacing: -0.3,
   },
   patientSubDetail: {
-    fontSize: 11,
-    color: '#64748b',
+    fontSize: 12,
+    color: '#48617A',
     marginTop: 2,
   },
   boldDetail: {
     fontWeight: '700',
-    color: '#1e293b',
-  },
-  headerActionRow: {
-    flexDirection: 'row',
-    gap: 8,
+    color: '#48617A',
   },
   headerIconButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: '#f1f5f9',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#ECEEF3',
     justifyContent: 'center',
     alignItems: 'center',
   },
 
   // 2. Patient Summary Card
   patientSummaryCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: 'rgba(0, 82, 132, 0.08)',
     gap: 12,
+    shadowColor: '#005284',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.05,
+    shadowRadius: 14,
+    elevation: 2,
   },
   sectionHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
   },
   sectionTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 10,
+  },
+  patientCardIconBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#E6F1FC',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   sectionTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '800',
     color: '#0f172a',
   },
-  viewAllText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#0052cc',
-  },
-  patientSummaryGrid: {
+  detailPillBtn: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: '#E6F1FC',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  detailPillText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#005284',
+  },
+  patientTopGrid: {
+    flexDirection: 'row',
     gap: 10,
   },
   patientInfoItem: {
-    minWidth: '46%',
     flex: 1,
-    backgroundColor: '#f8fafc',
-    borderRadius: 12,
-    padding: 10,
+    backgroundColor: '#F7F9FF',
+    borderRadius: 16,
+    padding: 12,
     borderWidth: 1,
-    borderColor: '#f1f5f9',
+    borderColor: '#ECEEF3',
   },
   patientInfoLabel: {
-    fontSize: 11,
-    color: '#64748b',
-    marginBottom: 2,
+    fontSize: 11.5,
+    color: '#717881',
+    marginBottom: 4,
+    fontWeight: '500',
   },
   patientInfoValue: {
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: 13.5,
+    fontWeight: '800',
     color: '#0f172a',
+  },
+  patientDobRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#F7F9FF',
+    borderRadius: 16,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#ECEEF3',
+  },
+  dobIconCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#ECEEF3',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
   // 3. Upcoming Appointment Hero Card
   heroAppointmentCard: {
-    backgroundColor: '#0b3c8f',
-    borderRadius: 24,
+    position: 'relative',
+    backgroundColor: '#005284',
+    borderRadius: 26,
     padding: 18,
-    gap: 14,
-    shadowColor: '#0b3c8f',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.25,
-    shadowRadius: 16,
-    elevation: 6,
+    gap: 12,
+    overflow: 'hidden',
+    shadowColor: '#005284',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.24,
+    shadowRadius: 18,
+    elevation: 7,
   },
-  appointmentTagRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 8,
+  heroAmbientGlow: {
+    position: 'absolute',
+    top: -50,
+    right: -40,
+    width: 190,
+    height: 190,
+    borderRadius: 95,
+    backgroundColor: 'rgba(14, 104, 168, 0.55)',
   },
   appointmentLeftTags: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: 6,
-    flex: 1,
-  },
-  heroTypeBadge: {
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  heroTypeFollowUp: {
-    backgroundColor: '#f3e8ff',
-  },
-  heroTypeConsult: {
-    backgroundColor: '#e0f2fe',
-  },
-  heroTypeText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  heroTypeTextFollowUp: {
-    color: '#7c3aed',
-  },
-  heroTypeTextConsult: {
-    color: '#0369a1',
+    gap: 8,
   },
   statusBadgeLive: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 10,
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 999,
   },
   livePulseDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#38bdf8',
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: '#0EA5E9',
   },
   statusBadgeLiveText: {
-    color: '#ffffff',
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 0.5,
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  heroTypeBadge: {
+    backgroundColor: '#C6DFFD',
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  heroTypeText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#005284',
   },
   appointmentDateBadge: {
-    color: '#93c5fd',
-    fontSize: 11.5,
+    color: '#FFFFFF',
+    fontSize: 13.5,
     fontWeight: '700',
+    marginTop: 2,
   },
   doctorInfoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 14,
   },
   doctorAvatarBox: {
-    width: 56,
-    height: 56,
-    borderRadius: 18,
-    backgroundColor: '#eff6ff',
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
     borderWidth: 2,
-    borderColor: '#38bdf8',
-    justifyContent: 'center',
-    alignItems: 'center',
+    borderColor: 'rgba(255, 255, 255, 0.5)',
+    overflow: 'hidden',
+  },
+  doctorAvatarImg: {
+    width: '100%',
+    height: '100%',
   },
   doctorDetailsCol: {
     flex: 1,
-    gap: 2,
+    gap: 3,
   },
   doctorName: {
-    fontSize: 15,
-    fontWeight: '900',
-    color: '#ffffff',
+    fontSize: 17.5,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
   doctorSpecialty: {
-    fontSize: 12,
-    color: '#93c5fd',
+    fontSize: 13,
+    color: '#C6DFFD',
     fontWeight: '600',
-    marginBottom: 4,
+  },
+  heroMetaInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 12,
+    marginTop: 3,
   },
   appointmentTimeLocation: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 4,
   },
   appointmentMetaText: {
-    fontSize: 11,
-    color: '#e2e8f0',
-    fontWeight: '500',
-  },
-  appointmentReasonText: {
-    fontSize: 11.5,
-    color: '#dbeafe',
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-  },
-  appointmentActionRow: {
-    flexDirection: 'row',
-    gap: 10,
-    paddingTop: 6,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.12)',
+    fontSize: 12,
+    color: 'rgba(255, 255, 255, 0.9)',
+    fontWeight: '600',
   },
   appointmentPrimaryBtn: {
-    flex: 1,
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
-    height: 38,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 999,
+    height: 46,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     gap: 6,
+    marginTop: 4,
   },
   appointmentPrimaryBtnText: {
-    color: '#0052cc',
-    fontSize: 12,
+    color: '#005284',
+    fontSize: 14,
     fontWeight: '800',
   },
 
   // Empty Appointment Card
   emptyAppointmentCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#dbeafe',
+    borderColor: '#C6DFFD',
     gap: 12,
   },
   emptyAppointmentRow: {
@@ -879,32 +907,32 @@ const styles = StyleSheet.create({
   emptyAppointmentIcon: {
     width: 48,
     height: 48,
-    borderRadius: 14,
-    backgroundColor: '#eff6ff',
+    borderRadius: 16,
+    backgroundColor: '#E6F1FC',
     justifyContent: 'center',
     alignItems: 'center',
   },
   emptyAppointmentTitle: {
-    fontSize: 14,
+    fontSize: 14.5,
     fontWeight: '800',
     color: '#0f172a',
   },
   emptyAppointmentSub: {
     fontSize: 12,
-    color: '#64748b',
+    color: '#48617A',
     marginTop: 2,
   },
   bookNowBtn: {
-    backgroundColor: '#0052cc',
-    borderRadius: 12,
-    height: 40,
+    backgroundColor: '#005284',
+    borderRadius: 999,
+    height: 44,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
   },
   bookNowBtnText: {
-    color: '#ffffff',
-    fontSize: 12.5,
+    color: '#FFFFFF',
+    fontSize: 13.5,
     fontWeight: '800',
   },
 
@@ -912,178 +940,89 @@ const styles = StyleSheet.create({
   doctorsSection: {
     gap: 12,
   },
+  doctorsSectionTitle: {
+    fontSize: 17.5,
+    fontWeight: '800',
+    color: '#0f172a',
+  },
+  bookPillBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#005284',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+  },
+  bookPillBtnText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
   doctorsScrollContainer: {
     gap: 12,
+    paddingBottom: 4,
   },
   emptyDoctorsBox: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
     padding: 20,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#ECEEF3',
   },
   emptyDoctorsText: {
     fontSize: 12.5,
-    color: '#64748b',
+    color: '#48617A',
   },
   doctorCardItem: {
-    width: 170,
-    backgroundColor: '#ffffff',
-    borderRadius: 20,
-    padding: 14,
+    width: 172,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    paddingVertical: 18,
+    paddingHorizontal: 14,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
+    borderColor: 'rgba(0, 82, 132, 0.08)',
+    shadowColor: '#005284',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
     elevation: 2,
   },
   doctorCardAvatarBox: {
-    width: 56,
-    height: 56,
-    borderRadius: 18,
-    backgroundColor: '#eff6ff',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: '#bfdbfe',
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: '#ECEEF3',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    marginBottom: 12,
+    overflow: 'hidden',
   },
   doctorCardName: {
-    fontSize: 12.5,
+    fontSize: 14,
     fontWeight: '800',
     color: '#0f172a',
     textAlign: 'center',
   },
   doctorCardSub: {
-    fontSize: 10.5,
-    color: '#0284c7',
+    fontSize: 12,
+    color: '#0E68A8',
     fontWeight: '600',
     textAlign: 'center',
-    marginTop: 2,
+    marginTop: 4,
+    marginBottom: 12,
+  },
+  doctorCodePill: {
+    backgroundColor: '#ECEEF3',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 999,
   },
   doctorCardCode: {
-    fontSize: 10,
-    color: '#64748b',
-    marginTop: 2,
-    marginBottom: 10,
-  },
-  bookDoctorBtn: {
-    width: '100%',
-    backgroundColor: '#0052cc',
-    borderRadius: 10,
-    paddingVertical: 6,
-    alignItems: 'center',
-  },
-  bookDoctorBtnText: {
-    color: '#ffffff',
-    fontSize: 11,
-    fontWeight: '800',
-  },
-
-  // 5. Modal Styles
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.6)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  modalContentCard: {
-    width: '100%',
-    maxWidth: 360,
-    backgroundColor: '#ffffff',
-    borderRadius: 28,
-    padding: 20,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.2,
-    shadowRadius: 20,
-    elevation: 8,
-  },
-  modalHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    width: '100%',
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
-  },
-  modalLogoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  modalLogo: {
-    width: 34,
-    height: 34,
-  },
-  modalHospitalTitle: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: '#0052cc',
-  },
-  modalHospitalSub: {
-    fontSize: 9,
-    fontWeight: '700',
-    color: '#64748b',
-  },
-  closeModalBtn: {
-    padding: 4,
-  },
-  qrCodeBox: {
-    alignItems: 'center',
-    marginVertical: 14,
-    padding: 14,
-    backgroundColor: '#f8fafc',
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    width: '100%',
-  },
-  qrPatientId: {
-    fontSize: 13,
-    fontWeight: '900',
-    color: '#0b3c8f',
-    letterSpacing: 1.5,
-    marginTop: 8,
-  },
-  patientInfoTable: {
-    width: '100%',
-    backgroundColor: '#f8fafc',
-    borderRadius: 14,
-    padding: 12,
-    gap: 6,
-    marginBottom: 16,
-  },
-  patientInfoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  infoKey: {
     fontSize: 11.5,
-    color: '#64748b',
-  },
-  infoVal: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#0f172a',
-  },
-  modalCloseActionButton: {
-    width: '100%',
-    backgroundColor: '#0052cc',
-    borderRadius: 14,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  modalCloseActionText: {
-    color: '#ffffff',
-    fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '600',
+    color: '#48617A',
   },
 });

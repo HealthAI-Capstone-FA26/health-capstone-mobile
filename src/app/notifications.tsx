@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useAuth } from '@/context/auth-context';
 import { AuthScreen } from '@/components/auth/AuthScreen';
 import { AppBackground } from '@/components/app-background';
@@ -262,7 +263,7 @@ export default function NotificationsScreen() {
             </Text>
           </HospitalGlassCard>
         ) : (
-          visibleItems.map((item) => {
+          visibleItems.map((item, idx) => {
             const isUnread = !item.readAt;
             const icon = getNotifIcon(item.notificationType);
             const title =
@@ -270,12 +271,15 @@ export default function NotificationsScreen() {
             const body = item.content || item.body || item.message || '';
 
             return (
-              <Pressable
-                key={item.notificationId}
-                onPress={() => handleMarkRead(item)}
-                style={({ pressed }) => [pressed ? styles.pressed : null]}
-                accessibilityRole="button"
+              <Animated.View
+                key={`${activeTab}-${item.notificationId}`}
+                entering={FadeInDown.delay(Math.min(idx, 5) * 35).duration(200)}
               >
+                <Pressable
+                  onPress={() => handleMarkRead(item)}
+                  style={({ pressed }) => [pressed ? styles.pressed : null]}
+                  accessibilityRole="button"
+                >
                 <HospitalGlassCard
                   style={[
                     styles.notifCard,
@@ -313,7 +317,8 @@ export default function NotificationsScreen() {
                     </View>
                   </View>
                 </HospitalGlassCard>
-              </Pressable>
+                </Pressable>
+              </Animated.View>
             );
           })
         )}
