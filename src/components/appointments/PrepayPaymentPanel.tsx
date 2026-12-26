@@ -12,6 +12,7 @@ import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
+import Animated, { FadeIn, FadeInUp, LinearTransition, ZoomIn } from 'react-native-reanimated';
 import {
   appointmentService,
   type OnlineBookingResponse,
@@ -116,8 +117,16 @@ export const PrepayPaymentPanel = memo(function PrepayPaymentPanel({
 
   const checkIsPaidOnce = useCallback(async (): Promise<boolean> => {
     if (paymentId) {
-      const res = await appointmentService.getPaymentById(paymentId);
-      return res.status === 'success';
+      try {
+        const res = await appointmentService.getPaymentById(paymentId);
+        return res.status === 'success';
+      } catch (err: any) {
+        if (booking.accessToken) {
+          const fallback = await appointmentService.getGuestPaymentStatus(booking.accessToken);
+          return Boolean(fallback.paid);
+        }
+        throw err;
+      }
     }
     if (booking.accessToken) {
       const res = await appointmentService.getGuestPaymentStatus(booking.accessToken);
@@ -174,17 +183,23 @@ export const PrepayPaymentPanel = memo(function PrepayPaymentPanel({
     if (payment?.type !== 'payos' || !payment.checkoutUrl) return;
     try {
       await WebBrowser.openBrowserAsync(payment.checkoutUrl);
+      // Tự kiểm tra ngay khi người dùng đóng cổng PayOS quay lại app
+      if (canCheckPayment && !isPaid) {
+        void handleCheckPaymentNow();
+      }
     } catch {
       Alert.alert('Lỗi', 'Không thể mở cổng thanh toán PayOS lúc này.');
     }
   };
 
   const handleRegenerateQr = async () => {
-    if (!booking.accessToken) return;
+    if (!booking.accessToken && !booking.appointmentId) return;
     setIsRegenerating(true);
     setQrError(null);
     try {
-      const freshQr = await appointmentService.regeneratePaymentQr(booking.accessToken);
+      const freshQr = booking.accessToken
+        ? await appointmentService.regeneratePaymentQr(booking.accessToken)
+        : await appointmentService.regenerateAppointmentPaymentQr(booking.appointmentId);
       setPayment(freshQr);
       setHasCheckedUnpaid(false);
       setCheckNotice(null);
@@ -277,10 +292,13 @@ export const PrepayPaymentPanel = memo(function PrepayPaymentPanel({
 
   if (isPaid) {
     return (
-      <View style={styles.card}>
-        <View style={styles.successIconCircle}>
+      <Animated.View entering={FadeInUp.duration(260)} style={styles.card}>
+        <Animated.View
+          entering={ZoomIn.delay(80).springify().damping(14)}
+          style={styles.successIconCircle}
+        >
           <Ionicons name="checkmark-circle" size={44} color="#16a34a" />
-        </View>
+        </Animated.View>
         <Text style={styles.successTitle}>THANH TOÁN &amp; ĐẶT LỊCH THÀNH CÔNG</Text>
         <Text style={styles.subtitle}>
           Mã lịch hẹn đã giữ chỗ chính thức:{' '}
@@ -327,7 +345,7 @@ export const PrepayPaymentPanel = memo(function PrepayPaymentPanel({
             <Text style={styles.secondaryBtnText}>Đặt thêm lịch khám khác</Text>
           </Pressable>
         </View>
-      </View>
+      </Animated.View>
     );
   }
 
@@ -504,7 +522,7 @@ export const PrepayPaymentPanel = memo(function PrepayPaymentPanel({
                 </Pressable>
               ) : null}
 
-              {booking.accessToken ? (
+              {booking.accessToken || booking.appointmentId ? (
                 <Pressable
                   style={[
                     styles.regenBtn,
@@ -539,7 +557,7 @@ export const PrepayPaymentPanel = memo(function PrepayPaymentPanel({
 
       {/* Gửi ảnh chứng từ chuyển khoản (khi dùng VietQR tĩnh hoặc kiểm tra chưa nhận xác nhận) */}
       {shouldShowProofSection ? (
-        <View style={styles.proofCard}>
+        <Animated.View layout={LinearTransition.duration(220)} style={styles.proofCard}>
           <Pressable
             style={styles.proofToggle}
             onPress={() => setShowProofForm((prev) => !prev)}
@@ -560,7 +578,7 @@ export const PrepayPaymentPanel = memo(function PrepayPaymentPanel({
           </Pressable>
 
           {showProofForm ? (
-            <View style={styles.proofBody}>
+            <Animated.View entering={FadeIn.duration(180)} style={styles.proofBody}>
               <Pressable style={styles.pickImgBtn} onPress={handlePickProofImage}>
                 <Ionicons name="image-outline" size={16} color="#1d4ed8" />
                 <Text style={styles.pickImgBtnText}>
@@ -601,9 +619,9 @@ export const PrepayPaymentPanel = memo(function PrepayPaymentPanel({
 
               {proofMessage ? <Text style={styles.successInlineText}>{proofMessage}</Text> : null}
               {proofError ? <Text style={styles.errorText}>{proofError}</Text> : null}
-            </View>
+            </Animated.View>
           ) : null}
-        </View>
+        </Animated.View>
       ) : null}
 
       {/* Nút Hủy lịch & Đặt lịch khác */}

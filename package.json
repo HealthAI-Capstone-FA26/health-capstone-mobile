@@ -5,6 +5,7 @@
   "dependencies": {
     "@expo/ui": "~58.1.0",
     "@expo/vector-icons": "^15.1.1",
+    "@gorhom/bottom-sheet": "^5.2.14",
     "expo": "~58.1.1",
     "expo-constants": "~58.0.15",
     "expo-device": "~58.0.5",
@@ -24,6 +25,7 @@
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
     "react-native-gesture-handler": "~3.3.0",
+    "react-native-keyboard-controller": "1.22.7",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",

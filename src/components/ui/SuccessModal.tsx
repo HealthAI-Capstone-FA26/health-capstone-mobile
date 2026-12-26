@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Ionicons } from '@expo/vector-icons';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 
 export interface SuccessModalPayload {
   title: string;
@@ -47,7 +48,8 @@ export const SuccessModal = memo(function SuccessModal({
       <View style={styles.ambientOrbBottom} pointerEvents="none" />
       <View style={styles.specularRim} pointerEvents="none" />
 
-      <View
+      <Animated.View
+        entering={ZoomIn.delay(80).springify().damping(15)}
         style={[styles.iconHaloOuter, isDanger && styles.iconHaloOuterDanger]}
       >
         <View
@@ -59,7 +61,7 @@ export const SuccessModal = memo(function SuccessModal({
             color="#ffffff"
           />
         </View>
-      </View>
+      </Animated.View>
 
       <Text style={styles.title}>{payload.title}</Text>
       <Text style={styles.message}>{payload.message}</Text>
@@ -116,7 +118,10 @@ export const SuccessModal = memo(function SuccessModal({
     >
       <View style={styles.overlay}>
         <Pressable style={styles.backdrop} onPress={onClose} />
-        <View style={styles.dialogOuter}>
+        <Animated.View
+          entering={ZoomIn.springify().damping(18)}
+          style={styles.dialogOuter}
+        >
           {LIQUID_GLASS_SUPPORTED ? (
             <GlassView
               glassEffectStyle="regular"
@@ -131,7 +136,7 @@ export const SuccessModal = memo(function SuccessModal({
               {content}
             </View>
           )}
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );
