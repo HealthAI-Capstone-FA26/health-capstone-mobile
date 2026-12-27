@@ -19,8 +19,6 @@ export interface PatientFormValues {
 export const GENDER_OPTIONS: { value: PatientGender; label: string }[] = [
   { value: 'male', label: 'Nam' },
   { value: 'female', label: 'Nữ' },
-  { value: 'other', label: 'Khác' },
-  { value: 'unknown', label: 'Chưa rõ' },
 ];
 
 export const mapGenderLabel = (gender?: string | null): string => {

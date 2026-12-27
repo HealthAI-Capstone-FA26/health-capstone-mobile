@@ -7,6 +7,7 @@ import type {
     PrescriptionRecord,
 } from '@/services/results.service';
 import {
+    classifyDiagnosticRow,
     formatDateTimeVi,
     getPrescriptionStatusMeta,
     openMedicalDocument,
@@ -18,10 +19,17 @@ export const DiagnosticResultCard = memo(function DiagnosticResultCard({
     row: DiagnosticResultRow;
 }) {
     const { result } = row;
-    const badgeBg = '#ffedd5';
-    const badgeColor = '#c2410c';
-    const iconName: keyof typeof Ionicons.glyphMap = 'flask';
-    const badgeLabel = 'XÉT NGHIỆM CẬN LÂM SÀNG';
+    const rowType = classifyDiagnosticRow(row);
+    const badgeMeta =
+        rowType === 'ecg'
+            ? { bg: '#ffe4e6', color: '#be123c', icon: 'pulse' as const, label: 'ĐIỆN TÂM ĐỒ (ECG)' }
+            : rowType === 'xray'
+              ? { bg: '#e0f2fe', color: '#0369a1', icon: 'scan-outline' as const, label: 'CHỤP X-QUANG (X-RAY)' }
+              : { bg: '#ffedd5', color: '#c2410c', icon: 'flask' as const, label: 'XÉT NGHIỆM CẬN LÂM SÀNG' };
+    const badgeBg = badgeMeta.bg;
+    const badgeColor = badgeMeta.color;
+    const iconName: keyof typeof Ionicons.glyphMap = badgeMeta.icon;
+    const badgeLabel = badgeMeta.label;
 
     const reviewerName =
         result.reviewedByUser?.profile?.fullName ||

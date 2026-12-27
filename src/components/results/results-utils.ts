@@ -1,4 +1,4 @@
-import { Alert, Linking } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { getAvatarUrl } from '@/services/api';
 import type { DiagnosticResultRow } from '@/services/results.service';
@@ -23,13 +23,23 @@ export async function openMedicalDocument(
         return;
     }
 
+    // Android Chrome Custom Tabs downloads raw .pdf URLs; use Google viewer for public https PDFs so users view inline.
+    const isPublicHttpsPdf =
+        /^https:\/\//i.test(resolved) &&
+        /\.pdf(\?|$)/i.test(resolved) &&
+        !/^https:\/\/(localhost|127\.0\.0\.1|10\.|192\.168\.)/i.test(resolved);
+    const targetUrl =
+        Platform.OS === 'android' && isPublicHttpsPdf
+            ? `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(resolved)}`
+            : resolved;
+
     try {
-        await WebBrowser.openBrowserAsync(resolved);
+        await WebBrowser.openBrowserAsync(targetUrl);
     } catch {
         try {
-            const supported = await Linking.canOpenURL(resolved);
+            const supported = await Linking.canOpenURL(targetUrl);
             if (supported) {
-                await Linking.openURL(resolved);
+                await Linking.openURL(targetUrl);
             } else {
                 Alert.alert('Không thể mở tài liệu', 'Thiết bị không hỗ trợ mở đường dẫn này.');
             }
@@ -39,7 +49,7 @@ export async function openMedicalDocument(
     }
 }
 
-export function classifyDiagnosticRow(row: DiagnosticResultRow): 'ecg' | 'lab' | 'echo' {
+export function classifyDiagnosticRow(row: DiagnosticResultRow): 'ecg' | 'xray' | 'lab' | 'echo' {
     const modality = (row.modality || '').toLowerCase();
     const kind = (row.resultKind || '').toLowerCase();
     const name = (row.serviceName || '').toLowerCase();
@@ -54,14 +64,22 @@ export function classifyDiagnosticRow(row: DiagnosticResultRow): 'ecg' | 'lab' |
     }
 
     if (
-        modality.includes('echo') ||
-        modality.includes('ultrasound') ||
         modality.includes('xray') ||
         modality.includes('x-ray') ||
+        name.includes('x-quang') ||
+        name.includes('x quang') ||
+        name.includes('x-ray') ||
+        name.includes('xray')
+    ) {
+        return 'xray';
+    }
+
+    if (
+        modality.includes('echo') ||
+        modality.includes('ultrasound') ||
         modality.includes('imaging') ||
         kind === 'image_report' ||
         name.includes('siêu âm') ||
-        name.includes('x-quang') ||
         name.includes('ct ') ||
         name.includes('mri')
     ) {

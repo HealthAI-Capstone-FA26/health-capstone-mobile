@@ -20,7 +20,6 @@ import { AppBackground } from '@/components/app-background';
 import {
   doctorService,
   type DoctorResponse,
-  CARDIOLOGY_SPECIALIZATIONS,
   getSpecializationLabel,
 } from '@/services/doctor.service';
 import { patientService, type PatientResponse } from '@/services/patient.service';
@@ -100,7 +99,6 @@ export default function AppointmentsScreen() {
 
   // --- Form Selection States ---
   const [selectedPatientId, setSelectedPatientId] = useState<string>('');
-  const [selectedSpecialization, setSelectedSpecialization] = useState<string>('all');
   const [selectedDoctorId, setSelectedDoctorId] = useState<string>('');
   const [selectedDate, setSelectedDate] = useState<string>(next7Days[1].dateStr);
   const [selectedSlotId, setSelectedSlotId] = useState<string>('');
@@ -170,24 +168,18 @@ export default function AppointmentsScreen() {
     }
   }, [isAuthenticated, loadAppointments, loadFormData]);
 
-  // Filter Doctors by Specialization
-  const filteredDoctors = useMemo(() => {
-    if (selectedSpecialization === 'all') return doctors;
-    return doctors.filter((doc) => doc.specialization === selectedSpecialization);
-  }, [doctors, selectedSpecialization]);
-
-  // When specialization filter changes, auto-select first available doctor
+  // Auto-select first available doctor when doctors load
   useEffect(() => {
-    if (filteredDoctors.length > 0) {
-      if (!filteredDoctors.some((d) => d.doctorId === selectedDoctorId)) {
-        setSelectedDoctorId(filteredDoctors[0].doctorId);
+    if (doctors.length > 0) {
+      if (!doctors.some((d) => d.doctorId === selectedDoctorId)) {
+        setSelectedDoctorId(doctors[0].doctorId);
       }
     } else {
       setSelectedDoctorId('');
       setSlots([]);
       setSelectedSlotId('');
     }
-  }, [filteredDoctors, selectedDoctorId]);
+  }, [doctors, selectedDoctorId]);
 
   // Load Slots whenever Doctor or Date changes
   useEffect(() => {
@@ -392,8 +384,7 @@ export default function AppointmentsScreen() {
 
     setIsSubmitting(true);
     try {
-      const finalReason =
-        reasonForVisit.trim() || 'Khám tim mạch định kỳ';
+      const finalReason = reasonForVisit.trim() || 'Chưa điền';
 
       const res = await appointmentService.createAppointment({
         patientId: selectedPatientId,
@@ -744,18 +735,16 @@ export default function AppointmentsScreen() {
                       </View>
                     </View>
 
-                    {/* Reason if available */}
-                    {item.reasonForVisit ? (
-                      <View style={styles.reasonBadge}>
-                        <View style={styles.reasonBadgeHeader}>
-                          <Ionicons name="fitness-outline" size={13} color="#0284c7" />
-                          <Text style={styles.reasonLabel}>Lý do khám / Triệu chứng:</Text>
-                        </View>
-                        <Text style={styles.reasonText}>
-                          {item.reasonForVisit}
-                        </Text>
+                    {/* Reason */}
+                    <View style={styles.reasonBadge}>
+                      <View style={styles.reasonBadgeHeader}>
+                        <Ionicons name="fitness-outline" size={13} color="#0284c7" />
+                        <Text style={styles.reasonLabel}>Lý do khám / Triệu chứng:</Text>
                       </View>
-                    ) : null}
+                      <Text style={styles.reasonText}>
+                        {item.reasonForVisit?.trim() || 'Chưa điền'}
+                      </Text>
+                    </View>
 
                     {/* Action Buttons */}
                     {item.status === 'pending' &&
@@ -947,7 +936,7 @@ export default function AppointmentsScreen() {
               <View style={styles.stepNumCircle}>
                 <Text style={styles.stepNumText}>2</Text>
               </View>
-              <Text style={styles.sectionHeading}>Lý do khám & Triệu chứng ban đầu</Text>
+              <Text style={styles.sectionHeading}>Lý do khám &amp; Triệu chứng ban đầu (Tuỳ chọn)</Text>
             </View>
 
             <View style={styles.inputCard}>
@@ -978,54 +967,13 @@ export default function AppointmentsScreen() {
               </View>
             </View>
 
-            {/* STEP 3: CHỌN LOẠI HÌNH KHÁM */}
+            {/* STEP 3: PHÂN NHÁNH CHUYÊN MÔN & BÁC SĨ TIM MẠCH */}
             <View style={styles.sectionHeaderRow}>
               <View style={styles.stepNumCircle}>
                 <Text style={styles.stepNumText}>3</Text>
               </View>
-              <Text style={styles.sectionHeading}>Chọn loại hình dịch vụ</Text>
-            </View>
-
-            <View style={styles.serviceLevelRow}>
-              <View style={[styles.serviceLevelBtn, styles.serviceLevelBtnActive]}>
-                <Ionicons name="pulse-outline" size={18} color="#0052cc" />
-                <Text style={[styles.serviceLevelText, styles.serviceLevelTextActive]}>
-                  Khám Tiêu Chuẩn
-                </Text>
-              </View>
-            </View>
-
-            {/* STEP 4: PHÂN NHÁNH CHUYÊN MÔN & BÁC SĨ TIM MẠCH */}
-            <View style={styles.sectionHeaderRow}>
-              <View style={styles.stepNumCircle}>
-                <Text style={styles.stepNumText}>4</Text>
-              </View>
               <Text style={styles.sectionHeading}>Bác sĩ Tim Mạch phụ trách</Text>
             </View>
-
-            {/* Specialization Filter Pills */}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.specFilterScroll}>
-              <TouchableOpacity
-                style={[styles.specPill, selectedSpecialization === 'all' && styles.specPillActive]}
-                onPress={() => setSelectedSpecialization('all')}
-              >
-                <Text style={[styles.specPillText, selectedSpecialization === 'all' && styles.specPillTextActive]}>
-                  Tất cả ({doctors.length})
-                </Text>
-              </TouchableOpacity>
-              {Object.entries(CARDIOLOGY_SPECIALIZATIONS).map(([key, label]) => {
-                const isSelected = selectedSpecialization === key;
-                return (
-                  <TouchableOpacity
-                    key={key}
-                    style={[styles.specPill, isSelected && styles.specPillActive]}
-                    onPress={() => setSelectedSpecialization(key)}
-                  >
-                    <Text style={[styles.specPillText, isSelected && styles.specPillTextActive]}>{label}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
 
             {/* Doctor Card List */}
             {isLoadingInit ? (
@@ -1033,13 +981,13 @@ export default function AppointmentsScreen() {
                 <ActivityIndicator size="small" color="#0052cc" />
                 <Text style={styles.loadingText}>Đang tải danh sách bác sĩ...</Text>
               </View>
-            ) : filteredDoctors.length === 0 ? (
+            ) : doctors.length === 0 ? (
               <View style={styles.emptyDoctorBox}>
-                <Text style={styles.emptyDoctorText}>Không tìm thấy bác sĩ trong phân nhánh chuyên môn này.</Text>
+                <Text style={styles.emptyDoctorText}>Chưa có bác sĩ khả dụng.</Text>
               </View>
             ) : (
               <View style={styles.doctorGrid}>
-                {filteredDoctors.map((doc) => {
+                {doctors.map((doc) => {
                   const isSelected = selectedDoctorId === doc.doctorId;
                   const specLabel = getSpecializationLabel(doc.specialization);
 
@@ -1069,10 +1017,10 @@ export default function AppointmentsScreen() {
               </View>
             )}
 
-            {/* STEP 5: CHỌN NGÀY & KHUNG GIỜ KHÁM */}
+            {/* STEP 4: CHỌN NGÀY & KHUNG GIỜ KHÁM */}
             <View style={styles.sectionHeaderRow}>
               <View style={styles.stepNumCircle}>
-                <Text style={styles.stepNumText}>5</Text>
+                <Text style={styles.stepNumText}>4</Text>
               </View>
               <Text style={styles.sectionHeading}>Chọn ngày & Khung giờ khám</Text>
             </View>

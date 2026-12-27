@@ -26,6 +26,8 @@ import {
   appointmentService,
   type AppointmentItem,
 } from '@/services/appointment.service';
+import { PatientRecordsModal } from '@/components/patient/PatientRecordsModal';
+import type { PatientRecordFeature } from '@/services/patient-records.service';
 import {
   doctorService,
   type DoctorResponse,
@@ -39,6 +41,8 @@ export default function HomeScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [avatarLoadError, setAvatarLoadError] = useState(false);
+  const [activeRecordFeature, setActiveRecordFeature] =
+    useState<PatientRecordFeature | null>(null);
 
   const [patient, setPatient] = useState<PatientResponse | null>(null);
   const [appointments, setAppointments] = useState<AppointmentItem[]>([]);
@@ -283,72 +287,102 @@ export default function HomeScreen() {
         ) : (
           <>
             {/* =========================================================================
-                2. HỒ SƠ BỆNH NHÂN ĐÃ LIÊN KẾT (/patients/my)
+                2. KHUNG CHỨC NĂNG (CONSENTS, INVOICES, ALLERGIES, MEDICAL HISTORY)
                ========================================================================= */}
-            {patient && (
-              <View style={styles.patientSummaryCard}>
-                <View style={styles.sectionHeaderRow}>
-                  <View style={styles.sectionTitleRow}>
-                    <View style={styles.patientCardIconBadge}>
-                      <Ionicons name="id-card-outline" size={17} color="#005284" />
-                    </View>
-                    <Text style={styles.sectionTitle}>Hồ Sơ Bệnh Nhân</Text>
+            <View style={styles.patientSummaryCard}>
+              <View style={styles.sectionHeaderRow}>
+                <View style={styles.sectionTitleRow}>
+                  <View style={styles.patientCardIconBadge}>
+                    <Ionicons name="grid-outline" size={17} color="#005284" />
                   </View>
-                  <TouchableOpacity
-                    style={styles.detailPillBtn}
-                    onPress={() => router.push('/account' as any)}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.detailPillText}>Chi tiết</Text>
-                    <Ionicons name="chevron-forward" size={13} color="#005284" />
-                  </TouchableOpacity>
+                  <Text style={styles.sectionTitle}>Chức năng</Text>
                 </View>
-
-                <View style={styles.patientTopGrid}>
-                  <View style={styles.patientInfoItem}>
-                    <Text style={styles.patientInfoLabel}>Mã bệnh nhân</Text>
-                    <Text style={styles.patientInfoValue} numberOfLines={1}>
-                      #{patient.patientCode}
-                    </Text>
-                  </View>
-
-                  <View style={styles.patientInfoItem}>
-                    <Text style={styles.patientInfoLabel}>Số điện thoại</Text>
-                    <Text style={styles.patientInfoValue} numberOfLines={1}>
-                      {maskPhoneMiddle4(patient.phoneNumber || user?.phoneNumber)}
-                    </Text>
-                  </View>
-                </View>
-
-                {patient.dateOfBirth ? (
-                  <View style={styles.patientDobRow}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.patientInfoLabel}>Ngày sinh</Text>
-                      <Text style={styles.patientInfoValue}>
-                        {new Date(patient.dateOfBirth).toLocaleDateString('vi-VN')}
-                      </Text>
-                    </View>
-                    <View style={styles.dobIconCircle}>
-                      <Ionicons name="options-outline" size={16} color="#48617A" />
-                    </View>
-                  </View>
-                ) : null}
-
-                {patient.insuranceNumber ? (
-                  <View style={styles.patientDobRow}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.patientInfoLabel}>Số thẻ BHYT</Text>
-                      <Text style={styles.patientInfoValue}>
-                        {patient.insuranceNumber}
-                      </Text>
-                    </View>
-                    <View style={styles.dobIconCircle}>
-                      <Ionicons name="medkit-outline" size={16} color="#48617A" />
-                    </View>
-                  </View>
-                ) : null}
+                <TouchableOpacity
+                  style={styles.detailPillBtn}
+                  onPress={() => router.push('/account' as any)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.detailPillText}>Hồ sơ</Text>
+                  <Ionicons name="chevron-forward" size={13} color="#005284" />
+                </TouchableOpacity>
               </View>
-            )}
+
+              <View style={styles.featureGrid}>
+                {(
+                  [
+                    {
+                      key: 'consents' as const,
+                      label: 'Đồng thuận y tế',
+                      sub: 'Phiếu đồng ý khám',
+                      icon: 'shield-checkmark' as const,
+                      bg: '#E6F1FC',
+                      border: '#C6DFFD',
+                      color: '#005284',
+                    },
+                    {
+                      key: 'invoices' as const,
+                      label: 'Hóa đơn',
+                      sub: 'Thanh toán & PDF',
+                      icon: 'receipt' as const,
+                      bg: '#E6F7EE',
+                      border: '#B7EED0',
+                      color: '#0F9D58',
+                    },
+                    {
+                      key: 'patient_allergies' as const,
+                      label: 'Dị ứng',
+                      sub: 'Thuốc & dị nguyên',
+                      icon: 'medkit' as const,
+                      bg: '#FFF0F3',
+                      border: '#FECDD3',
+                      color: '#E11D48',
+                    },
+                    {
+                      key: 'patient_medical_history' as const,
+                      label: 'Tiền sử bệnh',
+                      sub: 'Bệnh lý nền',
+                      icon: 'fitness' as const,
+                      bg: '#F3EEFF',
+                      border: '#DDD6FE',
+                      color: '#6D28D9',
+                    },
+                  ] as const
+                ).map((item) => (
+                  <TouchableOpacity
+                    key={item.key}
+                    style={styles.featureTile}
+                    onPress={() => setActiveRecordFeature(item.key)}
+                    activeOpacity={0.82}
+                  >
+                    <View style={styles.featureTileTopRow}>
+                      <View
+                        style={[
+                          styles.featureIconCircle,
+                          {
+                            backgroundColor: item.bg,
+                            borderColor: item.border,
+                            shadowColor: item.color,
+                          },
+                        ]}
+                      >
+                        <Ionicons name={item.icon} size={20} color={item.color} />
+                      </View>
+                      <Ionicons
+                        name="chevron-forward"
+                        size={14}
+                        color="#94a3b8"
+                      />
+                    </View>
+                    <Text style={styles.featureTileTitle} numberOfLines={1}>
+                      {item.label}
+                    </Text>
+                    <Text style={styles.featureTileSub} numberOfLines={1}>
+                      {item.sub}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
 
             {/* =========================================================================
                 3. UPCOMING APPOINTMENT HERO CARD (LỊCH KHÁM SẮP TỚI TỪ /appointments)
@@ -547,6 +581,13 @@ export default function HomeScreen() {
         )}
       </ScrollView>
 
+      <PatientRecordsModal
+        visible={activeRecordFeature !== null}
+        feature={activeRecordFeature}
+        patientId={patient?.patientId}
+        patientName={patient?.fullName}
+        onClose={() => setActiveRecordFeature(null)}
+      />
     </SafeAreaView>
   );
 }
@@ -717,46 +758,48 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#005284',
   },
-  patientTopGrid: {
+  featureGrid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
   },
-  patientInfoItem: {
-    flex: 1,
+  featureTile: {
+    width: '48%',
+    flexGrow: 1,
     backgroundColor: '#F7F9FF',
-    borderRadius: 16,
-    padding: 12,
+    borderRadius: 18,
+    padding: 13,
     borderWidth: 1,
-    borderColor: '#ECEEF3',
+    borderColor: '#E5ECF6',
+    gap: 3,
   },
-  patientInfoLabel: {
-    fontSize: 11.5,
-    color: '#717881',
-    marginBottom: 4,
-    fontWeight: '500',
+  featureTileTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
   },
-  patientInfoValue: {
+  featureIconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.14,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  featureTileTitle: {
     fontSize: 13.5,
     fontWeight: '800',
     color: '#0f172a',
   },
-  patientDobRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#F7F9FF',
-    borderRadius: 16,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: '#ECEEF3',
-  },
-  dobIconCircle: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: '#ECEEF3',
-    alignItems: 'center',
-    justifyContent: 'center',
+  featureTileSub: {
+    fontSize: 11.5,
+    color: '#717881',
+    fontWeight: '500',
   },
 
   // 3. Upcoming Appointment Hero Card

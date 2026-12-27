@@ -10,17 +10,15 @@ import {
     ActivityIndicator,
     KeyboardAvoidingView,
     Platform,
-    StatusBar,
-    Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '@/context/auth-context';
 import {
     patientService,
     PatientResponse,
     PatientGender,
     CreatePatientData,
 } from '@/services/patient.service';
-import { HospitalGlassCard } from './HospitalGlassCard';
 import {
     PatientFormValues,
     GENDER_OPTIONS,
@@ -45,6 +43,7 @@ export const PatientFormModal = React.memo(function PatientFormModal({
     onClose,
     onSaved,
 }: PatientFormModalProps) {
+    const { showSuccessModal } = useAuth();
     const [form, setForm] = useState<PatientFormValues>(initialValues);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -87,12 +86,16 @@ export const PatientFormModal = React.memo(function PatientFormModal({
 
             onSaved(saved);
             onClose();
-            Alert.alert(
-                mode === 'edit' ? 'Cập nhật thành công' : 'Tạo hồ sơ thành công',
-                mode === 'edit'
-                    ? 'Thông tin hồ sơ bệnh nhân đã được cập nhật.'
-                    : `Hồ sơ bệnh nhân ${saved.fullName} (${saved.patientCode}) đã sẵn sàng.`
-            );
+            setTimeout(() => {
+                showSuccessModal({
+                    title: mode === 'edit' ? 'Cập nhật thành công' : 'Tạo hồ sơ thành công',
+                    message:
+                        mode === 'edit'
+                            ? 'Thông tin hồ sơ bệnh nhân đã được cập nhật.'
+                            : `Hồ sơ bệnh nhân ${saved.fullName} (${saved.patientCode}) đã sẵn sàng.`,
+                    buttonLabel: 'Hoàn tất',
+                });
+            }, 220);
         } catch (err) {
             setErrorMessage(
                 extractFriendlyPatientError(err, 'Không thể lưu hồ sơ bệnh nhân lúc này.')
@@ -100,50 +103,64 @@ export const PatientFormModal = React.memo(function PatientFormModal({
         } finally {
             setIsSubmitting(false);
         }
-    }, [isSubmitting, form, mode, patientId, onSaved, onClose]);
+    }, [isSubmitting, form, mode, patientId, onSaved, onClose, showSuccessModal]);
 
     const isEdit = mode === 'edit';
 
     return (
         <Modal
             visible={visible}
-            presentationStyle="pageSheet"
-            animationType="slide"
+            transparent
+            statusBarTranslucent
+            animationType="fade"
             onRequestClose={onClose}
         >
             <KeyboardAvoidingView
-                style={styles.root}
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                style={styles.overlay}
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             >
-                <View style={styles.header}>
-                    <View style={styles.headerTitleWrap}>
-                        <Text style={styles.headerTitle}>
-                            {isEdit ? 'Cập nhật hồ sơ bệnh nhân' : 'Tạo hồ sơ bệnh nhân mới'}
-                        </Text>
-                        <Text style={styles.headerSubtitle}>
-                            {isEdit
-                                ? 'Chỉnh sửa thông tin hành chính của hồ sơ'
-                                : 'Các trường có dấu (*) là bắt buộc theo quy định'}
-                        </Text>
-                    </View>
-                    <Pressable
-                        onPress={onClose}
-                        style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
-                        accessibilityRole="button"
-                        accessibilityLabel="Đóng"
-                    >
-                        <Ionicons name="close" size={22} color="#1e293b" />
-                    </Pressable>
-                </View>
+                <Pressable style={styles.backdrop} onPress={onClose} />
 
-                <ScrollView
-                    contentInsetAdjustmentBehavior="automatic"
-                    contentContainerStyle={styles.scrollContent}
-                    keyboardShouldPersistTaps="handled"
-                    showsVerticalScrollIndicator={false}
-                >
-                    <HospitalGlassCard style={styles.card}>
-                        <Text style={styles.sectionTitle}>Thông tin bắt buộc</Text>
+                <View style={styles.dialogCard}>
+                    {/* Compact Header */}
+                    <View style={styles.header}>
+                        <View style={styles.headerLeft}>
+                            <View style={styles.headerIconBox}>
+                                <Ionicons
+                                    name={isEdit ? 'create-outline' : 'person-add-outline'}
+                                    size={17}
+                                    color="#005284"
+                                />
+                            </View>
+                            <View style={styles.headerTitleWrap}>
+                                <Text style={styles.headerTitle}>
+                                    {isEdit ? 'Cập nhật hồ sơ bệnh nhân' : 'Tạo hồ sơ bệnh nhân mới'}
+                                </Text>
+                                <Text style={styles.headerSubtitle}>
+                                    {isEdit
+                                        ? 'Chỉnh sửa thông tin hành chính'
+                                        : 'Các trường (*) là bắt buộc'}
+                                </Text>
+                            </View>
+                        </View>
+                        <Pressable
+                            onPress={onClose}
+                            style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
+                            accessibilityRole="button"
+                            accessibilityLabel="Đóng"
+                        >
+                            <Ionicons name="close" size={18} color="#475569" />
+                        </Pressable>
+                    </View>
+
+                    {/* Compact Scrollable Form */}
+                    <ScrollView
+                        style={styles.scrollView}
+                        contentContainerStyle={styles.scrollContent}
+                        keyboardShouldPersistTaps="handled"
+                        showsVerticalScrollIndicator={false}
+                    >
+                        <Text style={styles.sectionTitle}>THÔNG TIN BẮT BUỘC</Text>
 
                         <View style={styles.fieldGroup}>
                             <Text style={styles.label}>
@@ -159,19 +176,35 @@ export const PatientFormModal = React.memo(function PatientFormModal({
                             />
                         </View>
 
-                        <View style={styles.fieldGroup}>
-                            <Text style={styles.label}>
-                                Ngày sinh (YYYY-MM-DD) <Text style={styles.required}>*</Text>
-                            </Text>
-                            <TextInput
-                                style={styles.input}
-                                value={form.dateOfBirth}
-                                onChangeText={(v) => updateField('dateOfBirth', v)}
-                                placeholder="Ví dụ: 1995-08-20"
-                                placeholderTextColor="#94a3b8"
-                                maxLength={10}
-                                keyboardType="numbers-and-punctuation"
-                            />
+                        <View style={styles.row2Col}>
+                            <View style={styles.colHalf}>
+                                <Text style={styles.label}>
+                                    Ngày sinh <Text style={styles.required}>*</Text>
+                                </Text>
+                                <TextInput
+                                    style={styles.input}
+                                    value={form.dateOfBirth}
+                                    onChangeText={(v) => updateField('dateOfBirth', v)}
+                                    placeholder="YYYY-MM-DD"
+                                    placeholderTextColor="#94a3b8"
+                                    maxLength={10}
+                                    keyboardType="numbers-and-punctuation"
+                                />
+                            </View>
+                            <View style={styles.colHalf}>
+                                <Text style={styles.label}>
+                                    Số điện thoại <Text style={styles.required}>*</Text>
+                                </Text>
+                                <TextInput
+                                    style={styles.input}
+                                    value={form.phoneNumber}
+                                    onChangeText={(v) => updateField('phoneNumber', v)}
+                                    placeholder="0901234567"
+                                    placeholderTextColor="#94a3b8"
+                                    keyboardType="phone-pad"
+                                    maxLength={20}
+                                />
+                            </View>
                         </View>
 
                         <View style={styles.fieldGroup}>
@@ -223,36 +256,33 @@ export const PatientFormModal = React.memo(function PatientFormModal({
                             />
                         </View>
 
-                        <View style={styles.fieldGroup}>
-                            <Text style={styles.label}>
-                                Số điện thoại <Text style={styles.required}>*</Text>
-                            </Text>
-                            <TextInput
-                                style={styles.input}
-                                value={form.phoneNumber}
-                                onChangeText={(v) => updateField('phoneNumber', v)}
-                                placeholder="Ví dụ: 0901234567"
-                                placeholderTextColor="#94a3b8"
-                                keyboardType="phone-pad"
-                                maxLength={20}
-                            />
-                        </View>
-                    </HospitalGlassCard>
+                        <View style={styles.sectionDivider} />
+                        <Text style={styles.sectionTitle}>THÔNG TIN BỔ SUNG (TUỲ CHỌN)</Text>
 
-                    <HospitalGlassCard style={styles.card}>
-                        <Text style={styles.sectionTitle}>Thông tin bổ sung (Tuỳ chọn)</Text>
-
-                        <View style={styles.fieldGroup}>
-                            <Text style={styles.label}>Số thẻ BHYT</Text>
-                            <TextInput
-                                style={styles.input}
-                                value={form.insuranceNumber}
-                                onChangeText={(v) => updateField('insuranceNumber', v)}
-                                placeholder="Ví dụ: HS4010123456789"
-                                placeholderTextColor="#94a3b8"
-                                autoCapitalize="characters"
-                                maxLength={30}
-                            />
+                        <View style={styles.row2Col}>
+                            <View style={styles.colHalf}>
+                                <Text style={styles.label}>Số thẻ BHYT</Text>
+                                <TextInput
+                                    style={styles.input}
+                                    value={form.insuranceNumber}
+                                    onChangeText={(v) => updateField('insuranceNumber', v)}
+                                    placeholder="HS4010..."
+                                    placeholderTextColor="#94a3b8"
+                                    autoCapitalize="characters"
+                                    maxLength={30}
+                                />
+                            </View>
+                            <View style={styles.colHalf}>
+                                <Text style={styles.label}>Dân tộc</Text>
+                                <TextInput
+                                    style={styles.input}
+                                    value={form.ethnicity}
+                                    onChangeText={(v) => updateField('ethnicity', v)}
+                                    placeholder="Kinh"
+                                    placeholderTextColor="#94a3b8"
+                                    maxLength={50}
+                                />
+                            </View>
                         </View>
 
                         <View style={styles.fieldGroup}>
@@ -261,7 +291,7 @@ export const PatientFormModal = React.memo(function PatientFormModal({
                                 style={styles.input}
                                 value={form.email}
                                 onChangeText={(v) => updateField('email', v)}
-                                placeholder="Ví dụ: benhnhan@gmail.com"
+                                placeholder="benhnhan@gmail.com"
                                 placeholderTextColor="#94a3b8"
                                 keyboardType="email-address"
                                 autoCapitalize="none"
@@ -269,19 +299,7 @@ export const PatientFormModal = React.memo(function PatientFormModal({
                             />
                         </View>
 
-                        <View style={styles.fieldGroup}>
-                            <Text style={styles.label}>Dân tộc</Text>
-                            <TextInput
-                                style={styles.input}
-                                value={form.ethnicity}
-                                onChangeText={(v) => updateField('ethnicity', v)}
-                                placeholder="Ví dụ: Kinh"
-                                placeholderTextColor="#94a3b8"
-                                maxLength={50}
-                            />
-                        </View>
-
-                        <View style={styles.fieldGroup}>
+                        <View style={[styles.fieldGroup, { marginBottom: 4 }]}>
                             <Text style={styles.label}>Địa chỉ thường trú</Text>
                             <TextInput
                                 style={[styles.input, styles.multilineInput]}
@@ -290,19 +308,20 @@ export const PatientFormModal = React.memo(function PatientFormModal({
                                 placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành"
                                 placeholderTextColor="#94a3b8"
                                 multiline
-                                numberOfLines={3}
+                                numberOfLines={2}
                                 textAlignVertical="top"
                             />
                         </View>
-                    </HospitalGlassCard>
 
-                    {errorMessage ? (
-                        <View style={styles.errorBox}>
-                            <Ionicons name="alert-circle" size={18} color="#dc2626" />
-                            <Text style={styles.errorText}>{errorMessage}</Text>
-                        </View>
-                    ) : null}
+                        {errorMessage ? (
+                            <View style={styles.errorBox}>
+                                <Ionicons name="alert-circle" size={16} color="#dc2626" />
+                                <Text style={styles.errorText}>{errorMessage}</Text>
+                            </View>
+                        ) : null}
+                    </ScrollView>
 
+                    {/* Pinned Compact Footer */}
                     <View style={styles.footerActions}>
                         <Pressable
                             onPress={onClose}
@@ -332,7 +351,7 @@ export const PatientFormModal = React.memo(function PatientFormModal({
                                 <>
                                     <Ionicons
                                         name={isEdit ? 'save-outline' : 'checkmark-circle-outline'}
-                                        size={18}
+                                        size={16}
                                         color="#ffffff"
                                     />
                                     <Text style={styles.submitBtnText}>
@@ -342,46 +361,85 @@ export const PatientFormModal = React.memo(function PatientFormModal({
                             )}
                         </Pressable>
                     </View>
-                </ScrollView>
+                </View>
             </KeyboardAvoidingView>
         </Modal>
     );
 });
 
 const styles = StyleSheet.create({
-    root: {
+    overlay: {
         flex: 1,
-        backgroundColor: '#f1f5f9',
+        justifyContent: 'center',
+        alignItems: 'center',
+        paddingHorizontal: 18,
+        paddingVertical: 24,
+        backgroundColor: 'rgba(15, 23, 42, 0.48)',
+    },
+    backdrop: {
+        position: 'absolute',
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
+    },
+    dialogCard: {
+        width: '100%',
+        maxWidth: 400,
+        maxHeight: '84%',
+        backgroundColor: '#ffffff',
+        borderRadius: 24,
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
+        overflow: 'hidden',
+        shadowColor: '#0f172a',
+        shadowOffset: { width: 0, height: 12 },
+        shadowOpacity: 0.18,
+        shadowRadius: 22,
+        elevation: 14,
     },
     header: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        paddingHorizontal: 20,
-        paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 14 : 18,
-        paddingBottom: 14,
+        paddingHorizontal: 16,
+        paddingVertical: 13,
         backgroundColor: '#ffffff',
         borderBottomWidth: 1,
-        borderBottomColor: '#e2e8f0',
+        borderBottomColor: '#f1f5f9',
+    },
+    headerLeft: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        paddingRight: 8,
+    },
+    headerIconBox: {
+        width: 34,
+        height: 34,
+        borderRadius: 10,
+        backgroundColor: '#E6F1FC',
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     headerTitleWrap: {
         flex: 1,
-        paddingRight: 12,
     },
     headerTitle: {
-        fontSize: 18,
-        fontWeight: '700',
+        fontSize: 15.5,
+        fontWeight: '800',
         color: '#0f172a',
     },
     headerSubtitle: {
-        fontSize: 13,
+        fontSize: 11.5,
         color: '#64748b',
-        marginTop: 2,
+        marginTop: 1,
     },
     closeBtn: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
+        width: 32,
+        height: 32,
+        borderRadius: 16,
         backgroundColor: '#f1f5f9',
         alignItems: 'center',
         justifyContent: 'center',
@@ -389,66 +447,80 @@ const styles = StyleSheet.create({
     pressed: {
         opacity: 0.78,
     },
-    scrollContent: {
-        padding: 16,
-        paddingBottom: 40,
-        gap: 16,
+    scrollView: {
+        flexGrow: 0,
     },
-    card: {
-        padding: 16,
+    scrollContent: {
+        paddingHorizontal: 16,
+        paddingTop: 12,
+        paddingBottom: 14,
     },
     sectionTitle: {
-        fontSize: 15,
-        fontWeight: '700',
-        color: '#0052cc',
-        marginBottom: 14,
+        fontSize: 11,
+        fontWeight: '800',
+        color: '#005284',
+        letterSpacing: 0.6,
+        marginBottom: 10,
+    },
+    sectionDivider: {
+        height: 1,
+        backgroundColor: '#f1f5f9',
+        marginVertical: 10,
     },
     fieldGroup: {
-        marginBottom: 14,
+        marginBottom: 10,
+    },
+    row2Col: {
+        flexDirection: 'row',
+        gap: 10,
+        marginBottom: 10,
+    },
+    colHalf: {
+        flex: 1,
     },
     label: {
-        fontSize: 13,
+        fontSize: 12,
         fontWeight: '600',
-        color: '#334155',
-        marginBottom: 6,
+        color: '#475569',
+        marginBottom: 4,
     },
     required: {
         color: '#dc2626',
     },
     input: {
-        height: 46,
-        borderRadius: 12,
-        backgroundColor: '#ffffff',
+        height: 40,
+        borderRadius: 10,
+        backgroundColor: '#F7F9FF',
         borderWidth: 1,
-        borderColor: '#cbd5e1',
-        paddingHorizontal: 14,
-        fontSize: 15,
+        borderColor: '#dce3ee',
+        paddingHorizontal: 11,
+        fontSize: 13.5,
         color: '#0f172a',
     },
     multilineInput: {
-        height: 88,
-        paddingTop: 12,
-        paddingBottom: 12,
+        height: 62,
+        paddingTop: 9,
+        paddingBottom: 9,
     },
     genderRow: {
         flexDirection: 'row',
         flexWrap: 'wrap',
-        gap: 8,
+        gap: 6,
     },
     genderChip: {
-        paddingHorizontal: 14,
-        paddingVertical: 9,
-        borderRadius: 12,
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 10,
         borderWidth: 1,
-        borderColor: '#cbd5e1',
-        backgroundColor: '#ffffff',
+        borderColor: '#dce3ee',
+        backgroundColor: '#F7F9FF',
     },
     genderChipActive: {
-        backgroundColor: '#0052cc',
-        borderColor: '#0052cc',
+        backgroundColor: '#005284',
+        borderColor: '#005284',
     },
     genderChipText: {
-        fontSize: 13,
+        fontSize: 12.5,
         fontWeight: '600',
         color: '#334155',
     },
@@ -458,51 +530,54 @@ const styles = StyleSheet.create({
     errorBox: {
         flexDirection: 'row',
         alignItems: 'flex-start',
-        gap: 8,
+        gap: 7,
         backgroundColor: '#fef2f2',
         borderWidth: 1,
         borderColor: '#fecaca',
-        padding: 12,
-        borderRadius: 12,
+        padding: 10,
+        borderRadius: 10,
+        marginTop: 8,
     },
     errorText: {
         flex: 1,
-        fontSize: 13,
-        lineHeight: 18,
+        fontSize: 12,
+        lineHeight: 17,
         color: '#b91c1c',
     },
     footerActions: {
         flexDirection: 'row',
-        gap: 12,
-        marginTop: 4,
+        gap: 10,
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+        backgroundColor: '#ffffff',
+        borderTopWidth: 1,
+        borderTopColor: '#f1f5f9',
     },
     cancelBtn: {
         flex: 1,
-        height: 48,
-        borderRadius: 14,
-        backgroundColor: '#ffffff',
-        borderWidth: 1,
-        borderColor: '#cbd5e1',
+        height: 42,
+        borderRadius: 12,
+        backgroundColor: '#f1f5f9',
         alignItems: 'center',
         justifyContent: 'center',
     },
     cancelBtnText: {
-        fontSize: 15,
-        fontWeight: '600',
+        fontSize: 13.5,
+        fontWeight: '700',
         color: '#475569',
     },
     submitBtn: {
-        flex: 2,
-        height: 48,
-        borderRadius: 14,
-        backgroundColor: '#0052cc',
+        flex: 1.8,
+        height: 42,
+        borderRadius: 12,
+        backgroundColor: '#005284',
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 8,
+        gap: 6,
     },
     submitBtnText: {
-        fontSize: 15,
+        fontSize: 13.5,
         fontWeight: '700',
         color: '#ffffff',
     },

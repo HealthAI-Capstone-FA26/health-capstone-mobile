@@ -180,7 +180,8 @@ export default function ResultsScreen() {
         for (const ev of events) {
             if (ev.type === 'diagnostic_result' && ev.data) {
                 const row = ev.data as DiagnosticResultRow;
-                if (classifyDiagnosticRow(row) === 'lab') {
+                const rowType = classifyDiagnosticRow(row);
+                if (rowType === 'lab' || rowType === 'ecg' || rowType === 'xray') {
                     labRows.push(row);
                 }
             } else if (ev.type === 'diagnosis' && ev.data) {
