@@ -238,25 +238,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
     }
   };
 
-  // Đăng nhập nhanh với Sinh trắc học (FaceID / Vân tay)
-  const handleBiometricLogin = () => {
-    Alert.alert(
-      'Xác thực Sinh Trắc Học',
-      'Đang kích hoạt FaceID / TouchID để đăng nhập nhanh vào tài khoản bệnh nhân...',
-      [
-        { text: 'Hủy', style: 'cancel' },
-        {
-          text: 'Xác thực ngay',
-          onPress: () => {
-            setEmail('patient@gmail.com');
-            setPassword('123456');
-            Alert.alert('Thành công', 'Nhận diện FaceID hợp lệ. Nhấn ĐĂNG NHẬP để vào hệ thống.');
-          },
-        },
-      ]
-    );
-  };
-
   // 2. Xử lý Đăng Ký
   const handleRegister = async () => {
     clearMessages();
@@ -2112,23 +2093,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 8,
     elevation: 4,
-  },
-
-  // Biometric button
-  biometricBtn: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: 14,
-    height: 44,
-    borderWidth: 1.5,
-    borderColor: '#bfdbfe',
-    backgroundColor: '#eff6ff',
-  },
-  biometricBtnText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: '#0052cc',
   },
 
   // Switch Mode

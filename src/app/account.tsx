@@ -322,10 +322,9 @@ export default function AccountScreen() {
     (saved: PatientResponse) => {
       setPatientRecord(saved);
       setSuggestedProfile(null);
-      showToast(`Đã lưu hồ sơ bệnh nhân ${saved.fullName}!`);
       loadData(true);
     },
-    [showToast, loadData]
+    [loadData]
   );
 
   if (!isAuthenticated) {
@@ -1102,52 +1101,70 @@ export default function AccountScreen() {
       />
 
       {/* =========================================================================
-          MODAL 4: ĐỔI MẬT KHẨU (LIGHT GLASS SHEET)
+          MODAL 4: ĐỔI MẬT KHẨU (COMPACT WHITE DIALOG ĐỒNG BỘ HỆ THỐNG)
          ========================================================================= */}
       <Modal
         visible={isPasswordModalOpen}
         transparent
-        animationType="slide"
+        statusBarTranslucent
+        animationType="fade"
         onRequestClose={() => setIsPasswordModalOpen(false)}
       >
         <KeyboardAvoidingView
           style={styles.modalOverlay}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
+          <Pressable
+            style={styles.modalBackdropHit}
+            onPress={() => setIsPasswordModalOpen(false)}
+          />
           <View style={styles.glassModalSheet}>
-            <View style={styles.glassSpecularRim} pointerEvents="none" />
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalHeaderTitle}>
-                Bảo Mật & Đổi Mật Khẩu
-              </Text>
+            <View style={styles.passHeader}>
+              <View style={styles.passHeaderLeft}>
+                <View style={styles.passHeaderIconBox}>
+                  <Ionicons name="shield-checkmark-outline" size={18} color="#005284" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.passHeaderTitle}>Bảo mật &amp; Đổi mật khẩu</Text>
+                  <Text style={styles.passHeaderSub}>
+                    Nhập mật khẩu hiện tại và mật khẩu mới
+                  </Text>
+                </View>
+              </View>
               <Pressable
                 onPress={() => setIsPasswordModalOpen(false)}
                 style={styles.glassCloseSmallCircle}
+                accessibilityRole="button"
+                accessibilityLabel="Đóng"
               >
                 <Ionicons name="close" size={18} color="#475569" />
               </Pressable>
             </View>
 
             <ScrollView
+              style={styles.passScrollView}
               showsVerticalScrollIndicator={false}
-              contentContainerStyle={styles.modalScrollBody}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.passScrollBody}
             >
               {passSuccessMsg ? (
                 <View style={styles.toastGlassCard}>
-                  <Ionicons name="checkmark-circle" size={18} color="#059669" />
+                  <Ionicons name="checkmark-circle" size={17} color="#059669" />
                   <Text style={styles.toastText}>{passSuccessMsg}</Text>
                 </View>
               ) : null}
 
               {passErrorMsg ? (
                 <View style={styles.errorGlassBanner}>
-                  <Ionicons name="warning" size={18} color="#dc2626" />
+                  <Ionicons name="alert-circle" size={17} color="#dc2626" />
                   <Text style={styles.errorBannerText}>{passErrorMsg}</Text>
                 </View>
               ) : null}
 
-              <View style={styles.formFieldGroup}>
-                <Text style={styles.glassInputLabel}>Mật khẩu hiện tại *</Text>
+              <View style={styles.passFieldGroup}>
+                <Text style={styles.passFieldLabel}>
+                  Mật khẩu hiện tại <Text style={{ color: '#dc2626' }}>*</Text>
+                </Text>
                 <View style={styles.passwordInputWrap}>
                   <TextInput
                     style={styles.passwordInput}
@@ -1170,8 +1187,10 @@ export default function AccountScreen() {
                 </View>
               </View>
 
-              <View style={styles.formFieldGroup}>
-                <Text style={styles.glassInputLabel}>Mật khẩu mới *</Text>
+              <View style={styles.passFieldGroup}>
+                <Text style={styles.passFieldLabel}>
+                  Mật khẩu mới <Text style={{ color: '#dc2626' }}>*</Text>
+                </Text>
                 <View style={styles.passwordInputWrap}>
                   <TextInput
                     style={styles.passwordInput}
@@ -1194,9 +1213,9 @@ export default function AccountScreen() {
                 </View>
               </View>
 
-              <View style={styles.formFieldGroup}>
-                <Text style={styles.glassInputLabel}>
-                  Xác nhận mật khẩu mới *
+              <View style={[styles.passFieldGroup, { marginBottom: 4 }]}>
+                <Text style={styles.passFieldLabel}>
+                  Xác nhận mật khẩu mới <Text style={{ color: '#dc2626' }}>*</Text>
                 </Text>
                 <View style={styles.passwordInputWrap}>
                   <TextInput
@@ -1219,21 +1238,28 @@ export default function AccountScreen() {
                   </Pressable>
                 </View>
               </View>
+            </ScrollView>
 
+            <View style={styles.passFooterRow}>
               <Pressable
-                style={styles.glassPrimaryActionBtn}
+                style={styles.passCancelBtn}
+                onPress={() => setIsPasswordModalOpen(false)}
+                disabled={isChangingPass}
+              >
+                <Text style={styles.passCancelText}>Huỷ</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.passSubmitBtn, isChangingPass && { opacity: 0.6 }]}
                 onPress={handleChangePassword}
                 disabled={isChangingPass}
               >
                 {isChangingPass ? (
                   <ActivityIndicator size="small" color="#ffffff" />
                 ) : (
-                  <Text style={styles.glassPrimaryActionText}>
-                    Cập Nhật Mật Khẩu Mới
-                  </Text>
+                  <Text style={styles.passSubmitText}>Cập nhật mật khẩu</Text>
                 )}
               </Pressable>
-            </ScrollView>
+            </View>
           </View>
         </KeyboardAvoidingView>
       </Modal>
@@ -1870,8 +1896,18 @@ const styles = StyleSheet.create({
   // Frosted Light Glass Modals & Inputs
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
-    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(15, 23, 42, 0.48)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 18,
+    paddingVertical: 24,
+  },
+  modalBackdropHit: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
   },
   modalOverlayCenter: {
     flex: 1,
@@ -1881,14 +1917,107 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   glassModalSheet: {
-    backgroundColor: 'rgba(255, 255, 255, 0.96)',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    width: '100%',
+    maxWidth: 400,
+    maxHeight: '82%',
+    backgroundColor: '#ffffff',
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#ffffff',
-    maxHeight: '90%',
-    paddingBottom: 28,
+    borderColor: '#e2e8f0',
     overflow: 'hidden',
+    shadowColor: '#0f172a',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.18,
+    shadowRadius: 22,
+    elevation: 14,
+  },
+  passHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    backgroundColor: '#ffffff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#f1f5f9',
+  },
+  passHeaderLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingRight: 8,
+  },
+  passHeaderIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: '#E6F1FC',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  passHeaderTitle: {
+    fontSize: 15.5,
+    fontWeight: '800',
+    color: '#0f172a',
+  },
+  passHeaderSub: {
+    fontSize: 11.5,
+    color: '#64748b',
+    marginTop: 1,
+  },
+  passScrollView: {
+    flexGrow: 0,
+  },
+  passScrollBody: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 14,
+    gap: 10,
+  },
+  passFieldGroup: {
+    marginBottom: 2,
+  },
+  passFieldLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#475569',
+    marginBottom: 4,
+  },
+  passFooterRow: {
+    flexDirection: 'row',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: '#ffffff',
+    borderTopWidth: 1,
+    borderTopColor: '#f1f5f9',
+  },
+  passCancelBtn: {
+    flex: 1,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: '#f1f5f9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  passCancelText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  passSubmitBtn: {
+    flex: 1.8,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: '#005284',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  passSubmitText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: '#ffffff',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -1984,10 +2113,11 @@ const styles = StyleSheet.create({
   passwordInputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f8fafc',
+    height: 42,
+    backgroundColor: '#F7F9FF',
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 14,
+    borderColor: '#dce3ee',
+    borderRadius: 10,
   },
   passwordInput: {
     flex: 1,

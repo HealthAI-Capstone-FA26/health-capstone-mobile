@@ -11,7 +11,6 @@ import {
     KeyboardAvoidingView,
     Platform,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/context/auth-context';
 import {
@@ -43,7 +42,6 @@ export const LinkPatientModal = React.memo(function LinkPatientModal({
     onLinked,
     onSwitchToCreate,
 }: LinkPatientModalProps) {
-    const insets = useSafeAreaInsets();
     const { showSuccessModal } = useAuth();
 
     const [identityNumber, setIdentityNumber] = useState('');
@@ -148,63 +146,58 @@ export const LinkPatientModal = React.memo(function LinkPatientModal({
         });
     }, [onClose, onSwitchToCreate, identityNumber, insuranceNumber, phoneNumber]);
 
-    const headerTopPadding =
-        Platform.OS === 'ios' ? Math.max(insets.top, 14) : 12;
-
     const matchedInitial = matchedPatient?.fullName?.trim()?.charAt(0)?.toUpperCase() || 'B';
 
     return (
         <Modal
             visible={visible}
-            presentationStyle="fullScreen"
-            animationType="slide"
+            transparent
+            statusBarTranslucent
+            animationType="fade"
             onRequestClose={onClose}
         >
             <KeyboardAvoidingView
-                style={styles.root}
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                style={styles.overlay}
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             >
-                {/* Thanh tiêu đề tách biệt hoàn toàn, không bị đè nền phía sau */}
-                <View style={[styles.header, { paddingTop: headerTopPadding }]}>
-                    <Pressable
-                        onPress={onClose}
-                        style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
-                        accessibilityRole="button"
-                        accessibilityLabel="Quay lại"
-                    >
-                        <Ionicons name="arrow-back" size={20} color="#1d4ed8" />
-                    </Pressable>
-                    <Text style={styles.headerTitle}>Liên Kết Hồ Sơ Y Tế</Text>
-                    <View style={styles.headerSpacer} />
-                </View>
+                <Pressable style={styles.backdrop} onPress={onClose} />
 
-                <ScrollView
-                    style={styles.scrollView}
-                    contentContainerStyle={[
-                        styles.scrollContent,
-                        { paddingBottom: Math.max(insets.bottom, 24) + 120 },
-                    ]}
-                    keyboardShouldPersistTaps="handled"
-                    showsVerticalScrollIndicator={false}
-                >
-                    {/* Card tra cứu bo vuông tròn gọn gàng */}
-                    <View style={styles.card}>
-                        <View style={styles.cardHeaderRow}>
-                            <View style={styles.cardIconBox}>
-                                <Ionicons name="link" size={18} color="#1d4ed8" />
+                <View style={styles.dialogCard}>
+                    {/* Compact Header đồng bộ hệ thống */}
+                    <View style={styles.header}>
+                        <View style={styles.headerLeft}>
+                            <View style={styles.headerIconBox}>
+                                <Ionicons name="link" size={17} color="#005284" />
                             </View>
-                            <View style={styles.cardHeaderText}>
-                                <Text style={styles.cardTitle}>Tra cứu hồ sơ khám cũ</Text>
-                                <Text style={styles.cardSubtitle}>
-                                    Nhập Số CCCD/CMND và Số điện thoại đã hoàn thành khám tại quầy
+                            <View style={styles.headerTitleWrap}>
+                                <Text style={styles.headerTitle}>Liên kết hồ sơ y tế</Text>
+                                <Text style={styles.headerSubtitle}>
+                                    Nhập CCCD và SĐT đã hoàn thành khám tại quầy
                                 </Text>
                             </View>
                         </View>
+                        <Pressable
+                            onPress={onClose}
+                            style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
+                            accessibilityRole="button"
+                            accessibilityLabel="Đóng"
+                        >
+                            <Ionicons name="close" size={18} color="#475569" />
+                        </Pressable>
+                    </View>
 
+                    <ScrollView
+                        style={styles.scrollView}
+                        contentContainerStyle={styles.scrollContent}
+                        keyboardShouldPersistTaps="handled"
+                        showsVerticalScrollIndicator={false}
+                    >
                         <View style={styles.fieldGroup}>
-                            <Text style={styles.label}>Số CCCD / CMND *</Text>
+                            <Text style={styles.label}>
+                                Số CCCD / CMND <Text style={styles.required}>*</Text>
+                            </Text>
                             <View style={styles.inputWrap}>
-                                <Ionicons name="card-outline" size={17} color="#1d4ed8" />
+                                <Ionicons name="card-outline" size={16} color="#005284" />
                                 <TextInput
                                     style={styles.input}
                                     value={identityNumber}
@@ -220,41 +213,18 @@ export const LinkPatientModal = React.memo(function LinkPatientModal({
                                         hitSlop={8}
                                         accessibilityLabel="Xóa CCCD"
                                     >
-                                        <Ionicons name="close-circle" size={17} color="#94a3b8" />
+                                        <Ionicons name="close-circle" size={16} color="#94a3b8" />
                                     </Pressable>
                                 ) : null}
                             </View>
                         </View>
 
                         <View style={styles.fieldGroup}>
-                            <Text style={styles.label}>Số thẻ BHYT</Text>
+                            <Text style={styles.label}>
+                                Số điện thoại <Text style={styles.required}>*</Text>
+                            </Text>
                             <View style={styles.inputWrap}>
-                                <Ionicons name="medkit-outline" size={17} color="#1d4ed8" />
-                                <TextInput
-                                    style={styles.input}
-                                    value={insuranceNumber}
-                                    onChangeText={setInsuranceNumber}
-                                    placeholder="Ví dụ: HS4010123456789"
-                                    placeholderTextColor="#94a3b8"
-                                    autoCapitalize="characters"
-                                    maxLength={30}
-                                />
-                                {insuranceNumber ? (
-                                    <Pressable
-                                        onPress={() => setInsuranceNumber('')}
-                                        hitSlop={8}
-                                        accessibilityLabel="Xóa số thẻ BHYT"
-                                    >
-                                        <Ionicons name="close-circle" size={17} color="#94a3b8" />
-                                    </Pressable>
-                                ) : null}
-                            </View>
-                        </View>
-
-                        <View style={styles.fieldGroup}>
-                            <Text style={styles.label}>Số điện thoại *</Text>
-                            <View style={styles.inputWrap}>
-                                <Ionicons name="call-outline" size={17} color="#1d4ed8" />
+                                <Ionicons name="call-outline" size={16} color="#005284" />
                                 <TextInput
                                     style={styles.input}
                                     value={phoneNumber}
@@ -270,7 +240,32 @@ export const LinkPatientModal = React.memo(function LinkPatientModal({
                                         hitSlop={8}
                                         accessibilityLabel="Xóa số điện thoại"
                                     >
-                                        <Ionicons name="close-circle" size={17} color="#94a3b8" />
+                                        <Ionicons name="close-circle" size={16} color="#94a3b8" />
+                                    </Pressable>
+                                ) : null}
+                            </View>
+                        </View>
+
+                        <View style={[styles.fieldGroup, { marginBottom: 4 }]}>
+                            <Text style={styles.label}>Số thẻ BHYT (Tuỳ chọn)</Text>
+                            <View style={styles.inputWrap}>
+                                <Ionicons name="medkit-outline" size={16} color="#005284" />
+                                <TextInput
+                                    style={styles.input}
+                                    value={insuranceNumber}
+                                    onChangeText={setInsuranceNumber}
+                                    placeholder="Ví dụ: HS4010123456789"
+                                    placeholderTextColor="#94a3b8"
+                                    autoCapitalize="characters"
+                                    maxLength={30}
+                                />
+                                {insuranceNumber ? (
+                                    <Pressable
+                                        onPress={() => setInsuranceNumber('')}
+                                        hitSlop={8}
+                                        accessibilityLabel="Xóa số thẻ BHYT"
+                                    >
+                                        <Ionicons name="close-circle" size={16} color="#94a3b8" />
                                     </Pressable>
                                 ) : null}
                             </View>
@@ -283,11 +278,103 @@ export const LinkPatientModal = React.memo(function LinkPatientModal({
                             </View>
                         ) : null}
 
+                        {/* Kết quả tìm thấy */}
+                        {hasSearched && matchedPatient ? (
+                            <View style={styles.resultBox}>
+                                <View style={styles.matchBadge}>
+                                    <Ionicons name="checkmark-circle" size={14} color="#059669" />
+                                    <Text style={styles.matchBadgeText}>Tìm thấy hồ sơ phù hợp</Text>
+                                </View>
+
+                                <View style={styles.patientRow}>
+                                    <View style={styles.patientAvatar}>
+                                        <Text style={styles.patientAvatarText}>{matchedInitial}</Text>
+                                    </View>
+                                    <View style={styles.patientInfo}>
+                                        <Text style={styles.patientName}>{matchedPatient.fullName}</Text>
+                                        <Text style={styles.patientCode}>Mã BN: {matchedPatient.patientCode}</Text>
+                                    </View>
+                                </View>
+
+                                <View style={styles.detailInset}>
+                                    <View style={styles.detailRow}>
+                                        <Text style={styles.detailLabel}>Ngày sinh</Text>
+                                        <Text style={styles.detailValue}>
+                                            {formatDateForDisplay(matchedPatient.dateOfBirth)}
+                                        </Text>
+                                    </View>
+                                    <View style={styles.detailDivider} />
+                                    <View style={styles.detailRow}>
+                                        <Text style={styles.detailLabel}>CCCD / CMND</Text>
+                                        <Text style={styles.detailValue}>
+                                            {matchedPatient.maskedIdentityNumber || 'Chưa cập nhật'}
+                                        </Text>
+                                    </View>
+                                    <View style={styles.detailDivider} />
+                                    <View style={styles.detailRow}>
+                                        <Text style={styles.detailLabel}>Số điện thoại</Text>
+                                        <Text style={styles.detailValue}>
+                                            {matchedPatient.maskedPhoneNumber || 'Chưa cập nhật'}
+                                        </Text>
+                                    </View>
+                                </View>
+
+                                <Pressable
+                                    onPress={handleConfirmLink}
+                                    disabled={isLinking}
+                                    style={({ pressed }) => [
+                                        styles.confirmLinkBtn,
+                                        isLinking && styles.disabledBtn,
+                                        pressed && styles.pressed,
+                                    ]}
+                                    accessibilityRole="button"
+                                >
+                                    {isLinking ? (
+                                        <ActivityIndicator size="small" color="#ffffff" />
+                                    ) : (
+                                        <>
+                                            <Ionicons name="link" size={16} color="#ffffff" />
+                                            <Text style={styles.primaryBtnText}>Xác nhận liên kết</Text>
+                                        </>
+                                    )}
+                                </Pressable>
+                            </View>
+                        ) : null}
+
+                        {/* Không tìm thấy */}
+                        {hasSearched && !matchedPatient && !errorMessage ? (
+                            <View style={styles.emptyBox}>
+                                <Text style={styles.emptyTitle}>Không tìm thấy hồ sơ tại quầy</Text>
+                                <Text style={styles.emptyDesc}>
+                                    Chưa có hồ sơ đã hoàn thành khám nào khớp CCCD và SĐT vừa nhập.
+                                </Text>
+                                <Pressable
+                                    onPress={handleCreateInstead}
+                                    style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
+                                    accessibilityRole="button"
+                                >
+                                    <Ionicons name="person-add-outline" size={15} color="#005284" />
+                                    <Text style={styles.secondaryBtnText}>Tạo hồ sơ bệnh nhân mới</Text>
+                                </Pressable>
+                            </View>
+                        ) : null}
+                    </ScrollView>
+
+                    {/* Pinned Compact Footer đồng bộ PatientFormModal */}
+                    <View style={styles.footerActions}>
+                        <Pressable
+                            onPress={onClose}
+                            disabled={isSearching || isLinking}
+                            style={({ pressed }) => [styles.cancelBtn, pressed && styles.pressed]}
+                            accessibilityRole="button"
+                        >
+                            <Text style={styles.cancelBtnText}>Huỷ</Text>
+                        </Pressable>
                         <Pressable
                             onPress={handleSearch}
                             disabled={isSearching || isLinking}
                             style={({ pressed }) => [
-                                styles.primaryBtn,
+                                styles.submitBtn,
                                 (isSearching || isLinking) && styles.disabledBtn,
                                 pressed && styles.pressed,
                             ]}
@@ -297,206 +384,132 @@ export const LinkPatientModal = React.memo(function LinkPatientModal({
                                 <ActivityIndicator size="small" color="#ffffff" />
                             ) : (
                                 <>
-                                    <Ionicons name="search" size={17} color="#ffffff" />
+                                    <Ionicons name="search" size={16} color="#ffffff" />
                                     <Text style={styles.primaryBtnText}>Tìm kiếm hồ sơ</Text>
                                 </>
                             )}
                         </Pressable>
                     </View>
-
-                    {/* Kết quả tìm thấy */}
-                    {hasSearched && matchedPatient ? (
-                        <View style={styles.resultCard}>
-                            <View style={styles.matchBadge}>
-                                <Ionicons name="checkmark-circle" size={15} color="#059669" />
-                                <Text style={styles.matchBadgeText}>Tìm thấy hồ sơ phù hợp</Text>
-                            </View>
-
-                            <View style={styles.patientRow}>
-                                <View style={styles.patientAvatar}>
-                                    <Text style={styles.patientAvatarText}>{matchedInitial}</Text>
-                                </View>
-                                <View style={styles.patientInfo}>
-                                    <Text style={styles.patientName}>{matchedPatient.fullName}</Text>
-                                    <Text style={styles.patientCode}>Mã BN: {matchedPatient.patientCode}</Text>
-                                </View>
-                            </View>
-
-                            <View style={styles.detailInset}>
-                                <View style={styles.detailRow}>
-                                    <Text style={styles.detailLabel}>Ngày sinh</Text>
-                                    <Text style={styles.detailValue}>
-                                        {formatDateForDisplay(matchedPatient.dateOfBirth)}
-                                    </Text>
-                                </View>
-                                <View style={styles.detailDivider} />
-                                <View style={styles.detailRow}>
-                                    <Text style={styles.detailLabel}>CCCD / CMND</Text>
-                                    <Text style={styles.detailValue}>
-                                        {matchedPatient.maskedIdentityNumber || 'Chưa cập nhật'}
-                                    </Text>
-                                </View>
-                                <View style={styles.detailDivider} />
-                                <View style={styles.detailRow}>
-                                    <Text style={styles.detailLabel}>Số điện thoại</Text>
-                                    <Text style={styles.detailValue}>
-                                        {matchedPatient.maskedPhoneNumber || 'Chưa cập nhật'}
-                                    </Text>
-                                </View>
-                            </View>
-
-                            <Pressable
-                                onPress={handleConfirmLink}
-                                disabled={isLinking}
-                                style={({ pressed }) => [
-                                    styles.confirmLinkBtn,
-                                    isLinking && styles.disabledBtn,
-                                    pressed && styles.pressed,
-                                ]}
-                                accessibilityRole="button"
-                            >
-                                {isLinking ? (
-                                    <ActivityIndicator size="small" color="#ffffff" />
-                                ) : (
-                                    <>
-                                        <Ionicons name="link" size={17} color="#ffffff" />
-                                        <Text style={styles.primaryBtnText}>Xác nhận liên kết hồ sơ này</Text>
-                                    </>
-                                )}
-                            </Pressable>
-                        </View>
-                    ) : null}
-
-                    {/* Không tìm thấy */}
-                    {hasSearched && !matchedPatient && !errorMessage ? (
-                        <View style={styles.emptyCard}>
-                            <View style={styles.emptyIconBox}>
-                                <Ionicons name="document-text-outline" size={24} color="#1d4ed8" />
-                            </View>
-                            <Text style={styles.emptyTitle}>Không tìm thấy hồ sơ tại quầy</Text>
-                            <Text style={styles.emptyDesc}>
-                                Chưa có hồ sơ chưa liên kết nào khớp thông tin vừa nhập. Bạn có thể tạo hồ sơ bệnh nhân mới ngay bây giờ.
-                            </Text>
-                            <Pressable
-                                onPress={handleCreateInstead}
-                                style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
-                                accessibilityRole="button"
-                            >
-                                <Ionicons name="person-add-outline" size={16} color="#1d4ed8" />
-                                <Text style={styles.secondaryBtnText}>Tạo hồ sơ bệnh nhân mới</Text>
-                            </Pressable>
-                        </View>
-                    ) : null}
-                </ScrollView>
+                </View>
             </KeyboardAvoidingView>
         </Modal>
     );
 });
 
 const styles = StyleSheet.create({
-    root: {
+    overlay: {
         flex: 1,
-        backgroundColor: '#f8fafc',
+        justifyContent: 'center',
+        alignItems: 'center',
+        paddingHorizontal: 18,
+        paddingVertical: 24,
+        backgroundColor: 'rgba(15, 23, 42, 0.48)',
+    },
+    backdrop: {
+        position: 'absolute',
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
+    },
+    dialogCard: {
+        width: '100%',
+        maxWidth: 400,
+        maxHeight: '84%',
+        backgroundColor: '#ffffff',
+        borderRadius: 24,
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
+        overflow: 'hidden',
+        shadowColor: '#0f172a',
+        shadowOffset: { width: 0, height: 12 },
+        shadowOpacity: 0.18,
+        shadowRadius: 22,
+        elevation: 14,
     },
     header: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
         paddingHorizontal: 16,
-        paddingBottom: 12,
+        paddingVertical: 13,
         backgroundColor: '#ffffff',
         borderBottomWidth: 1,
-        borderBottomColor: 'rgba(15, 23, 42, 0.08)',
+        borderBottomColor: '#f1f5f9',
     },
-    backBtn: {
-        width: 38,
-        height: 38,
-        borderRadius: 19,
-        backgroundColor: '#eff6ff',
-        borderWidth: 1,
-        borderColor: '#bfdbfe',
+    headerLeft: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        paddingRight: 8,
+    },
+    headerIconBox: {
+        width: 34,
+        height: 34,
+        borderRadius: 10,
+        backgroundColor: '#E6F1FC',
         alignItems: 'center',
         justifyContent: 'center',
     },
+    headerTitleWrap: {
+        flex: 1,
+    },
     headerTitle: {
-        fontSize: 17,
+        fontSize: 15.5,
         fontWeight: '800',
         color: '#0f172a',
     },
-    headerSpacer: {
-        width: 38,
+    headerSubtitle: {
+        fontSize: 11.5,
+        color: '#64748b',
+        marginTop: 1,
+    },
+    closeBtn: {
+        width: 32,
+        height: 32,
+        borderRadius: 16,
+        backgroundColor: '#f1f5f9',
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     pressed: {
         opacity: 0.78,
     },
     scrollView: {
-        flex: 1,
+        flexGrow: 0,
     },
     scrollContent: {
-        padding: 14,
-        gap: 12,
-    },
-    card: {
-        backgroundColor: '#ffffff',
-        borderRadius: 18,
-        padding: 14,
-        borderWidth: 1,
-        borderColor: 'rgba(15, 23, 42, 0.12)',
+        paddingHorizontal: 16,
+        paddingTop: 12,
+        paddingBottom: 14,
         gap: 10,
-    },
-    cardHeaderRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 10,
-        paddingBottom: 8,
-        borderBottomWidth: 1,
-        borderBottomColor: 'rgba(15, 23, 42, 0.07)',
-    },
-    cardIconBox: {
-        width: 38,
-        height: 38,
-        borderRadius: 12,
-        backgroundColor: '#eff6ff',
-        borderWidth: 1,
-        borderColor: '#bfdbfe',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    cardHeaderText: {
-        flex: 1,
-    },
-    cardTitle: {
-        fontSize: 15.5,
-        fontWeight: '800',
-        color: '#0f172a',
-    },
-    cardSubtitle: {
-        fontSize: 12.5,
-        color: '#64748b',
-        marginTop: 2,
     },
     fieldGroup: {
-        gap: 6,
+        gap: 4,
     },
     label: {
-        fontSize: 13,
-        fontWeight: '700',
-        color: '#334155',
+        fontSize: 12,
+        fontWeight: '600',
+        color: '#475569',
+    },
+    required: {
+        color: '#dc2626',
     },
     inputWrap: {
-        height: 44,
-        borderRadius: 12,
-        backgroundColor: '#f8fafc',
+        height: 40,
+        borderRadius: 10,
+        backgroundColor: '#F7F9FF',
         borderWidth: 1,
-        borderColor: 'rgba(15, 23, 42, 0.14)',
-        paddingHorizontal: 12,
+        borderColor: '#dce3ee',
+        paddingHorizontal: 11,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 10,
+        gap: 9,
     },
     input: {
         flex: 1,
-        fontSize: 14.5,
+        fontSize: 13.5,
         color: '#0f172a',
         paddingVertical: 0,
     },
@@ -507,49 +520,22 @@ const styles = StyleSheet.create({
         backgroundColor: '#fef2f2',
         borderWidth: 1,
         borderColor: '#fecaca',
-        padding: 11,
-        borderRadius: 12,
+        padding: 10,
+        borderRadius: 10,
     },
     errorText: {
         flex: 1,
-        fontSize: 12.5,
-        lineHeight: 18,
+        fontSize: 12,
+        lineHeight: 17,
         color: '#b91c1c',
     },
-    primaryBtn: {
-        height: 46,
-        borderRadius: 12,
-        backgroundColor: '#1d4ed8',
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 7,
-        marginTop: 4,
-    },
-    confirmLinkBtn: {
-        height: 46,
-        borderRadius: 12,
-        backgroundColor: '#059669',
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 7,
-        marginTop: 12,
-    },
-    disabledBtn: {
-        opacity: 0.55,
-    },
-    primaryBtnText: {
-        fontSize: 14.5,
-        fontWeight: '700',
-        color: '#ffffff',
-    },
-    resultCard: {
-        backgroundColor: '#ffffff',
-        borderRadius: 20,
-        padding: 16,
+    resultBox: {
+        backgroundColor: '#F7F9FF',
+        borderRadius: 14,
+        padding: 12,
         borderWidth: 1,
-        borderColor: 'rgba(5, 150, 105, 0.32)',
+        borderColor: '#a7f3d0',
+        marginTop: 2,
     },
     matchBadge: {
         flexDirection: 'row',
@@ -557,15 +543,13 @@ const styles = StyleSheet.create({
         gap: 5,
         alignSelf: 'flex-start',
         backgroundColor: '#ecfdf5',
-        borderWidth: 1,
-        borderColor: '#a7f3d0',
-        paddingHorizontal: 9,
-        paddingVertical: 4,
+        paddingHorizontal: 8,
+        paddingVertical: 3,
         borderRadius: 8,
-        marginBottom: 12,
+        marginBottom: 8,
     },
     matchBadgeText: {
-        fontSize: 11.5,
+        fontSize: 11,
         fontWeight: '700',
         color: '#047857',
     },
@@ -573,102 +557,100 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 10,
-        marginBottom: 12,
+        marginBottom: 8,
     },
     patientAvatar: {
-        width: 44,
-        height: 44,
-        borderRadius: 12,
-        backgroundColor: '#eff6ff',
-        borderWidth: 1,
-        borderColor: '#bfdbfe',
+        width: 38,
+        height: 38,
+        borderRadius: 11,
+        backgroundColor: '#E6F1FC',
         alignItems: 'center',
         justifyContent: 'center',
     },
     patientAvatarText: {
-        fontSize: 17,
+        fontSize: 15,
         fontWeight: '800',
-        color: '#1d4ed8',
+        color: '#005284',
     },
     patientInfo: {
         flex: 1,
     },
     patientName: {
-        fontSize: 16,
+        fontSize: 14.5,
         fontWeight: '800',
         color: '#0f172a',
     },
     patientCode: {
-        fontSize: 12.5,
+        fontSize: 11.5,
         fontWeight: '700',
-        color: '#1d4ed8',
-        marginTop: 2,
+        color: '#005284',
+        marginTop: 1,
     },
     detailInset: {
-        backgroundColor: '#f8fafc',
-        borderRadius: 12,
-        paddingHorizontal: 12,
-        paddingVertical: 4,
+        backgroundColor: '#ffffff',
+        borderRadius: 10,
+        paddingHorizontal: 10,
+        paddingVertical: 2,
         borderWidth: 1,
-        borderColor: 'rgba(15, 23, 42, 0.08)',
+        borderColor: '#e2e8f0',
     },
     detailRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        paddingVertical: 8,
+        paddingVertical: 6,
     },
     detailDivider: {
         height: 1,
-        backgroundColor: 'rgba(15, 23, 42, 0.06)',
+        backgroundColor: '#f1f5f9',
     },
     detailLabel: {
-        fontSize: 12.5,
+        fontSize: 12,
         color: '#64748b',
     },
     detailValue: {
-        fontSize: 13,
+        fontSize: 12.5,
         fontWeight: '700',
         color: '#0f172a',
     },
-    emptyCard: {
-        backgroundColor: '#ffffff',
-        borderRadius: 20,
-        padding: 18,
-        borderWidth: 1,
-        borderColor: 'rgba(15, 23, 42, 0.12)',
-        alignItems: 'center',
-    },
-    emptyIconBox: {
-        width: 48,
-        height: 48,
-        borderRadius: 14,
-        backgroundColor: '#eff6ff',
-        borderWidth: 1,
-        borderColor: '#bfdbfe',
+    confirmLinkBtn: {
+        height: 40,
+        borderRadius: 10,
+        backgroundColor: '#059669',
+        flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        marginBottom: 10,
+        gap: 6,
+        marginTop: 10,
+    },
+    emptyBox: {
+        backgroundColor: '#F7F9FF',
+        borderRadius: 14,
+        padding: 12,
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
+        alignItems: 'center',
+        marginTop: 2,
     },
     emptyTitle: {
-        fontSize: 15,
+        fontSize: 13.5,
         fontWeight: '800',
         color: '#0f172a',
         marginBottom: 4,
     },
     emptyDesc: {
-        fontSize: 13,
-        lineHeight: 19,
+        fontSize: 12,
+        lineHeight: 17,
         color: '#475569',
         textAlign: 'center',
-        marginBottom: 14,
+        marginBottom: 10,
     },
     secondaryBtn: {
-        height: 44,
-        paddingHorizontal: 18,
-        borderRadius: 12,
-        borderWidth: 1.2,
-        borderColor: '#1d4ed8',
+        height: 38,
+        paddingHorizontal: 14,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: '#005284',
         backgroundColor: '#ffffff',
         flexDirection: 'row',
         alignItems: 'center',
@@ -676,8 +658,48 @@ const styles = StyleSheet.create({
         gap: 6,
     },
     secondaryBtnText: {
+        fontSize: 12.5,
+        fontWeight: '700',
+        color: '#005284',
+    },
+    footerActions: {
+        flexDirection: 'row',
+        gap: 10,
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+        backgroundColor: '#ffffff',
+        borderTopWidth: 1,
+        borderTopColor: '#f1f5f9',
+    },
+    cancelBtn: {
+        flex: 1,
+        height: 42,
+        borderRadius: 12,
+        backgroundColor: '#f1f5f9',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    cancelBtnText: {
         fontSize: 13.5,
         fontWeight: '700',
-        color: '#1d4ed8',
+        color: '#475569',
+    },
+    submitBtn: {
+        flex: 1.8,
+        height: 42,
+        borderRadius: 12,
+        backgroundColor: '#005284',
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 6,
+    },
+    primaryBtnText: {
+        fontSize: 13.5,
+        fontWeight: '700',
+        color: '#ffffff',
+    },
+    disabledBtn: {
+        opacity: 0.6,
     },
 });
