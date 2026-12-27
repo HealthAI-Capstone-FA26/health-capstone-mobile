@@ -7,10 +7,19 @@ import {
   Pressable,
   ActivityIndicator,
   StyleSheet,
+  TextInput,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
   patientRecordsService,
+  parseAllergyText,
+  serializeAllergyGroups,
+  type AllergyGroupKey,
+  type AllergyGroups,
+  type MedicalHistoryType,
+  type MedicalHistoryStatus,
   type PatientRecordFeature,
   type ConsentRecord,
   type InvoiceRecord,
@@ -21,6 +30,7 @@ import {
   formatShortDateVi,
   openMedicalDocument,
 } from '@/components/results/results-utils';
+import { isoToDmyDate, dmyToIsoDate } from './patient-utils';
 
 interface PatientRecordsModalProps {
   visible: boolean;
@@ -108,6 +118,53 @@ const getSeverityMeta = (severity?: string) => {
   }
 };
 
+const ALLERGY_GROUP_LIST: {
+  key: AllergyGroupKey;
+  label: string;
+  placeholder: string;
+  bg: string;
+  color: string;
+}[] = [
+  { key: 'DRUG', label: 'Thuốc', placeholder: 'VD: Penicillin, Aspirin...', bg: '#FFF0F3', color: '#BE123C' },
+  { key: 'FOOD', label: 'Thực phẩm', placeholder: 'VD: Tôm, cua, đậu phộng...', bg: '#FEF3C7', color: '#B45309' },
+  { key: 'ENVIRONMENT', label: 'Môi trường', placeholder: 'VD: Phấn hoa, lông mèo...', bg: '#E0F2FE', color: '#0369A1' },
+  { key: 'OTHER', label: 'Khác', placeholder: 'VD: Cao su, hóa chất...', bg: '#F3EEFF', color: '#6D28D9' },
+];
+
+const EMPTY_ALLERGY_GROUPS = (): AllergyGroups => ({
+  DRUG: [],
+  FOOD: [],
+  ENVIRONMENT: [],
+  OTHER: [],
+});
+
+const HISTORY_TYPE_LIST: {
+  key: MedicalHistoryType;
+  label: string;
+  bg: string;
+  color: string;
+}[] = [
+  { key: 'chronic_disease', label: 'Bệnh mạn tính', bg: '#F3EEFF', color: '#6D28D9' },
+  { key: 'cardiac_procedure', label: 'Can thiệp tim mạch', bg: '#FFF0F3', color: '#BE123C' },
+  { key: 'surgery', label: 'Phẫu thuật', bg: '#E0F2FE', color: '#0369A1' },
+  { key: 'family_history', label: 'Tiền sử gia đình', bg: '#FEF3C7', color: '#B45309' },
+  { key: 'risk_factor', label: 'Yếu tố nguy cơ', bg: '#E6F7EE', color: '#0F9D58' },
+];
+
+const HISTORY_STATUS_LIST: { key: MedicalHistoryStatus; label: string }[] = [
+  { key: 'active', label: 'Đang theo dõi' },
+  { key: 'resolved', label: 'Đã khỏi' },
+  { key: 'inactive', label: 'Không hoạt động' },
+];
+
+const getHistoryTypeMeta = (type?: string) =>
+  HISTORY_TYPE_LIST.find((t) => t.key === type) || {
+    key: 'chronic_disease' as MedicalHistoryType,
+    label: 'Bệnh nền',
+    bg: '#f1f5f9',
+    color: '#475569',
+  };
+
 const getHistoryStatusMeta = (status?: string) => {
   switch ((status || '').toLowerCase()) {
     case 'resolved':
@@ -130,6 +187,46 @@ export const PatientRecordsModal = memo(function PatientRecordsModal({
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [openingPdfId, setOpeningPdfId] = useState<string | null>(null);
+
+  // Allergy add / edit inline state
+  const [allergyEditorMode, setAllergyEditorMode] = useState<'create' | 'edit' | null>(null);
+  const [editingAllergyId, setEditingAllergyId] = useState<string | null>(null);
+  const [draftGroups, setDraftGroups] = useState<AllergyGroups>(EMPTY_ALLERGY_GROUPS);
+  const [selectedGroup, setSelectedGroup] = useState<AllergyGroupKey>('DRUG');
+  const [draftInput, setDraftInput] = useState('');
+  const [isSavingAllergy, setIsSavingAllergy] = useState(false);
+  const [editorError, setEditorError] = useState<string | null>(null);
+
+  // Medical history add / edit inline state
+  const [historyEditorMode, setHistoryEditorMode] = useState<'create' | 'edit' | null>(null);
+  const [editingHistoryId, setEditingHistoryId] = useState<string | null>(null);
+  const [historyType, setHistoryType] = useState<MedicalHistoryType>('chronic_disease');
+  const [conditionName, setConditionName] = useState('');
+  const [onsetDate, setOnsetDate] = useState('');
+  const [historyNotes, setHistoryNotes] = useState('');
+  const [historyStatus, setHistoryStatus] = useState<MedicalHistoryStatus>('active');
+  const [isSavingHistory, setIsSavingHistory] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+
+  const resetAllergyEditor = useCallback(() => {
+    setAllergyEditorMode(null);
+    setEditingAllergyId(null);
+    setDraftGroups(EMPTY_ALLERGY_GROUPS());
+    setSelectedGroup('DRUG');
+    setDraftInput('');
+    setEditorError(null);
+  }, []);
+
+  const resetHistoryEditor = useCallback(() => {
+    setHistoryEditorMode(null);
+    setEditingHistoryId(null);
+    setHistoryType('chronic_disease');
+    setConditionName('');
+    setOnsetDate('');
+    setHistoryNotes('');
+    setHistoryStatus('active');
+    setHistoryError(null);
+  }, []);
 
   const loadData = useCallback(async () => {
     if (!feature) return;
@@ -169,9 +266,169 @@ export const PatientRecordsModal = memo(function PatientRecordsModal({
 
   useEffect(() => {
     if (visible && feature) {
+      resetAllergyEditor();
+      resetHistoryEditor();
       loadData();
     }
-  }, [visible, feature, loadData]);
+  }, [visible, feature, loadData, resetAllergyEditor, resetHistoryEditor]);
+
+  const openCreateHistory = () => {
+    setHistoryEditorMode('create');
+    setEditingHistoryId(null);
+    setHistoryType('chronic_disease');
+    setConditionName('');
+    setOnsetDate('');
+    setHistoryNotes('');
+    setHistoryStatus('active');
+    setHistoryError(null);
+  };
+
+  const openEditHistory = (record: PatientMedicalHistoryRecord) => {
+    const id = record.historyId || record.medicalHistoryId || null;
+    if (!id) return;
+    const validType = HISTORY_TYPE_LIST.some((t) => t.key === record.historyType)
+      ? (record.historyType as MedicalHistoryType)
+      : 'chronic_disease';
+    const validStatus = HISTORY_STATUS_LIST.some((s) => s.key === record.status)
+      ? (record.status as MedicalHistoryStatus)
+      : 'active';
+    setHistoryEditorMode('edit');
+    setEditingHistoryId(id);
+    setHistoryType(validType);
+    setConditionName(record.conditionName || record.diseaseName || '');
+    setOnsetDate(isoToDmyDate(record.onsetDate));
+    setHistoryNotes(record.notes || '');
+    setHistoryStatus(validStatus);
+    setHistoryError(null);
+  };
+
+  const handleSaveHistory = async () => {
+    if (!patientId) return;
+    const cleanName = conditionName.trim();
+    if (!cleanName) {
+      setHistoryError('Vui lòng nhập tên bệnh lý hoặc tiền sử.');
+      return;
+    }
+
+    const cleanDate = onsetDate.trim();
+    const isoOnsetDate = cleanDate ? dmyToIsoDate(cleanDate) : null;
+    if (cleanDate && !isoOnsetDate) {
+      setHistoryError('Ngày phát hiện cần đúng định dạng DD-MM-YYYY (VD: 15-05-2022).');
+      return;
+    }
+
+    setIsSavingHistory(true);
+    setHistoryError(null);
+    try {
+      if (historyEditorMode === 'edit' && editingHistoryId) {
+        await patientRecordsService.updateMedicalHistory(patientId, editingHistoryId, {
+          historyType,
+          conditionName: cleanName,
+          onsetDate: isoOnsetDate || null,
+          notes: historyNotes.trim() || null,
+          status: historyStatus,
+        });
+      } else {
+        await patientRecordsService.createMedicalHistory(patientId, {
+          historyType,
+          conditionName: cleanName,
+          ...(isoOnsetDate ? { onsetDate: isoOnsetDate } : {}),
+          ...(historyNotes.trim() ? { notes: historyNotes.trim() } : {}),
+        });
+      }
+      resetHistoryEditor();
+      await loadData();
+    } catch (err: any) {
+      if (err?.status === 403) {
+        setHistoryError('Tài khoản hiện chưa được máy chủ cấp quyền thêm/sửa tiền sử bệnh.');
+      } else {
+        setHistoryError(err?.message || 'Không thể lưu tiền sử bệnh lúc này.');
+      }
+    } finally {
+      setIsSavingHistory(false);
+    }
+  };
+
+  const openCreateAllergy = () => {
+    setAllergyEditorMode('create');
+    setEditingAllergyId(null);
+    setDraftGroups(EMPTY_ALLERGY_GROUPS());
+    setSelectedGroup('DRUG');
+    setDraftInput('');
+    setEditorError(null);
+  };
+
+  const openEditAllergy = (record: PatientAllergyRecord) => {
+    const parsed = parseAllergyText(
+      record.allergyText || record.allergenName || record.substance || ''
+    );
+    setAllergyEditorMode('edit');
+    setEditingAllergyId(record.allergyId);
+    setDraftGroups(parsed);
+    const firstNonEmpty = ALLERGY_GROUP_LIST.find((g) => parsed[g.key].length > 0)?.key || 'DRUG';
+    setSelectedGroup(firstNonEmpty);
+    setDraftInput('');
+    setEditorError(null);
+  };
+
+  const mergeInputIntoGroups = (base: AllergyGroups, group: AllergyGroupKey, raw: string): AllergyGroups => {
+    const parts = raw
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parts.length === 0) return base;
+    const nextList = [...base[group]];
+    for (const part of parts) {
+      if (!nextList.some((x) => x.toLowerCase() === part.toLowerCase())) {
+        nextList.push(part);
+      }
+    }
+    return { ...base, [group]: nextList };
+  };
+
+  const handleAddAllergyChip = () => {
+    if (!draftInput.trim()) return;
+    setDraftGroups((prev) => mergeInputIntoGroups(prev, selectedGroup, draftInput));
+    setDraftInput('');
+    setEditorError(null);
+  };
+
+  const handleRemoveAllergyChip = (group: AllergyGroupKey, value: string) => {
+    setDraftGroups((prev) => ({
+      ...prev,
+      [group]: prev[group].filter((x) => x !== value),
+    }));
+  };
+
+  const handleSaveAllergy = async () => {
+    if (!patientId) return;
+    const merged = mergeInputIntoGroups(draftGroups, selectedGroup, draftInput);
+    const serialized = serializeAllergyGroups(merged);
+    if (!serialized) {
+      setEditorError('Vui lòng nhập ít nhất một dị ứng trước khi lưu.');
+      return;
+    }
+
+    setIsSavingAllergy(true);
+    setEditorError(null);
+    try {
+      if (allergyEditorMode === 'edit' && editingAllergyId) {
+        await patientRecordsService.updateAllergy(patientId, editingAllergyId, serialized);
+      } else {
+        await patientRecordsService.createAllergy(patientId, serialized);
+      }
+      resetAllergyEditor();
+      await loadData();
+    } catch (err: any) {
+      if (err?.status === 403) {
+        setEditorError('Tài khoản hiện chưa được máy chủ cấp quyền thêm/sửa dị ứng.');
+      } else {
+        setEditorError(err?.message || 'Không thể lưu thông tin dị ứng lúc này.');
+      }
+    } finally {
+      setIsSavingAllergy(false);
+    }
+  };
 
   const handleOpenInvoicePdf = async (inv: InvoiceRecord) => {
     setOpeningPdfId(inv.invoiceId);
@@ -197,7 +454,10 @@ export const PatientRecordsModal = memo(function PatientRecordsModal({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView
+        style={styles.overlay}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
         <Pressable style={styles.backdrop} onPress={onClose} />
 
         <View style={styles.dialogCard}>
@@ -227,8 +487,211 @@ export const PatientRecordsModal = memo(function PatientRecordsModal({
             style={styles.scrollView}
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
           >
-            {isLoading ? (
+            {feature === 'patient_allergies' && allergyEditorMode ? (
+              <View style={styles.editorBox}>
+                <Text style={styles.editorTitle}>
+                  {allergyEditorMode === 'edit' ? 'Cập nhật dị ứng' : 'Thêm dị ứng mới'}
+                </Text>
+
+                <View style={styles.groupChipsRow}>
+                  {ALLERGY_GROUP_LIST.map((g) => {
+                    const active = selectedGroup === g.key;
+                    return (
+                      <Pressable
+                        key={g.key}
+                        onPress={() => setSelectedGroup(g.key)}
+                        style={[
+                          styles.groupTab,
+                          active && { backgroundColor: g.bg, borderColor: g.color },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.groupTabText,
+                            active && { color: g.color, fontWeight: '800' },
+                          ]}
+                        >
+                          {g.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                <View style={styles.inputRow}>
+                  <TextInput
+                    style={styles.textInput}
+                    value={draftInput}
+                    onChangeText={(t) => {
+                      setDraftInput(t);
+                      if (editorError) setEditorError(null);
+                    }}
+                    placeholder={
+                      ALLERGY_GROUP_LIST.find((g) => g.key === selectedGroup)?.placeholder ||
+                      'Nhập tên dị ứng...'
+                    }
+                    placeholderTextColor="#94a3b8"
+                    returnKeyType="done"
+                    onSubmitEditing={handleAddAllergyChip}
+                  />
+                  <Pressable
+                    onPress={handleAddAllergyChip}
+                    style={({ pressed }) => [styles.addChipBtn, pressed && styles.pressed]}
+                  >
+                    <Ionicons name="add" size={18} color="#ffffff" />
+                  </Pressable>
+                </View>
+                <Text style={styles.inputHint}>
+                  Nhập nhiều mục ngăn cách bởi dấu phẩy (,), bấm + để thêm vào danh sách.
+                </Text>
+
+                {ALLERGY_GROUP_LIST.some((g) => draftGroups[g.key].length > 0) ? (
+                  <View style={styles.draftGroupsWrap}>
+                    {ALLERGY_GROUP_LIST.map((g) => {
+                      const list = draftGroups[g.key];
+                      if (list.length === 0) return null;
+                      return (
+                        <View key={g.key} style={styles.allergyGroupBlock}>
+                          <Text style={[styles.allergyGroupLabel, { color: g.color }]}>
+                            {g.label}
+                          </Text>
+                          <View style={styles.tagWrap}>
+                            {list.map((tag) => (
+                              <Pressable
+                                key={`${g.key}-${tag}`}
+                                onPress={() => handleRemoveAllergyChip(g.key, tag)}
+                                style={[styles.allergyTag, { backgroundColor: g.bg }]}
+                              >
+                                <Text style={[styles.allergyTagText, { color: g.color }]}>
+                                  {tag}
+                                </Text>
+                                <Ionicons name="close-circle" size={14} color={g.color} />
+                              </Pressable>
+                            ))}
+                          </View>
+                        </View>
+                      );
+                    })}
+                  </View>
+                ) : null}
+
+                {editorError ? (
+                  <View style={styles.errorBox}>
+                    <Ionicons name="alert-circle" size={16} color="#dc2626" />
+                    <Text style={styles.errorText}>{editorError}</Text>
+                  </View>
+                ) : null}
+              </View>
+            ) : feature === 'patient_medical_history' && historyEditorMode ? (
+              <View style={styles.editorBox}>
+                <Text style={styles.editorTitle}>
+                  {historyEditorMode === 'edit' ? 'Cập nhật tiền sử bệnh' : 'Thêm tiền sử bệnh nền'}
+                </Text>
+
+                <Text style={styles.fieldLabel}>Phân loại</Text>
+                <View style={styles.groupChipsRow}>
+                  {HISTORY_TYPE_LIST.map((t) => {
+                    const active = historyType === t.key;
+                    return (
+                      <Pressable
+                        key={t.key}
+                        onPress={() => setHistoryType(t.key)}
+                        style={[
+                          styles.groupTab,
+                          active && { backgroundColor: t.bg, borderColor: t.color },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.groupTabText,
+                            active && { color: t.color, fontWeight: '800' },
+                          ]}
+                        >
+                          {t.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                <Text style={styles.fieldLabel}>Tên bệnh lý / tiền sử *</Text>
+                <TextInput
+                  style={styles.textInput}
+                  value={conditionName}
+                  onChangeText={(t) => {
+                    setConditionName(t);
+                    if (historyError) setHistoryError(null);
+                  }}
+                  placeholder="VD: Tăng huyết áp, Đái tháo đường type 2..."
+                  placeholderTextColor="#94a3b8"
+                />
+
+                <Text style={styles.fieldLabel}>Ngày phát hiện (tùy chọn)</Text>
+                <TextInput
+                  style={styles.textInput}
+                  value={onsetDate}
+                  onChangeText={(t) => {
+                    setOnsetDate(t);
+                    if (historyError) setHistoryError(null);
+                  }}
+                  placeholder="DD-MM-YYYY (VD: 15-05-2022)"
+                  placeholderTextColor="#94a3b8"
+                  keyboardType="numbers-and-punctuation"
+                  maxLength={10}
+                />
+
+                <Text style={styles.fieldLabel}>Ghi chú (tùy chọn)</Text>
+                <TextInput
+                  style={[styles.textInput, styles.textArea]}
+                  value={historyNotes}
+                  onChangeText={setHistoryNotes}
+                  placeholder="Thuốc đang dùng, mức độ kiểm soát..."
+                  placeholderTextColor="#94a3b8"
+                  multiline
+                  textAlignVertical="top"
+                />
+
+                {historyEditorMode === 'edit' ? (
+                  <>
+                    <Text style={styles.fieldLabel}>Trạng thái theo dõi</Text>
+                    <View style={styles.groupChipsRow}>
+                      {HISTORY_STATUS_LIST.map((s) => {
+                        const active = historyStatus === s.key;
+                        const stMeta = getHistoryStatusMeta(s.key);
+                        return (
+                          <Pressable
+                            key={s.key}
+                            onPress={() => setHistoryStatus(s.key)}
+                            style={[
+                              styles.groupTab,
+                              active && { backgroundColor: stMeta.bg, borderColor: stMeta.color },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.groupTabText,
+                                active && { color: stMeta.color, fontWeight: '800' },
+                              ]}
+                            >
+                              {s.label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </>
+                ) : null}
+
+                {historyError ? (
+                  <View style={styles.errorBox}>
+                    <Ionicons name="alert-circle" size={16} color="#dc2626" />
+                    <Text style={styles.errorText}>{historyError}</Text>
+                  </View>
+                ) : null}
+              </View>
+            ) : isLoading ? (
               <View style={styles.centerBox}>
                 <ActivityIndicator size="small" color="#005284" />
                 <Text style={styles.stateText}>Đang tải dữ liệu...</Text>
@@ -358,40 +821,110 @@ export const PatientRecordsModal = memo(function PatientRecordsModal({
 
                 if (feature === 'patient_allergies') {
                   const al = raw as PatientAllergyRecord;
-                  const sev = getSeverityMeta(al.severity);
+                  const parsed = parseAllergyText(al.allergyText);
+                  const hasParsedGroups = ALLERGY_GROUP_LIST.some(
+                    (g) => parsed[g.key].length > 0
+                  );
+                  const isCurrent = idx === 0;
                   return (
                     <View key={al.allergyId || idx} style={styles.itemCard}>
                       <View style={styles.itemTopRow}>
-                        <Text style={styles.itemTitle}>
-                          {al.allergenName || al.substance || 'Dị nguyên'}
-                        </Text>
-                        <View style={[styles.pill, { backgroundColor: sev.bg }]}>
-                          <Text style={[styles.pillText, { color: sev.color }]}>
-                            Mức độ: {sev.label}
+                        <View style={styles.allergyCardHeaderLeft}>
+                          <View
+                            style={[
+                              styles.pill,
+                              { backgroundColor: isCurrent ? '#FFF0F3' : '#f1f5f9' },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.pillText,
+                                { color: isCurrent ? '#BE123C' : '#475569' },
+                              ]}
+                            >
+                              {isCurrent ? 'Hiện tại' : 'Lịch sử'}
+                            </Text>
+                          </View>
+                          <Text style={styles.itemMeta}>
+                            {formatShortDateVi(al.recordedAt || al.createdAt)}
                           </Text>
                         </View>
+                        <Pressable
+                          onPress={() => openEditAllergy(al)}
+                          style={({ pressed }) => [
+                            styles.editBtn,
+                            pressed && styles.pressed,
+                          ]}
+                        >
+                          <Ionicons name="create-outline" size={14} color="#005284" />
+                          <Text style={styles.editBtnText}>Sửa</Text>
+                        </Pressable>
                       </View>
-                      {al.reaction ? (
-                        <Text style={styles.itemBody}>Phản ứng: {al.reaction}</Text>
-                      ) : null}
-                      {al.notes ? (
-                        <Text style={styles.itemMeta}>Ghi chú: {al.notes}</Text>
-                      ) : null}
+
+                      {hasParsedGroups ? (
+                        <View style={styles.draftGroupsWrap}>
+                          {ALLERGY_GROUP_LIST.map((g) => {
+                            const list = parsed[g.key];
+                            if (list.length === 0) return null;
+                            return (
+                              <View key={g.key} style={styles.allergyGroupBlock}>
+                                <Text style={[styles.allergyGroupLabel, { color: g.color }]}>
+                                  {g.label}
+                                </Text>
+                                <View style={styles.tagWrap}>
+                                  {list.map((tag) => (
+                                    <View
+                                      key={`${g.key}-${tag}`}
+                                      style={[styles.allergyTag, { backgroundColor: g.bg }]}
+                                    >
+                                      <Text style={[styles.allergyTagText, { color: g.color }]}>
+                                        {tag}
+                                      </Text>
+                                    </View>
+                                  ))}
+                                </View>
+                              </View>
+                            );
+                          })}
+                        </View>
+                      ) : (
+                        <Text style={styles.itemBody}>
+                          {al.allergyText || al.allergenName || al.substance || 'Chưa có chi tiết'}
+                        </Text>
+                      )}
                     </View>
                   );
                 }
 
                 const mh = raw as PatientMedicalHistoryRecord;
                 const st = getHistoryStatusMeta(mh.status);
+                const typeMeta = getHistoryTypeMeta(mh.historyType);
                 return (
                   <View
                     key={mh.historyId || mh.medicalHistoryId || idx}
                     style={styles.itemCard}
                   >
                     <View style={styles.itemTopRow}>
-                      <Text style={styles.itemTitle}>
+                      <Text style={styles.itemTitle} numberOfLines={2}>
                         {mh.conditionName || mh.diseaseName || 'Tiền sử bệnh'}
                       </Text>
+                      <Pressable
+                        onPress={() => openEditHistory(mh)}
+                        style={({ pressed }) => [
+                          styles.editBtn,
+                          pressed && styles.pressed,
+                        ]}
+                      >
+                        <Ionicons name="create-outline" size={14} color="#005284" />
+                        <Text style={styles.editBtnText}>Sửa</Text>
+                      </Pressable>
+                    </View>
+                    <View style={styles.groupChipsRow}>
+                      <View style={[styles.pill, { backgroundColor: typeMeta.bg }]}>
+                        <Text style={[styles.pillText, { color: typeMeta.color }]}>
+                          {typeMeta.label}
+                        </Text>
+                      </View>
                       <View style={[styles.pill, { backgroundColor: st.bg }]}>
                         <Text style={[styles.pillText, { color: st.color }]}>
                           {st.label}
@@ -399,8 +932,9 @@ export const PatientRecordsModal = memo(function PatientRecordsModal({
                       </View>
                     </View>
                     <Text style={styles.itemMeta}>
-                      {mh.icdCode ? `ICD: ${mh.icdCode} • ` : ''}
-                      Ghi nhận: {formatShortDateVi(mh.diagnosedDate || mh.onsetDate || mh.createdAt)}
+                      {mh.onsetDate
+                        ? `Phát hiện: ${formatShortDateVi(mh.onsetDate)}`
+                        : `Ghi nhận: ${formatShortDateVi(mh.recordedAt || mh.diagnosedDate || mh.createdAt)}`}
                     </Text>
                     {mh.notes ? <Text style={styles.itemBody}>{mh.notes}</Text> : null}
                   </View>
@@ -410,15 +944,111 @@ export const PatientRecordsModal = memo(function PatientRecordsModal({
           </ScrollView>
 
           <View style={styles.footer}>
-            <Pressable
-              onPress={onClose}
-              style={({ pressed }) => [styles.doneBtn, pressed && styles.pressed]}
-            >
-              <Text style={styles.doneBtnText}>Đóng</Text>
-            </Pressable>
+            {feature === 'patient_allergies' && allergyEditorMode ? (
+              <View style={styles.footerRow}>
+                <Pressable
+                  onPress={resetAllergyEditor}
+                  disabled={isSavingAllergy}
+                  style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
+                >
+                  <Text style={styles.secondaryBtnText}>Hủy</Text>
+                </Pressable>
+                <Pressable
+                  onPress={handleSaveAllergy}
+                  disabled={isSavingAllergy}
+                  style={({ pressed }) => [
+                    styles.doneBtn,
+                    styles.footerPrimaryFlex,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  {isSavingAllergy ? (
+                    <ActivityIndicator size="small" color="#ffffff" />
+                  ) : (
+                    <Text style={styles.doneBtnText}>
+                      {allergyEditorMode === 'edit' ? 'Cập nhật' : 'Lưu dị ứng'}
+                    </Text>
+                  )}
+                </Pressable>
+              </View>
+            ) : feature === 'patient_allergies' && patientId ? (
+              <View style={styles.footerRow}>
+                <Pressable
+                  onPress={onClose}
+                  style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
+                >
+                  <Text style={styles.secondaryBtnText}>Đóng</Text>
+                </Pressable>
+                <Pressable
+                  onPress={openCreateAllergy}
+                  style={({ pressed }) => [
+                    styles.doneBtn,
+                    styles.footerPrimaryFlex,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Ionicons name="add-circle-outline" size={16} color="#ffffff" />
+                  <Text style={styles.doneBtnText}>Thêm dị ứng</Text>
+                </Pressable>
+              </View>
+            ) : feature === 'patient_medical_history' && historyEditorMode ? (
+              <View style={styles.footerRow}>
+                <Pressable
+                  onPress={resetHistoryEditor}
+                  disabled={isSavingHistory}
+                  style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
+                >
+                  <Text style={styles.secondaryBtnText}>Hủy</Text>
+                </Pressable>
+                <Pressable
+                  onPress={handleSaveHistory}
+                  disabled={isSavingHistory}
+                  style={({ pressed }) => [
+                    styles.doneBtn,
+                    styles.footerPrimaryFlex,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  {isSavingHistory ? (
+                    <ActivityIndicator size="small" color="#ffffff" />
+                  ) : (
+                    <Text style={styles.doneBtnText}>
+                      {historyEditorMode === 'edit' ? 'Cập nhật' : 'Lưu tiền sử'}
+                    </Text>
+                  )}
+                </Pressable>
+              </View>
+            ) : feature === 'patient_medical_history' && patientId ? (
+              <View style={styles.footerRow}>
+                <Pressable
+                  onPress={onClose}
+                  style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
+                >
+                  <Text style={styles.secondaryBtnText}>Đóng</Text>
+                </Pressable>
+                <Pressable
+                  onPress={openCreateHistory}
+                  style={({ pressed }) => [
+                    styles.doneBtn,
+                    styles.footerPrimaryFlex,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Ionicons name="add-circle-outline" size={16} color="#ffffff" />
+                  <Text style={styles.doneBtnText}>Thêm tiền sử</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <Pressable
+                onPress={onClose}
+                style={({ pressed }) => [styles.doneBtn, pressed && styles.pressed]}
+              >
+                <Text style={styles.doneBtnText}>Đóng</Text>
+              </Pressable>
+            )}
           </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 });
@@ -636,6 +1266,8 @@ const styles = StyleSheet.create({
     height: 42,
     borderRadius: 12,
     backgroundColor: '#005284',
+    flexDirection: 'row',
+    gap: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -643,5 +1275,135 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '700',
     color: '#ffffff',
+  },
+  footerRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  footerPrimaryFlex: {
+    flex: 1.4,
+  },
+  secondaryBtn: {
+    flex: 1,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: '#f1f5f9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryBtnText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  allergyCardHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  editBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 8,
+    backgroundColor: '#E6F1FC',
+  },
+  editBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#005284',
+  },
+  editorBox: {
+    gap: 10,
+  },
+  editorTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#0f172a',
+  },
+  fieldLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#334155',
+    marginTop: 2,
+  },
+  textArea: {
+    height: 76,
+    paddingTop: 10,
+  },
+  groupChipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  groupTab: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    backgroundColor: '#f8fafc',
+  },
+  groupTabText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#475569',
+  },
+  inputRow: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+  },
+  textInput: {
+    flex: 1,
+    height: 42,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    backgroundColor: '#ffffff',
+    paddingHorizontal: 12,
+    fontSize: 13.5,
+    color: '#0f172a',
+  },
+  addChipBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: '#005284',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inputHint: {
+    fontSize: 11.5,
+    color: '#64748b',
+  },
+  draftGroupsWrap: {
+    gap: 8,
+  },
+  allergyGroupBlock: {
+    gap: 4,
+  },
+  allergyGroupLabel: {
+    fontSize: 11.5,
+    fontWeight: '800',
+  },
+  tagWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  allergyTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  allergyTagText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
 });

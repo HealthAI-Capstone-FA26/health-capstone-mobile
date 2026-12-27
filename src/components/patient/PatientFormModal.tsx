@@ -185,7 +185,7 @@ export const PatientFormModal = React.memo(function PatientFormModal({
                                     style={styles.input}
                                     value={form.dateOfBirth}
                                     onChangeText={(v) => updateField('dateOfBirth', v)}
-                                    placeholder="YYYY-MM-DD"
+                                    placeholder="DD-MM-YYYY"
                                     placeholderTextColor="#94a3b8"
                                     maxLength={10}
                                     keyboardType="numbers-and-punctuation"

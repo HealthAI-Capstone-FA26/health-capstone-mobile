@@ -46,8 +46,13 @@ export interface InvoiceRecord {
   pdfUrl?: string | null;
 }
 
+export type AllergyGroupKey = 'DRUG' | 'FOOD' | 'ENVIRONMENT' | 'OTHER';
+
+export type AllergyGroups = Record<AllergyGroupKey, string[]>;
+
 export interface PatientAllergyRecord {
   allergyId: string;
+  allergyText?: string;
   allergenName?: string;
   substance?: string;
   allergenType?: string;
@@ -59,17 +64,85 @@ export interface PatientAllergyRecord {
   createdAt?: string;
 }
 
+const ALLERGY_GROUP_ORDER: AllergyGroupKey[] = ['DRUG', 'FOOD', 'ENVIRONMENT', 'OTHER'];
+
+export function parseAllergyText(raw?: string | null): AllergyGroups {
+  const groups: AllergyGroups = { DRUG: [], FOOD: [], ENVIRONMENT: [], OTHER: [] };
+  if (!raw || !raw.trim()) return groups;
+
+  for (const segment of raw.split(';')) {
+    const trimmed = segment.trim();
+    if (!trimmed) continue;
+    const match = trimmed.match(/^\[([A-Z_]+)\]\s*(.*)$/i);
+    let key: AllergyGroupKey = 'OTHER';
+    let body = trimmed;
+    if (match) {
+      const tag = match[1].toUpperCase();
+      key = ALLERGY_GROUP_ORDER.includes(tag as AllergyGroupKey)
+        ? (tag as AllergyGroupKey)
+        : 'OTHER';
+      body = match[2].trim();
+    }
+    const items = body
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    for (const item of items) {
+      if (!groups[key].some((x) => x.toLowerCase() === item.toLowerCase())) {
+        groups[key].push(item);
+      }
+    }
+  }
+
+  return groups;
+}
+
+export function serializeAllergyGroups(groups: AllergyGroups): string {
+  return ALLERGY_GROUP_ORDER.map((key) => {
+    const cleaned = groups[key].map((s) => s.trim()).filter(Boolean);
+    return cleaned.length > 0 ? `[${key}] ${cleaned.join(', ')}` : '';
+  })
+    .filter(Boolean)
+    .join('; ');
+}
+
+export type MedicalHistoryType =
+  | 'chronic_disease'
+  | 'surgery'
+  | 'family_history'
+  | 'cardiac_procedure'
+  | 'risk_factor';
+
+export type MedicalHistoryStatus = 'active' | 'resolved' | 'inactive';
+
 export interface PatientMedicalHistoryRecord {
   historyId?: string;
   medicalHistoryId?: string;
+  historyType?: MedicalHistoryType | string;
   conditionName?: string;
   diseaseName?: string;
   icdCode?: string | null;
-  status?: string;
+  status?: MedicalHistoryStatus | string;
   diagnosedDate?: string | null;
   onsetDate?: string | null;
+  recordedAt?: string | null;
   notes?: string | null;
   createdAt?: string;
+}
+
+export interface CreateMedicalHistoryPayload {
+  historyType: MedicalHistoryType;
+  conditionName: string;
+  onsetDate?: string;
+  notes?: string;
+}
+
+export interface UpdateMedicalHistoryPayload {
+  historyType?: MedicalHistoryType;
+  conditionName?: string;
+  onsetDate?: string | null;
+  notes?: string | null;
+  status?: MedicalHistoryStatus;
 }
 
 const unwrapList = <T,>(res: any): T[] => {
@@ -111,6 +184,33 @@ export const patientRecordsService = {
     return unwrapList<PatientAllergyRecord>(res);
   },
 
+  async createAllergy(
+    patientId: string,
+    allergyText: string
+  ): Promise<PatientAllergyRecord> {
+    return apiFetch<PatientAllergyRecord>(
+      `/patients/${encodeURIComponent(patientId)}/allergies`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ allergyText }),
+      }
+    );
+  },
+
+  async updateAllergy(
+    patientId: string,
+    allergyId: string,
+    allergyText: string
+  ): Promise<PatientAllergyRecord> {
+    return apiFetch<PatientAllergyRecord>(
+      `/patients/${encodeURIComponent(patientId)}/allergies/${encodeURIComponent(allergyId)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ allergyText }),
+      }
+    );
+  },
+
   async getMedicalHistory(
     patientId: string
   ): Promise<PatientMedicalHistoryRecord[]> {
@@ -119,5 +219,32 @@ export const patientRecordsService = {
       { method: 'GET' }
     );
     return unwrapList<PatientMedicalHistoryRecord>(res);
+  },
+
+  async createMedicalHistory(
+    patientId: string,
+    payload: CreateMedicalHistoryPayload
+  ): Promise<PatientMedicalHistoryRecord> {
+    return apiFetch<PatientMedicalHistoryRecord>(
+      `/patients/${encodeURIComponent(patientId)}/medical-history`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  async updateMedicalHistory(
+    patientId: string,
+    historyId: string,
+    payload: UpdateMedicalHistoryPayload
+  ): Promise<PatientMedicalHistoryRecord> {
+    return apiFetch<PatientMedicalHistoryRecord>(
+      `/patients/${encodeURIComponent(patientId)}/medical-history/${encodeURIComponent(historyId)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }
+    );
   },
 };
