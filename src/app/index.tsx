@@ -26,6 +26,7 @@ import {
   appointmentService,
   type AppointmentItem,
 } from '@/services/appointment.service';
+import { syncAppointmentReminders } from '@/services/appointment-reminder.service';
 import { PatientRecordsModal } from '@/components/patient/PatientRecordsModal';
 import type { PatientRecordFeature } from '@/services/patient-records.service';
 import {
@@ -79,11 +80,11 @@ export default function HomeScreen() {
         const rawAppointments = Array.isArray(myAppointments)
           ? myAppointments
           : [];
-        setAppointments(
-          myPatient?.patientId
-            ? rawAppointments.filter((a) => a.patientId === myPatient.patientId)
-            : []
-        );
+        const patientAppointments = myPatient?.patientId
+          ? rawAppointments.filter((a) => a.patientId === myPatient.patientId)
+          : [];
+        setAppointments(patientAppointments);
+        void syncAppointmentReminders(patientAppointments);
         setDoctors(
           Array.isArray(doctorList) ? doctorList.filter((d) => d.isActive) : []
         );
