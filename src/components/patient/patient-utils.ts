@@ -6,7 +6,7 @@ import type {
 
 export interface PatientFormValues {
   fullName: string;
-  dateOfBirth: string; // YYYY-MM-DD
+  dateOfBirth: string; // DD-MM-YYYY in UI, converted to YYYY-MM-DD on submit
   gender: PatientGender;
   identityNumber: string;
   phoneNumber: string;
@@ -64,6 +64,34 @@ export const toIsoDateInput = (dobStr?: string | null): string => {
   return dobStr.split('T')[0];
 };
 
+export const isoToDmyDate = (isoStr?: string | null): string => {
+  if (!isoStr) return '';
+  const clean = isoStr.split('T')[0].trim();
+  const m = clean.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return clean;
+  return `${m[3]}-${m[2]}-${m[1]}`;
+};
+
+export const dmyToIsoDate = (value?: string | null): string | null => {
+  if (!value) return null;
+  const trimmed = value.trim();
+  const match = trimmed.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (!match) return null;
+  const d = Number(match[1]);
+  const m = Number(match[2]);
+  const y = Number(match[3]);
+  if (m < 1 || m > 12 || d < 1 || d > 31 || y < 1900) return null;
+  const check = new Date(Date.UTC(y, m - 1, d));
+  if (
+    check.getUTCFullYear() !== y ||
+    check.getUTCMonth() !== m - 1 ||
+    check.getUTCDate() !== d
+  ) {
+    return null;
+  }
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+};
+
 export const isValidIsoDate = (value: string): boolean => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [y, m, d] = value.split('-').map(Number);
@@ -103,7 +131,7 @@ export const patientToFormValues = (
   patient: PatientResponse
 ): PatientFormValues => ({
   fullName: patient.fullName || '',
-  dateOfBirth: toIsoDateInput(patient.dateOfBirth),
+  dateOfBirth: isoToDmyDate(patient.dateOfBirth),
   gender: normalizeGender(patient.gender),
   identityNumber: patient.identityNumber || '',
   phoneNumber: patient.phoneNumber || '',
@@ -133,12 +161,13 @@ export const validatePatientForm = (
   }
 
   if (!dateOfBirth) {
-    return { error: 'Vui lòng nhập ngày sinh theo định dạng YYYY-MM-DD.' };
+    return { error: 'Vui lòng nhập ngày sinh theo định dạng DD-MM-YYYY.' };
   }
-  if (!isValidIsoDate(dateOfBirth)) {
+  const isoDob = dmyToIsoDate(dateOfBirth);
+  if (!isoDob || !isValidIsoDate(isoDob)) {
     return {
       error:
-        'Ngày sinh không hợp lệ. Vui lòng nhập đúng định dạng YYYY-MM-DD (ví dụ: 1990-05-20).',
+        'Ngày sinh không hợp lệ. Vui lòng nhập đúng định dạng DD-MM-YYYY (ví dụ: 20-05-1990).',
     };
   }
 
@@ -174,7 +203,7 @@ export const validatePatientForm = (
 
   const payload: CreatePatientData = {
     fullName,
-    dateOfBirth,
+    dateOfBirth: isoDob,
     gender: values.gender,
     identityNumber,
     phoneNumber,

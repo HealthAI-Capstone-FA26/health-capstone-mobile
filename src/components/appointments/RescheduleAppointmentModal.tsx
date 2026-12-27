@@ -19,6 +19,7 @@ import {
   type AppointmentItem,
   type AppointmentSlotResponse,
 } from '@/services/appointment.service';
+import { isoToDmyDate, dmyToIsoDate } from '../patient/patient-utils';
 
 interface RescheduleAppointmentModalProps {
   visible: boolean;
@@ -97,6 +98,7 @@ export const RescheduleAppointmentModal = memo(function RescheduleAppointmentMod
   }, []);
 
   const [selectedDate, setSelectedDate] = useState('');
+  const [dateInput, setDateInput] = useState('');
   const [slots, setSlots] = useState<AppointmentSlotResponse[]>([]);
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
@@ -147,6 +149,7 @@ export const RescheduleAppointmentModal = memo(function RescheduleAppointmentMod
       const rawDate = appointment.appointmentDate?.split('T')[0] || todayStr;
       const initialDate = rawDate < todayStr ? todayStr : rawDate;
       setSelectedDate(initialDate);
+      setDateInput(isoToDmyDate(initialDate));
       setSelectedSlotId(null);
       setReason('');
       setErrorMsg(null);
@@ -159,6 +162,7 @@ export const RescheduleAppointmentModal = memo(function RescheduleAppointmentMod
   const handleDateChange = useCallback(
     (dateStr: string) => {
       setSelectedDate(dateStr);
+      setDateInput(isoToDmyDate(dateStr));
       setSelectedSlotId(null);
       setErrorMsg(null);
       if (doctorId && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
@@ -168,11 +172,28 @@ export const RescheduleAppointmentModal = memo(function RescheduleAppointmentMod
     [doctorId, loadSlots]
   );
 
+  const handleManualDateChange = useCallback(
+    (raw: string) => {
+      setDateInput(raw);
+      setSelectedSlotId(null);
+      setErrorMsg(null);
+      const iso = dmyToIsoDate(raw);
+      if (iso) {
+        setSelectedDate(iso);
+        if (doctorId) {
+          loadSlots(doctorId, iso);
+        }
+      }
+    },
+    [doctorId, loadSlots]
+  );
+
   const handleSubmit = useCallback(async () => {
     if (!appointment || isSubmitting) return;
     const todayStr = formatIsoDate(new Date());
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(selectedDate)) {
-      setErrorMsg('Vui lòng nhập đúng định dạng ngày YYYY-MM-DD.');
+    const parsedIso = dmyToIsoDate(dateInput);
+    if (!parsedIso || parsedIso !== selectedDate) {
+      setErrorMsg('Vui lòng nhập đúng định dạng ngày DD-MM-YYYY (VD: 30-12-2026).');
       return;
     }
     if (selectedDate < todayStr) {
@@ -222,6 +243,7 @@ export const RescheduleAppointmentModal = memo(function RescheduleAppointmentMod
     }
   }, [
     appointment,
+    dateInput,
     isSubmitting,
     selectedDate,
     selectedSlotId,
@@ -341,15 +363,16 @@ export const RescheduleAppointmentModal = memo(function RescheduleAppointmentMod
             </ScrollView>
 
             <View style={styles.manualDateWrap}>
-              <Text style={styles.subLabel}>Hoặc nhập ngày khác (YYYY-MM-DD)</Text>
+              <Text style={styles.subLabel}>Hoặc nhập ngày khác (DD-MM-YYYY)</Text>
               <View style={styles.inputWrap}>
                 <Ionicons name="calendar-outline" size={16} color="#1d4ed8" />
                 <TextInput
                   style={styles.input}
-                  value={selectedDate}
-                  onChangeText={handleDateChange}
-                  placeholder="Ví dụ: 2026-12-30"
+                  value={dateInput}
+                  onChangeText={handleManualDateChange}
+                  placeholder="Ví dụ: 30-12-2026"
                   placeholderTextColor="#94a3b8"
+                  keyboardType="numbers-and-punctuation"
                   maxLength={10}
                 />
               </View>
