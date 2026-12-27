@@ -29,6 +29,7 @@ import {
   type AppointmentItem,
   type OnlineBookingResponse,
 } from '@/services/appointment.service';
+import { syncAppointmentReminders } from '@/services/appointment-reminder.service';
 import {
   RescheduleAppointmentModal,
   formatIsoDate,
@@ -119,12 +120,15 @@ export default function AppointmentsScreen() {
 
       if (!activePatientId) {
         setMyAppointments([]);
+        void syncAppointmentReminders([]);
         return;
       }
 
       const data = await appointmentService.getMyAppointments(activePatientId);
       const list = Array.isArray(data) ? data : [];
-      setMyAppointments(list.filter((a) => a.patientId === activePatientId));
+      const patientAppointments = list.filter((a) => a.patientId === activePatientId);
+      setMyAppointments(patientAppointments);
+      void syncAppointmentReminders(patientAppointments);
     } catch (err: any) {
       console.warn('Lỗi lấy danh sách lịch hẹn:', err);
     } finally {

@@ -13,6 +13,7 @@ import {
   SuccessModal,
   type SuccessModalPayload,
 } from '../components/ui/SuccessModal';
+import { clearAllAppointmentReminders } from '../services/appointment-reminder.service';
 
 const TOKEN_STORAGE_KEY = 'healthai_access_token';
 const USER_STORAGE_KEY = 'healthai_auth_user';
@@ -153,6 +154,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             authService.logout();
             setUserState(null);
             setAccessToken(null);
+            void clearAllAppointmentReminders();
             await clearPersistedSession();
           }
         }
@@ -211,6 +213,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     authService.logout();
     setUserState(null);
     setAccessToken(null);
+    void clearAllAppointmentReminders();
     void clearPersistedSession();
   }, [clearPersistedSession]);
 
