@@ -17,7 +17,6 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/context/auth-context';
 import { BottomTabInset, Spacing } from '@/constants/theme';
-import { AuthScreen } from '@/components/auth/AuthScreen';
 import { AppBackground } from '@/components/app-background';
 import { getAvatarUrl } from '@/services/api';
 import { authService } from '@/services/auth.service';
@@ -112,10 +111,6 @@ export default function HomeScreen() {
     );
     return activeList.length > 0 ? activeList[0] : null;
   }, [appointments]);
-
-  if (!isAuthenticated) {
-    return <AuthScreen onSuccess={() => { }} />;
-  }
 
   const handleLogoutConfirm = () => {
     showSuccessModal({

@@ -23,7 +23,6 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/context/auth-context';
-import { AuthScreen } from '@/components/auth/AuthScreen';
 import { AppBackground } from '@/components/app-background';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { getAvatarUrl } from '@/services/api';
@@ -326,10 +325,6 @@ export default function AccountScreen() {
     },
     [loadData]
   );
-
-  if (!isAuthenticated) {
-    return <AuthScreen onSuccess={() => { }} />;
-  }
 
   const activeProfile = patientRecord;
   const hasSelfProfile = Boolean(patientRecord);

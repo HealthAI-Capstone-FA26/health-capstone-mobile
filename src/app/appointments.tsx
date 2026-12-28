@@ -16,7 +16,6 @@ import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useAuth } from '@/context/auth-context';
-import { AuthScreen } from '@/components/auth/AuthScreen';
 import { AppBackground } from '@/components/app-background';
 import {
   doctorService,
@@ -462,10 +461,6 @@ export default function AppointmentsScreen() {
       setIsSubmitting(false);
     }
   };
-
-  if (!isAuthenticated) {
-    return <AuthScreen onSuccess={() => {}} />;
-  }
 
   const selectedDoctorObj = doctors.find((d) => d.doctorId === selectedDoctorId);
   const selectedSlotObj = slots.find((s) => s.slotId === selectedSlotId);
