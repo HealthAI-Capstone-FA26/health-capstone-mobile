@@ -471,7 +471,12 @@ export default function HomeScreen() {
 
                 <TouchableOpacity
                   style={styles.appointmentPrimaryBtn}
-                  onPress={() => router.push('/appointments' as any)}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/appointments',
+                      params: { tab: 'my-appointments' },
+                    } as any)
+                  }
                   activeOpacity={0.88}
                 >
                   <Text style={styles.appointmentPrimaryBtnText}>
@@ -499,7 +504,12 @@ export default function HomeScreen() {
                 </View>
                 <TouchableOpacity
                   style={styles.bookNowBtn}
-                  onPress={() => router.push('/appointments' as any)}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/appointments',
+                      params: { tab: 'new-booking' },
+                    } as any)
+                  }
                   activeOpacity={0.85}
                 >
                   <Ionicons
@@ -523,7 +533,12 @@ export default function HomeScreen() {
                 </Text>
                 <TouchableOpacity
                   style={styles.bookPillBtn}
-                  onPress={() => router.push('/appointments' as any)}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/appointments',
+                      params: { tab: 'new-booking' },
+                    } as any)
+                  }
                   activeOpacity={0.85}
                 >
                   <Ionicons name="calendar-outline" size={14} color="#ffffff" />
@@ -549,7 +564,12 @@ export default function HomeScreen() {
                       <TouchableOpacity
                         key={doc.doctorId}
                         style={styles.doctorCardItem}
-                        onPress={() => router.push('/appointments' as any)}
+                        onPress={() =>
+                          router.push({
+                            pathname: '/appointments',
+                            params: { tab: 'new-booking', doctorId: doc.doctorId },
+                          } as any)
+                        }
                         activeOpacity={0.88}
                       >
                         <View style={styles.doctorCardAvatarBox}>

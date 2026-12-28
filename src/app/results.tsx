@@ -237,7 +237,7 @@ export default function ResultsScreen() {
                             accessibilityRole="button"
                             accessibilityLabel="Thông tin bệnh nhân"
                         >
-                            <Ionicons name="person-circle-outline" size={24} color="#1d4ed8" />
+                            <Ionicons name="person-circle-outline" size={24} color="#005284" />
                         </Pressable>
                     </View>
 
@@ -252,7 +252,7 @@ export default function ResultsScreen() {
                             <RefreshControl
                                 refreshing={isRefreshing}
                                 onRefresh={() => loadAllData(true)}
-                                tintColor="#1d4ed8"
+                                tintColor="#005284"
                             />
                         }
                     >
@@ -269,7 +269,7 @@ export default function ResultsScreen() {
                                 accessibilityRole="button"
                             >
                                 <View style={styles.hubIconSquare}>
-                                    <Ionicons name="calendar" size={22} color="#1d4ed8" />
+                                    <Ionicons name="calendar" size={22} color="#005284" />
                                 </View>
                                 <Text style={styles.hubRowLabel}>Lịch khám bệnh</Text>
                                 <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
@@ -285,7 +285,7 @@ export default function ResultsScreen() {
                                 accessibilityRole="button"
                             >
                                 <View style={styles.hubIconSquare}>
-                                    <Ionicons name="flask" size={22} color="#1d4ed8" />
+                                    <Ionicons name="flask" size={22} color="#005284" />
                                 </View>
                                 <Text style={styles.hubRowLabel}>Kết quả xét nghiệm</Text>
                                 {counts.lab > 0 ? (
@@ -305,7 +305,7 @@ export default function ResultsScreen() {
                                 accessibilityRole="button"
                             >
                                 <View style={styles.hubIconSquare}>
-                                    <Ionicons name="medkit" size={22} color="#1d4ed8" />
+                                    <Ionicons name="medkit" size={22} color="#005284" />
                                 </View>
                                 <Text style={styles.hubRowLabel}>Đơn thuốc điện tử</Text>
                                 {counts.prescription > 0 ? (
@@ -335,7 +335,7 @@ export default function ResultsScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Quay lại Chức năng"
                 >
-                    <Ionicons name="arrow-back" size={20} color="#0052cc" />
+                    <Ionicons name="arrow-back" size={20} color="#005284" />
                 </Pressable>
                 <View style={styles.headerTitleWrap}>
                     <Text style={styles.headerSub}>
@@ -356,7 +356,7 @@ export default function ResultsScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Thông tin bệnh nhân"
                 >
-                    <Ionicons name="person-circle-outline" size={24} color="#0052cc" />
+                    <Ionicons name="person-circle-outline" size={24} color="#005284" />
                 </Pressable>
             </View>
 
@@ -371,13 +371,13 @@ export default function ResultsScreen() {
                     <RefreshControl
                         refreshing={isRefreshing}
                         onRefresh={() => loadAllData(true)}
-                        tintColor="#0052cc"
+                        tintColor="#005284"
                     />
                 }
             >
                 {isInitialLoading ? (
                     <HospitalGlassCard style={styles.stateCard}>
-                        <ActivityIndicator size="large" color="#0052cc" />
+                        <ActivityIndicator size="large" color="#005284" />
                         <Text style={styles.stateTitle}>Đang đồng bộ hồ sơ y tế...</Text>
                         <Text style={styles.stateDesc}>
                             Hệ thống đang tải lịch sử lượt khám, kết quả cận lâm sàng và đơn thuốc của bạn.
@@ -402,7 +402,7 @@ export default function ResultsScreen() {
                     </HospitalGlassCard>
                 ) : !patient ? (
                     <HospitalGlassCard style={styles.stateCard}>
-                        <Ionicons name="id-card-outline" size={38} color="#0052cc" />
+                        <Ionicons name="id-card-outline" size={38} color="#005284" />
                         <Text style={styles.stateTitle}>Chưa có hồ sơ bệnh nhân liên kết</Text>
                         <Text style={styles.stateDesc}>
                             Vui lòng liên kết hồ sơ đã khám tại quầy hoặc tạo hồ sơ bệnh nhân mới để xem kết quả khám & đơn thuốc.
@@ -443,7 +443,7 @@ export default function ResultsScreen() {
                     </View>
                 ) : encounters.length === 0 ? (
                     <HospitalGlassCard style={styles.stateCard}>
-                        <Ionicons name="folder-open-outline" size={38} color="#0052cc" />
+                        <Ionicons name="folder-open-outline" size={38} color="#005284" />
                         <Text style={styles.stateTitle}>Chưa có lượt khám nào</Text>
                         <Text style={styles.stateDesc}>
                             Hồ sơ {patient.fullName} ({patient.patientCode}) chưa ghi nhận lượt khám hoặc kết quả cận lâm sàng nào.
@@ -473,7 +473,7 @@ export default function ResultsScreen() {
 
                         {isLoadingDetail ? (
                             <HospitalGlassCard style={styles.detailLoadingCard}>
-                                <ActivityIndicator size="small" color="#0052cc" />
+                                <ActivityIndicator size="small" color="#005284" />
                                 <Text style={styles.detailLoadingText}>
                                     Đang tải kết quả lượt khám...
                                 </Text>
@@ -540,81 +540,107 @@ export default function ResultsScreen() {
                 </Animated.View>
             )}
 
-            {/* Patient Overview Modal (Native PageSheet) */}
+            {/* Patient Overview Modal (Compact White Dialog) */}
             <Modal
                 visible={isPatientModalOpen}
-                presentationStyle="pageSheet"
-                animationType="slide"
+                transparent
+                statusBarTranslucent
+                animationType="fade"
                 onRequestClose={() => setIsPatientModalOpen(false)}
             >
-                <View style={styles.modalRoot}>
-                    <View style={styles.modalHeader}>
-                        <View>
-                            <Text style={styles.modalTitle}>Thông tin hồ sơ y tế</Text>
-                            <Text style={styles.modalSub}>Dữ liệu đồng bộ từ bệnh viện</Text>
+                <View style={styles.modalOverlay}>
+                    <Pressable
+                        style={styles.modalBackdrop}
+                        onPress={() => setIsPatientModalOpen(false)}
+                    />
+                    <View style={styles.modalDialog}>
+                        <View style={styles.modalHeader}>
+                            <View style={styles.modalHeaderLeft}>
+                                <View style={styles.modalIconBox}>
+                                    <Ionicons name="id-card" size={18} color="#005284" />
+                                </View>
+                                <View style={{ flex: 1 }}>
+                                    <Text style={styles.modalTitle}>Thông tin hồ sơ y tế</Text>
+                                    <Text style={styles.modalSub}>Dữ liệu đồng bộ từ bệnh viện</Text>
+                                </View>
+                            </View>
+                            <Pressable
+                                onPress={() => setIsPatientModalOpen(false)}
+                                style={({ pressed }) => [
+                                    styles.closeBtn,
+                                    pressed ? styles.pressed : null,
+                                ]}
+                                accessibilityRole="button"
+                                accessibilityLabel="Đóng"
+                            >
+                                <Ionicons name="close" size={18} color="#475569" />
+                            </Pressable>
                         </View>
-                        <Pressable
-                            onPress={() => setIsPatientModalOpen(false)}
-                            style={({ pressed }) => [
-                                styles.closeBtn,
-                                pressed ? styles.pressed : null,
-                            ]}
-                            accessibilityRole="button"
+
+                        <ScrollView
+                            style={styles.modalScroll}
+                            contentContainerStyle={styles.modalBody}
+                            showsVerticalScrollIndicator={false}
                         >
-                            <Ionicons name="close" size={20} color="#1e293b" />
-                        </Pressable>
+                            <View style={styles.modalCard}>
+                                <Text style={styles.modalSectionTitle}>Hành chính</Text>
+                                <View style={styles.modalRow}>
+                                    <Text style={styles.modalLabel}>Họ và tên</Text>
+                                    <Text style={styles.modalVal}>
+                                        {patient?.fullName || user?.fullName || user?.email || 'Chưa cập nhật'}
+                                    </Text>
+                                </View>
+                                <View style={styles.modalRow}>
+                                    <Text style={styles.modalLabel}>Mã bệnh nhân</Text>
+                                    <Text style={styles.modalVal}>
+                                        {patient?.patientCode || 'Chưa liên kết'}
+                                    </Text>
+                                </View>
+                                <View style={styles.modalRow}>
+                                    <Text style={styles.modalLabel}>Số thẻ BHYT</Text>
+                                    <Text style={styles.modalVal}>
+                                        {patient?.insuranceNumber || 'Chưa cập nhật'}
+                                    </Text>
+                                </View>
+                            </View>
+
+                            {timeline?.allergies && timeline.allergies.length > 0 ? (
+                                <View style={styles.modalCard}>
+                                    <Text style={styles.modalSectionTitle}>Tiền sử dị ứng</Text>
+                                    {timeline.allergies.map((al) => (
+                                        <Text key={al.allergyId} style={styles.listBullet}>
+                                            • {al.allergenName}
+                                            {al.reaction ? ` (${al.reaction})` : ''}
+                                        </Text>
+                                    ))}
+                                </View>
+                            ) : null}
+
+                            {timeline?.medicalHistories && timeline.medicalHistories.length > 0 ? (
+                                <View style={styles.modalCard}>
+                                    <Text style={styles.modalSectionTitle}>Bệnh nền & Tiền sử</Text>
+                                    {timeline.medicalHistories.map((mh) => (
+                                        <Text key={mh.historyId} style={styles.listBullet}>
+                                            • {mh.conditionName}
+                                            {mh.diagnosedYear ? ` (Từ ${mh.diagnosedYear})` : ''}
+                                        </Text>
+                                    ))}
+                                </View>
+                            ) : null}
+                        </ScrollView>
+
+                        <View style={styles.modalFooter}>
+                            <Pressable
+                                onPress={() => setIsPatientModalOpen(false)}
+                                style={({ pressed }) => [
+                                    styles.modalDoneBtn,
+                                    pressed ? styles.pressed : null,
+                                ]}
+                            >
+                                <Text style={styles.modalDoneBtnText}>Đóng</Text>
+                            </Pressable>
+                        </View>
                     </View>
-
-                    <ScrollView
-                        contentInsetAdjustmentBehavior="automatic"
-                        contentContainerStyle={styles.modalBody}
-                    >
-                        <HospitalGlassCard style={styles.modalCard}>
-                            <Text style={styles.modalSectionTitle}>Hành chính</Text>
-                            <View style={styles.modalRow}>
-                                <Text style={styles.modalLabel}>Họ và tên</Text>
-                                <Text style={styles.modalVal}>
-                                    {patient?.fullName || user?.fullName || user?.email || 'Chưa cập nhật'}
-                                </Text>
-                            </View>
-                            <View style={styles.modalRow}>
-                                <Text style={styles.modalLabel}>Mã bệnh nhân</Text>
-                                <Text style={styles.modalVal}>
-                                    {patient?.patientCode || 'Chưa liên kết'}
-                                </Text>
-                            </View>
-                            <View style={styles.modalRow}>
-                                <Text style={styles.modalLabel}>Số thẻ BHYT</Text>
-                                <Text style={styles.modalVal}>
-                                    {patient?.insuranceNumber || 'Chưa cập nhật'}
-                                </Text>
-                            </View>
-                        </HospitalGlassCard>
-
-                        {timeline?.allergies && timeline.allergies.length > 0 ? (
-                            <HospitalGlassCard style={styles.modalCard}>
-                                <Text style={styles.modalSectionTitle}>Tiền sử dị ứng</Text>
-                                {timeline.allergies.map((al) => (
-                                    <Text key={al.allergyId} style={styles.listBullet}>
-                                        • {al.allergenName}
-                                        {al.reaction ? ` (${al.reaction})` : ''}
-                                    </Text>
-                                ))}
-                            </HospitalGlassCard>
-                        ) : null}
-
-                        {timeline?.medicalHistories && timeline.medicalHistories.length > 0 ? (
-                            <HospitalGlassCard style={styles.modalCard}>
-                                <Text style={styles.modalSectionTitle}>Bệnh nền & Tiền sử</Text>
-                                {timeline.medicalHistories.map((mh) => (
-                                    <Text key={mh.historyId} style={styles.listBullet}>
-                                        • {mh.conditionName}
-                                        {mh.diagnosedYear ? ` (Từ ${mh.diagnosedYear})` : ''}
-                                    </Text>
-                                ))}
-                            </HospitalGlassCard>
-                        ) : null}
-                    </ScrollView>
                 </View>
             </Modal>
         </SafeAreaView>
@@ -711,7 +737,7 @@ const styles = StyleSheet.create({
     hubCountText: {
         fontSize: 12,
         fontWeight: '700',
-        color: '#1d4ed8',
+        color: '#005284',
     },
     backCircleBtn: {
         width: 38,
@@ -742,7 +768,7 @@ const styles = StyleSheet.create({
     headerSub: {
         fontSize: 11,
         fontWeight: '700',
-        color: '#0052cc',
+        color: '#005284',
         letterSpacing: 0.6,
     },
     headerTitle: {
@@ -783,8 +809,8 @@ const styles = StyleSheet.create({
         borderColor: 'rgba(255, 255, 255, 0.95)',
     },
     categoryPillActive: {
-        backgroundColor: '#0052cc',
-        borderColor: '#0052cc',
+        backgroundColor: '#005284',
+        borderColor: '#005284',
     },
     categoryText: {
         fontSize: 13,
@@ -824,7 +850,7 @@ const styles = StyleSheet.create({
         height: 44,
         paddingHorizontal: 18,
         borderRadius: 14,
-        backgroundColor: '#0052cc',
+        backgroundColor: '#005284',
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
@@ -846,7 +872,7 @@ const styles = StyleSheet.create({
     detailLoadingText: {
         fontSize: 13,
         fontWeight: '600',
-        color: '#0052cc',
+        color: '#005284',
     },
     infoNoteCard: {
         padding: 14,
@@ -861,69 +887,136 @@ const styles = StyleSheet.create({
         lineHeight: 18,
         color: '#92400e',
     },
-    modalRoot: {
+    modalOverlay: {
         flex: 1,
-        backgroundColor: '#f1f5f9',
+        justifyContent: 'center',
+        alignItems: 'center',
+        paddingHorizontal: 18,
+        paddingVertical: 24,
+        backgroundColor: 'rgba(15, 23, 42, 0.48)',
+    },
+    modalBackdrop: {
+        position: 'absolute',
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
+    },
+    modalDialog: {
+        width: '100%',
+        maxWidth: 400,
+        maxHeight: '80%',
+        backgroundColor: '#ffffff',
+        borderRadius: 24,
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
+        overflow: 'hidden',
+        shadowColor: '#0f172a',
+        shadowOffset: { width: 0, height: 12 },
+        shadowOpacity: 0.18,
+        shadowRadius: 22,
+        elevation: 14,
     },
     modalHeader: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        paddingHorizontal: 20,
-        paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 14 : 18,
-        paddingBottom: 14,
-        backgroundColor: '#ffffff',
+        paddingHorizontal: 16,
+        paddingVertical: 13,
         borderBottomWidth: 1,
-        borderBottomColor: '#e2e8f0',
+        borderBottomColor: '#f1f5f9',
+    },
+    modalHeaderLeft: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        flex: 1,
+        paddingRight: 8,
+    },
+    modalIconBox: {
+        width: 34,
+        height: 34,
+        borderRadius: 11,
+        backgroundColor: '#E6F1FC',
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     modalTitle: {
-        fontSize: 18,
-        fontWeight: '700',
+        fontSize: 16,
+        fontWeight: '800',
         color: '#0f172a',
     },
     modalSub: {
         fontSize: 12,
         color: '#64748b',
-        marginTop: 2,
+        marginTop: 1,
     },
     closeBtn: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
+        width: 32,
+        height: 32,
+        borderRadius: 16,
         backgroundColor: '#f1f5f9',
         alignItems: 'center',
         justifyContent: 'center',
     },
+    modalScroll: {
+        maxHeight: 420,
+    },
     modalBody: {
         padding: 16,
-        gap: 14,
+        gap: 12,
     },
     modalCard: {
-        padding: 16,
-        gap: 10,
+        backgroundColor: '#f8fafc',
+        borderRadius: 14,
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
+        padding: 13,
+        gap: 8,
     },
     modalSectionTitle: {
-        fontSize: 14,
-        fontWeight: '700',
-        color: '#0052cc',
+        fontSize: 13,
+        fontWeight: '800',
+        color: '#005284',
     },
     modalRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
+        gap: 8,
     },
     modalLabel: {
-        fontSize: 13,
+        fontSize: 12.5,
         color: '#64748b',
     },
     modalVal: {
-        fontSize: 14,
-        fontWeight: '600',
+        fontSize: 13,
+        fontWeight: '700',
         color: '#0f172a',
+        flexShrink: 1,
+        textAlign: 'right',
     },
     listBullet: {
         fontSize: 13,
         lineHeight: 19,
         color: '#1e293b',
+    },
+    modalFooter: {
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+        borderTopWidth: 1,
+        borderTopColor: '#f1f5f9',
+    },
+    modalDoneBtn: {
+        height: 42,
+        borderRadius: 12,
+        backgroundColor: '#005284',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    modalDoneBtnText: {
+        fontSize: 13.5,
+        fontWeight: '700',
+        color: '#ffffff',
     },
 });

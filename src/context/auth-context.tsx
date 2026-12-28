@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { ActivityIndicator, Platform, View } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { ApiError, setAuthToken, setOnUnauthorized } from '../services/api';
+import { BrandColors } from '@/constants/theme';
 import {
   authService,
   type AuthUserResponse,
@@ -224,8 +225,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   if (isRestoring) {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#f8fafc' }}>
-        <ActivityIndicator size="large" color="#1d4ed8" />
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: BrandColors.surface }}>
+        <ActivityIndicator size="large" color={BrandColors.primary} />
       </View>
     );
   }

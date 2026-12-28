@@ -97,7 +97,7 @@ const GlassMenuRow = memo(function GlassMenuRow({
           <Ionicons
             name={icon}
             size={20}
-            color={isDanger ? '#e11d48' : '#0052cc'}
+            color={isDanger ? '#e11d48' : '#005284'}
           />
         </View>
         <Text
@@ -590,7 +590,7 @@ export default function AccountScreen() {
               pressed ? styles.glassButtonPressed : null,
             ]}
           >
-            <Ionicons name="arrow-back" size={20} color="#0052cc" />
+            <Ionicons name="arrow-back" size={20} color="#005284" />
           </Pressable>
 
           <Text style={styles.floatingHeaderTitle}>
@@ -628,7 +628,7 @@ export default function AccountScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            tintColor="#0052cc"
+            tintColor="#005284"
             refreshing={isRefreshing}
             onRefresh={() => loadData(true)}
           />
@@ -720,7 +720,7 @@ export default function AccountScreen() {
                   style={styles.suggestionInnerRow}
                 >
                   <View style={styles.suggestionGlassIcon}>
-                    <Ionicons name="sparkles" size={18} color="#0052cc" />
+                    <Ionicons name="sparkles" size={18} color="#005284" />
                   </View>
                   <View style={styles.profileTextCol}>
                     <Text style={styles.suggestionGlassTitle}>
@@ -731,7 +731,7 @@ export default function AccountScreen() {
                       {suggestedProfile.patientCode}
                     </Text>
                   </View>
-                  <Ionicons name="chevron-forward" size={18} color="#0052cc" />
+                  <Ionicons name="chevron-forward" size={18} color="#005284" />
                 </Pressable>
               </GlassCard>
             ) : null}
@@ -922,7 +922,7 @@ export default function AccountScreen() {
                     <Ionicons
                       name="camera-outline"
                       size={14}
-                      color="#0052cc"
+                      color="#005284"
                     />
                     <Text style={styles.changeAvatarLinkText}>
                       {isUploadingAvatar
@@ -990,7 +990,7 @@ export default function AccountScreen() {
                       <Ionicons
                         name="cloud-upload-outline"
                         size={18}
-                        color="#0052cc"
+                        color="#005284"
                       />
                       <Text style={styles.avatarPickerRowText}>
                         {accAvatarFile
@@ -1270,6 +1270,7 @@ export default function AccountScreen() {
       <Modal
         visible={!!infoModal}
         transparent
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setInfoModal(null)}
       >
@@ -1344,7 +1345,7 @@ const styles = StyleSheet.create({
     borderColor: '#dbeafe',
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#0052cc',
+    shadowColor: '#005284',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 6,
@@ -1440,7 +1441,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     borderRadius: 24,
-    backgroundColor: '#0052cc',
+    backgroundColor: '#005284',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1459,7 +1460,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#0052cc',
+    backgroundColor: '#005284',
     borderWidth: 2,
     borderColor: '#ffffff',
     justifyContent: 'center',
@@ -1492,7 +1493,7 @@ const styles = StyleSheet.create({
   changeAvatarLinkText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#0052cc',
+    color: '#005284',
   },
   avatarPickerRowBtn: {
     flexDirection: 'row',
@@ -1509,7 +1510,7 @@ const styles = StyleSheet.create({
   avatarPickerRowText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#0052cc',
+    color: '#005284',
     flex: 1,
   },
   profileTextCol: {
@@ -1536,7 +1537,7 @@ const styles = StyleSheet.create({
   glassMiniPillText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#0052cc',
+    color: '#005284',
   },
 
   // Clean Light Glass Menu Rows
@@ -1616,7 +1617,7 @@ const styles = StyleSheet.create({
   menuRightPillText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#0052cc',
+    color: '#005284',
   },
 
   // Version Footer Text
@@ -1656,7 +1657,7 @@ const styles = StyleSheet.create({
   },
   suggestionGlassSub: {
     fontSize: 12,
-    color: '#0052cc',
+    color: '#005284',
     fontWeight: '600',
   },
 
@@ -1695,11 +1696,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#0052cc',
+    backgroundColor: '#005284',
     paddingVertical: 12,
     paddingHorizontal: 18,
     borderRadius: 16,
-    shadowColor: '#0052cc',
+    shadowColor: '#005284',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
@@ -1723,7 +1724,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   glassSecondaryActionText: {
-    color: '#0052cc',
+    color: '#005284',
     fontSize: 13.5,
     fontWeight: '700',
   },
@@ -1771,7 +1772,7 @@ const styles = StyleSheet.create({
   },
   patientCodeHighlight: {
     fontWeight: '800',
-    color: '#0052cc',
+    color: '#005284',
   },
   glassFieldSection: {
     gap: 10,
@@ -2078,7 +2079,7 @@ const styles = StyleSheet.create({
   },
   genderGlassBtnActive: {
     backgroundColor: '#eff6ff',
-    borderColor: '#0052cc',
+    borderColor: '#005284',
   },
   genderGlassText: {
     fontSize: 13,
@@ -2086,7 +2087,7 @@ const styles = StyleSheet.create({
     color: '#475569',
   },
   genderGlassTextActive: {
-    color: '#0052cc',
+    color: '#005284',
     fontWeight: '800',
   },
   modalFooterRow: {

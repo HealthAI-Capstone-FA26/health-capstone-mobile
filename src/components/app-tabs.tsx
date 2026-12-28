@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/context/auth-context';
+import { BrandColors } from '@/constants/theme';
 import { notificationService } from '@/services/notification.service';
 
 interface CustomTabButtonProps extends TabTriggerSlotProps {
@@ -47,7 +48,7 @@ function CustomTabButton({
         <Ionicons
           name={isFocused ? activeIcon : inactiveIcon}
           size={22}
-          color={isFocused ? '#1d4ed8' : '#1e293b'}
+          color={isFocused ? BrandColors.primary : '#1e293b'}
         />
         {badgeCount > 0 ? (
           <View style={styles.notifBadge}>
@@ -217,7 +218,7 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   iconBadgeActive: {
-    backgroundColor: '#e8f1ff',
+    backgroundColor: BrandColors.primarySoft,
   },
   iconBadgeInactive: {
     backgroundColor: 'transparent',
@@ -246,7 +247,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.1,
   },
   tabLabelActive: {
-    color: '#1d4ed8',
+    color: BrandColors.primary,
     fontWeight: '700',
   },
   tabLabelInactive: {

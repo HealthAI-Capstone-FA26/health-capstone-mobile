@@ -46,9 +46,9 @@ const getNotifIcon = (
     return { name: 'medkit-outline', color: '#7c3aed', bg: '#f3e8ff' };
   }
   if (t.includes('appointment') || t.includes('reminder')) {
-    return { name: 'calendar-outline', color: '#0052cc', bg: '#dbeafe' };
+    return { name: 'calendar-outline', color: '#005284', bg: '#dbeafe' };
   }
-  return { name: 'notifications-outline', color: '#0052cc', bg: '#eff6ff' };
+  return { name: 'notifications-outline', color: '#005284', bg: '#eff6ff' };
 };
 
 export const NotificationsModal = memo(function NotificationsModal({
@@ -175,13 +175,13 @@ export const NotificationsModal = memo(function NotificationsModal({
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={() => loadNotifications(true)}
-              tintColor="#0052cc"
+              tintColor="#005284"
             />
           }
         >
           {isLoading ? (
             <HospitalGlassCard style={styles.stateCard}>
-              <ActivityIndicator size="large" color="#0052cc" />
+              <ActivityIndicator size="large" color="#005284" />
               <Text style={styles.stateText}>Đang tải thông báo...</Text>
             </HospitalGlassCard>
           ) : errorMsg ? (
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: '#eff6ff',
   },
-  markAllText: { fontSize: 12, fontWeight: '700', color: '#0052cc' },
+  markAllText: { fontSize: 12, fontWeight: '700', color: '#005284' },
   closeBtn: {
     width: 36,
     height: 36,
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 12,
-    backgroundColor: '#0052cc',
+    backgroundColor: '#005284',
   },
   retryBtnText: { fontSize: 13, fontWeight: '700', color: '#ffffff' },
   notifCard: {
@@ -323,7 +323,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   notifTitle: { flex: 1, fontSize: 14, fontWeight: '700', color: '#0f172a' },
-  unreadDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#0052cc' },
+  unreadDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#005284' },
   notifDesc: { fontSize: 13, color: '#334155', lineHeight: 18 },
   notifTime: { fontSize: 11, color: '#64748b', marginTop: 2 },
 });

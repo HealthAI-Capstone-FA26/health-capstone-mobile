@@ -281,7 +281,7 @@ export const RescheduleAppointmentModal = memo(function RescheduleAppointmentMod
             accessibilityRole="button"
             accessibilityLabel="Quay lại"
           >
-            <Ionicons name="arrow-back" size={20} color="#1d4ed8" />
+            <Ionicons name="arrow-back" size={20} color="#005284" />
           </Pressable>
           <Text style={styles.headerTitle}>Đổi Lịch Tái Khám</Text>
           <View style={styles.headerSpacer} />
@@ -311,13 +311,13 @@ export const RescheduleAppointmentModal = memo(function RescheduleAppointmentMod
               </Text>
               <View style={styles.currentMetaRow}>
                 <View style={styles.metaChip}>
-                  <Ionicons name="calendar-outline" size={13} color="#1d4ed8" />
+                  <Ionicons name="calendar-outline" size={13} color="#005284" />
                   <Text style={styles.metaChipText}>
                     {formatDisplayDate(appointment.appointmentDate)}
                   </Text>
                 </View>
                 <View style={styles.metaChip}>
-                  <Ionicons name="time-outline" size={13} color="#1d4ed8" />
+                  <Ionicons name="time-outline" size={13} color="#005284" />
                   <Text style={styles.metaChipText}>{currentTimeText}</Text>
                 </View>
               </View>
@@ -365,7 +365,7 @@ export const RescheduleAppointmentModal = memo(function RescheduleAppointmentMod
             <View style={styles.manualDateWrap}>
               <Text style={styles.subLabel}>Hoặc nhập ngày khác (DD-MM-YYYY)</Text>
               <View style={styles.inputWrap}>
-                <Ionicons name="calendar-outline" size={16} color="#1d4ed8" />
+                <Ionicons name="calendar-outline" size={16} color="#005284" />
                 <TextInput
                   style={styles.input}
                   value={dateInput}
@@ -392,7 +392,7 @@ export const RescheduleAppointmentModal = memo(function RescheduleAppointmentMod
 
             {isLoadingSlots ? (
               <View style={styles.loadingWrap}>
-                <ActivityIndicator size="small" color="#1d4ed8" />
+                <ActivityIndicator size="small" color="#005284" />
                 <Text style={styles.loadingText}>Đang tải lịch trống của bác sĩ...</Text>
               </View>
             ) : slots.length === 0 ? (
@@ -594,7 +594,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 8,
   },
-  metaChipText: { fontSize: 12.5, fontWeight: '700', color: '#1d4ed8' },
+  metaChipText: { fontSize: 12.5, fontWeight: '700', color: '#005284' },
   card: {
     backgroundColor: '#ffffff',
     borderRadius: 18,
@@ -608,7 +608,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#1d4ed8',
+    backgroundColor: '#005284',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -625,7 +625,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 3,
   },
-  dayCardActive: { backgroundColor: '#1d4ed8', borderColor: '#1d4ed8' },
+  dayCardActive: { backgroundColor: '#005284', borderColor: '#005284' },
   dayCardSub: { fontSize: 11, fontWeight: '600', color: '#64748b' },
   dayCardDate: { fontSize: 13.5, fontWeight: '800', color: '#0f172a' },
   dayCardTextActive: { color: '#ffffff' },
@@ -644,7 +644,7 @@ const styles = StyleSheet.create({
   },
   input: { flex: 1, fontSize: 14.5, color: '#0f172a', paddingVertical: 0 },
   loadingWrap: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10 },
-  loadingText: { fontSize: 13, color: '#1d4ed8', fontWeight: '600' },
+  loadingText: { fontSize: 13, color: '#005284', fontWeight: '600' },
   emptyBox: {
     backgroundColor: '#f8fafc',
     borderRadius: 12,
@@ -665,7 +665,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 2,
   },
-  slotChipActive: { backgroundColor: '#1d4ed8', borderColor: '#1d4ed8' },
+  slotChipActive: { backgroundColor: '#005284', borderColor: '#005284' },
   slotChipPassed: { backgroundColor: '#f1f5f9', borderColor: '#e2e8f0', opacity: 0.6 },
   slotChipText: { fontSize: 13, fontWeight: '800', color: '#0f172a' },
   slotChipTextActive: { color: '#ffffff' },
@@ -682,7 +682,7 @@ const styles = StyleSheet.create({
   },
   reasonChipActive: { backgroundColor: '#eff6ff', borderColor: '#93c5fd' },
   reasonChipText: { fontSize: 12, fontWeight: '600', color: '#475569' },
-  reasonChipTextActive: { color: '#1d4ed8', fontWeight: '700' },
+  reasonChipTextActive: { color: '#005284', fontWeight: '700' },
   errorBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -697,7 +697,7 @@ const styles = StyleSheet.create({
   submitBtn: {
     height: 48,
     borderRadius: 14,
-    backgroundColor: '#1d4ed8',
+    backgroundColor: '#005284',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

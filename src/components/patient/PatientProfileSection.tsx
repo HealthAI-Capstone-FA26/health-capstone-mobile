@@ -43,7 +43,7 @@ function InfoRow({
     <View style={[styles.infoRow, !isLast && styles.infoRowBorder]}>
       <View style={styles.infoRowLeft}>
         <View style={styles.rowIconWrap}>
-          <Ionicons name={icon} size={15} color="#1d4ed8" />
+          <Ionicons name={icon} size={15} color="#005284" />
         </View>
         <Text style={styles.rowLabel}>{label}</Text>
       </View>
@@ -92,7 +92,7 @@ export const PatientProfileSection = memo(function PatientProfileSection({
         <View style={styles.suggestionCard}>
           <View style={styles.suggestionTopRow}>
             <View style={styles.suggestionBadge}>
-              <Ionicons name="sparkles" size={12} color="#1d4ed8" />
+              <Ionicons name="sparkles" size={12} color="#005284" />
               <Text style={styles.suggestionBadgeText}>
                 Gợi ý hồ sơ khớp tại viện
               </Text>
@@ -148,7 +148,7 @@ export const PatientProfileSection = memo(function PatientProfileSection({
       {/* Loading / Empty / Detail */}
       {isLoading && !patient ? (
         <View style={styles.centerCard}>
-          <ActivityIndicator size="large" color="#1d4ed8" />
+          <ActivityIndicator size="large" color="#005284" />
           <Text style={styles.loadingText}>
             Đang tải thông tin hồ sơ bệnh nhân...
           </Text>
@@ -156,7 +156,7 @@ export const PatientProfileSection = memo(function PatientProfileSection({
       ) : !patient ? (
         <View style={styles.emptyCard}>
           <View style={styles.emptyIconBox}>
-            <Ionicons name="id-card-outline" size={28} color="#1d4ed8" />
+            <Ionicons name="id-card-outline" size={28} color="#005284" />
           </View>
           <Text style={styles.emptyTitle}>Chưa liên kết hồ sơ bệnh nhân</Text>
           <Text style={styles.emptyDesc}>
@@ -172,7 +172,7 @@ export const PatientProfileSection = memo(function PatientProfileSection({
                 pressed && styles.pressed,
               ]}
             >
-              <Ionicons name="search-outline" size={17} color="#1d4ed8" />
+              <Ionicons name="search-outline" size={17} color="#005284" />
               <Text style={styles.secondaryBtnText}>
                 Tìm &amp; Liên kết hồ sơ đã có
               </Text>
@@ -231,7 +231,7 @@ export const PatientProfileSection = memo(function PatientProfileSection({
                 pressed && styles.pressed,
               ]}
             >
-              <Ionicons name="create-outline" size={16} color="#1d4ed8" />
+              <Ionicons name="create-outline" size={16} color="#005284" />
               <Text style={styles.editProfileBtnText}>
                 Chỉnh sửa thông tin hồ sơ
               </Text>
@@ -370,7 +370,7 @@ const styles = StyleSheet.create({
   suggestionBadgeText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#1d4ed8',
+    color: '#005284',
   },
   codePill: {
     backgroundColor: '#ffffff',
@@ -457,7 +457,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    backgroundColor: '#1d4ed8',
+    backgroundColor: '#005284',
     borderRadius: 12,
   },
   primaryBtnText: {
@@ -477,7 +477,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   secondaryBtnText: {
-    color: '#1d4ed8',
+    color: '#005284',
     fontSize: 14,
     fontWeight: '700',
   },
@@ -507,7 +507,7 @@ const styles = StyleSheet.create({
     width: 50,
     height: 50,
     borderRadius: 15,
-    backgroundColor: '#1d4ed8',
+    backgroundColor: '#005284',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -558,7 +558,7 @@ const styles = StyleSheet.create({
   patientCodeText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#1d4ed8',
+    color: '#005284',
   },
   editProfileBtn: {
     height: 44,
@@ -574,7 +574,7 @@ const styles = StyleSheet.create({
   editProfileBtnText: {
     fontSize: 13.5,
     fontWeight: '700',
-    color: '#1d4ed8',
+    color: '#005284',
   },
   sectionCard: {
     backgroundColor: '#ffffff',
@@ -629,6 +629,6 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   rowValueHighlight: {
-    color: '#1d4ed8',
+    color: '#005284',
   },
 });

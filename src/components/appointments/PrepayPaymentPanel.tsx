@@ -331,7 +331,7 @@ export const PrepayPaymentPanel = memo(function PrepayPaymentPanel({
         </View>
 
         <View style={styles.tipBox}>
-          <Ionicons name="information-circle-outline" size={18} color="#1d4ed8" />
+          <Ionicons name="information-circle-outline" size={18} color="#005284" />
           <Text style={styles.tipText}>
             Hệ thống đã gửi hóa đơn và giấy hẹn qua email. Vui lòng có mặt trước 15 phút và mang theo CCCD để lễ tân check-in.
           </Text>
@@ -353,7 +353,7 @@ export const PrepayPaymentPanel = memo(function PrepayPaymentPanel({
     <View style={styles.card}>
       <View style={styles.headerCenter}>
         <View style={styles.qrHeaderIcon}>
-          <Ionicons name="qr-code-outline" size={26} color="#1d4ed8" />
+          <Ionicons name="qr-code-outline" size={26} color="#005284" />
         </View>
         <Text style={styles.title}>THANH TOÁN ĐỂ GIỮ CHỖ LỊCH HẸN</Text>
         <Text style={styles.subtitle}>
@@ -419,7 +419,7 @@ export const PrepayPaymentPanel = memo(function PrepayPaymentPanel({
                   <Ionicons
                     name="time-outline"
                     size={14}
-                    color={remainingSeconds <= 120 ? '#be123c' : '#1d4ed8'}
+                    color={remainingSeconds <= 120 ? '#be123c' : '#005284'}
                   />
                   <Text
                     style={[
@@ -436,7 +436,7 @@ export const PrepayPaymentPanel = memo(function PrepayPaymentPanel({
                 {payment.checkoutUrl && !isQrExpired ? (
                   <Pressable style={styles.payosLinkBtn} onPress={handleOpenCheckout}>
                     <Text style={styles.payosLinkText}>Mở cổng PayOS</Text>
-                    <Ionicons name="open-outline" size={13} color="#1d4ed8" />
+                    <Ionicons name="open-outline" size={13} color="#005284" />
                   </Pressable>
                 ) : null}
               </View>
@@ -499,7 +499,7 @@ export const PrepayPaymentPanel = memo(function PrepayPaymentPanel({
                 ) : null}
                 <View style={styles.infoRow}>
                   <Text style={styles.infoLabel}>Nội dung CK:</Text>
-                  <Text style={[styles.bankMono, { color: '#1d4ed8' }]}>{payment.description}</Text>
+                  <Text style={[styles.bankMono, { color: '#005284' }]}>{payment.description}</Text>
                 </View>
               </View>
             ) : null}
@@ -580,7 +580,7 @@ export const PrepayPaymentPanel = memo(function PrepayPaymentPanel({
           {showProofForm ? (
             <Animated.View entering={FadeIn.duration(180)} style={styles.proofBody}>
               <Pressable style={styles.pickImgBtn} onPress={handlePickProofImage}>
-                <Ionicons name="image-outline" size={16} color="#1d4ed8" />
+                <Ionicons name="image-outline" size={16} color="#005284" />
                 <Text style={styles.pickImgBtnText}>
                   {proofFile ? 'Đổi ảnh biên lai đã chọn' : 'Chọn ảnh biên lai chuyển khoản'}
                 </Text>
@@ -680,7 +680,7 @@ const styles = StyleSheet.create({
   },
   codeHighlight: {
     fontWeight: '800',
-    color: '#1d4ed8',
+    color: '#005284',
   },
   pendingPill: {
     backgroundColor: '#fef3c7',
@@ -768,7 +768,7 @@ const styles = StyleSheet.create({
   countdownText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#1d4ed8',
+    color: '#005284',
   },
   countdownTextWarn: {
     color: '#be123c',
@@ -787,7 +787,7 @@ const styles = StyleSheet.create({
   payosLinkText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#1d4ed8',
+    color: '#005284',
   },
   qrImageWrap: {
     position: 'relative',
@@ -882,8 +882,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   regenBtnPrimary: {
-    backgroundColor: '#1d4ed8',
-    borderColor: '#1d4ed8',
+    backgroundColor: '#005284',
+    borderColor: '#005284',
   },
   regenBtnText: {
     fontSize: 12.5,
@@ -975,7 +975,7 @@ const styles = StyleSheet.create({
   pickImgBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#1d4ed8',
+    color: '#005284',
   },
   proofPreview: {
     width: '100%',
@@ -1076,7 +1076,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   primaryBtn: {
-    backgroundColor: '#1d4ed8',
+    backgroundColor: '#005284',
     borderRadius: 12,
     paddingVertical: 12,
     paddingHorizontal: 16,

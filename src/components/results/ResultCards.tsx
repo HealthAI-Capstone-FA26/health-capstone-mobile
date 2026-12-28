@@ -128,7 +128,7 @@ export const DiagnosticResultCard = memo(function DiagnosticResultCard({
             {result.findings || result.overallConclusion ? (
                 <View style={styles.conclusionBox}>
                     <View style={styles.conclusionHeader}>
-                        <Ionicons name="document-text-outline" size={15} color="#0052cc" />
+                        <Ionicons name="document-text-outline" size={15} color="#005284" />
                         <Text style={styles.conclusionTitle}>Mô tả & Kết luận</Text>
                     </View>
                     {result.findings ? (
@@ -153,7 +153,7 @@ export const DiagnosticResultCard = memo(function DiagnosticResultCard({
                     style={({ pressed }) => [styles.docBtn, pressed ? styles.pressed : null]}
                     accessibilityRole="button"
                 >
-                    <Ionicons name="document-attach-outline" size={16} color="#0052cc" />
+                    <Ionicons name="document-attach-outline" size={16} color="#005284" />
                     <Text style={styles.docBtnText}>Mở Tệp Kết Quả Đính Kèm</Text>
                 </Pressable>
             ) : null}
@@ -371,7 +371,7 @@ const styles = StyleSheet.create({
     conclusionTitle: {
         fontSize: 13,
         fontWeight: '700',
-        color: '#0052cc',
+        color: '#005284',
     },
     conclusionHighlight: {
         fontSize: 13,
@@ -479,7 +479,7 @@ const styles = StyleSheet.create({
     drugQty: {
         fontSize: 13,
         fontWeight: '700',
-        color: '#0052cc',
+        color: '#005284',
     },
     drugGuide: {
         fontSize: 12,
@@ -495,7 +495,7 @@ const styles = StyleSheet.create({
         height: 42,
         borderRadius: 12,
         borderWidth: 1.5,
-        borderColor: '#0052cc',
+        borderColor: '#005284',
         backgroundColor: '#ffffff',
         flexDirection: 'row',
         alignItems: 'center',
@@ -505,13 +505,13 @@ const styles = StyleSheet.create({
     docBtnText: {
         fontSize: 13,
         fontWeight: '700',
-        color: '#0052cc',
+        color: '#005284',
     },
     pdfPrimaryBtn: {
         marginTop: 12,
         height: 44,
         borderRadius: 12,
-        backgroundColor: '#0052cc',
+        backgroundColor: '#005284',
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',

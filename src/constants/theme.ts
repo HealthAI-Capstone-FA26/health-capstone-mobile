@@ -7,6 +7,19 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
+export const BrandColors = {
+  primary: '#005284',
+  primaryLight: '#0E68A8',
+  primarySoft: '#E6F1FC',
+  primaryTint: '#C6DFFD',
+  surface: '#F7F9FF',
+  surfaceMuted: '#ECEEF3',
+  success: '#0F9D58',
+  ink: '#0F172A',
+  inkMuted: '#64748B',
+  border: '#E2E8F0',
+} as const;
+
 export const Colors = {
   light: {
     text: '#000000',
