@@ -12,7 +12,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useAuth } from '@/context/auth-context';
-import { AuthScreen } from '@/components/auth/AuthScreen';
 import { AppBackground } from '@/components/app-background';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import {
@@ -122,10 +121,6 @@ export default function NotificationsScreen() {
   );
 
   const visibleItems = activeTab === 'unread' ? unreadItems : items;
-
-  if (!isAuthenticated) {
-    return <AuthScreen onSuccess={() => {}} />;
-  }
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>

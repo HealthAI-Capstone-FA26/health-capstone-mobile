@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/context/auth-context';
+import { AuthScreen } from '@/components/auth/AuthScreen';
 import { BrandColors } from '@/constants/theme';
 import { notificationService } from '@/services/notification.service';
 
@@ -112,8 +113,12 @@ export default function AppTabs() {
       .catch(() => {});
   }, [isAuthenticated, pathname]);
 
-  // Ẩn hoàn toàn thanh tab bar khi chưa đăng nhập hoặc đang ở trang /auth
-  const hideTabBar = !isAuthenticated || pathname === '/auth';
+  if (!isAuthenticated) {
+    return <AuthScreen onSuccess={() => {}} />;
+  }
+
+  // Ẩn hoàn toàn thanh tab bar khi đang ở trang /auth
+  const hideTabBar = pathname === '/auth';
 
   return (
     <Tabs>

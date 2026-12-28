@@ -14,7 +14,6 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeIn, FadeInRight } from 'react-native-reanimated';
 import { useAuth } from '@/context/auth-context';
-import { AuthScreen } from '@/components/auth/AuthScreen';
 import { AppBackground } from '@/components/app-background';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { patientService, type PatientResponse } from '@/services/patient.service';
@@ -204,10 +203,6 @@ export default function ResultsScreen() {
             prescription: rxCount,
         };
     }, [parsedTimeline.labRows.length, prescriptions.length]);
-
-    if (!isAuthenticated) {
-        return <AuthScreen onSuccess={() => { }} />;
-    }
 
     const showLab = activeView === 'lab';
     const showRx = activeView === 'prescription';
