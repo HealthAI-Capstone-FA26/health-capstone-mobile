@@ -120,7 +120,7 @@ export function getEncounterStatusMeta(status?: string): {
         case 'finished':
             return { label: 'Hoàn tất', bg: '#dcfce7', color: '#15803d' };
         case 'awaiting_review':
-            return { label: 'Chờ kết luận', bg: '#dbeafe', color: '#1d4ed8' };
+            return { label: 'Chờ kết luận', bg: '#dbeafe', color: '#005284' };
         case 'awaiting_diagnostics':
         case 'diagnostics_in_progress':
             return { label: 'Đang làm CLS', bg: '#fef3c7', color: '#b45309' };

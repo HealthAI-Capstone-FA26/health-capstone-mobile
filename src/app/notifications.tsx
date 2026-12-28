@@ -46,9 +46,9 @@ const getNotifIcon = (
     return { name: 'medkit-outline', color: '#7c3aed', bg: '#f3e8ff' };
   }
   if (t.includes('appointment') || t.includes('reminder')) {
-    return { name: 'calendar-outline', color: '#0052cc', bg: '#dbeafe' };
+    return { name: 'calendar-outline', color: '#005284', bg: '#dbeafe' };
   }
-  return { name: 'notifications-outline', color: '#0052cc', bg: '#eff6ff' };
+  return { name: 'notifications-outline', color: '#005284', bg: '#eff6ff' };
 };
 
 export default function NotificationsScreen() {
@@ -152,7 +152,7 @@ export default function NotificationsScreen() {
             ]}
             accessibilityRole="button"
           >
-            <Ionicons name="checkmark-done-outline" size={16} color="#0052cc" />
+            <Ionicons name="checkmark-done-outline" size={16} color="#005284" />
             <Text style={styles.markAllText}>Đọc tất cả</Text>
           </Pressable>
         ) : null}
@@ -213,13 +213,13 @@ export default function NotificationsScreen() {
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={() => loadNotifications(true)}
-            tintColor="#0052cc"
+            tintColor="#005284"
           />
         }
       >
         {isLoading ? (
           <HospitalGlassCard style={styles.stateCard}>
-            <ActivityIndicator size="large" color="#0052cc" />
+            <ActivityIndicator size="large" color="#005284" />
             <Text style={styles.stateText}>Đang tải thông báo...</Text>
           </HospitalGlassCard>
         ) : errorMsg ? (
@@ -248,7 +248,7 @@ export default function NotificationsScreen() {
                     : 'notifications-off-outline'
                 }
                 size={32}
-                color="#0052cc"
+                color="#005284"
               />
             </View>
             <Text style={styles.emptyTitle}>
@@ -370,7 +370,7 @@ const styles = StyleSheet.create({
   markAllText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#0052cc',
+    color: '#005284',
   },
   tabsContainer: {
     paddingHorizontal: 16,
@@ -394,7 +394,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   segmentBtnActive: {
-    backgroundColor: '#0052cc',
+    backgroundColor: '#005284',
   },
   segmentText: {
     fontSize: 13.5,
@@ -443,7 +443,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 12,
-    backgroundColor: '#0052cc',
+    backgroundColor: '#005284',
   },
   retryBtnText: {
     fontSize: 13,
@@ -458,7 +458,7 @@ const styles = StyleSheet.create({
   },
   notifCardUnread: {
     borderLeftWidth: 4,
-    borderLeftColor: '#0052cc',
+    borderLeftColor: '#005284',
   },
   iconCircle: {
     width: 42,
@@ -491,7 +491,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#0052cc',
+    backgroundColor: '#005284',
     marginTop: 5,
   },
   notifDesc: {
@@ -512,6 +512,6 @@ const styles = StyleSheet.create({
   unreadBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#0052cc',
+    color: '#005284',
   },
 });

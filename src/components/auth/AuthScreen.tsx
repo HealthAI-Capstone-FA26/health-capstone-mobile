@@ -407,7 +407,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
 
           <View style={styles.profileCard}>
             <View style={styles.profileAvatar}>
-              <Ionicons name="person" size={40} color="#0052cc" />
+              <Ionicons name="person" size={40} color="#005284" />
             </View>
             <Text style={styles.profileName}>{user.fullName || user.email}</Text>
             <View style={styles.roleBadge}>
@@ -651,7 +651,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
               Hệ thống Khám Chữa Bệnh &amp; Hồ Sơ Tim Mạch Điện Tử
             </Text>
             <View style={styles.ecgPulseBadge}>
-              <Ionicons name="pulse" size={13} color="#0052cc" />
+              <Ionicons name="pulse" size={13} color="#005284" />
               <Text style={styles.ecgPulseText}>Smart Health AI 4.0 • Tiêu Chuẩn Quốc Tế</Text>
             </View>
           </View>
@@ -672,7 +672,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                   <Ionicons
                     name="log-in-outline"
                     size={16}
-                    color={viewMode === 'login' ? '#0052cc' : '#64748b'}
+                    color={viewMode === 'login' ? '#005284' : '#64748b'}
                     style={{ marginRight: 6 }}
                   />
                   <Text style={[styles.tabText, viewMode === 'login' && styles.tabTextActive]}>
@@ -691,7 +691,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                   <Ionicons
                     name="person-add-outline"
                     size={16}
-                    color={viewMode === 'register' ? '#0052cc' : '#64748b'}
+                    color={viewMode === 'register' ? '#005284' : '#64748b'}
                     style={{ marginRight: 6 }}
                   />
                   <Text style={[styles.tabText, viewMode === 'register' && styles.tabTextActive]}>
@@ -753,7 +753,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                     <Ionicons
                       name="mail-outline"
                       size={18}
-                      color={focusedInput === 'email' ? '#0052cc' : '#64748b'}
+                      color={focusedInput === 'email' ? '#005284' : '#64748b'}
                       style={styles.fieldIcon}
                     />
                     <TextInput
@@ -784,7 +784,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                     <Ionicons
                       name="lock-closed-outline"
                       size={18}
-                      color={focusedInput === 'password' ? '#0052cc' : '#64748b'}
+                      color={focusedInput === 'password' ? '#005284' : '#64748b'}
                       style={styles.fieldIcon}
                     />
                     <TextInput
@@ -821,7 +821,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                     <Ionicons
                       name={rememberMe ? 'checkbox' : 'square-outline'}
                       size={19}
-                      color={rememberMe ? '#0052cc' : '#94a3b8'}
+                      color={rememberMe ? '#005284' : '#94a3b8'}
                     />
                     <Text style={styles.rememberText}>Ghi nhớ đăng nhập</Text>
                   </TouchableOpacity>
@@ -884,7 +884,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                     <Ionicons
                       name="person-outline"
                       size={18}
-                      color={focusedInput === 'fullName' ? '#0052cc' : '#64748b'}
+                      color={focusedInput === 'fullName' ? '#005284' : '#64748b'}
                       style={styles.fieldIcon}
                     />
                     <TextInput
@@ -913,7 +913,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                     <Ionicons
                       name="mail-outline"
                       size={18}
-                      color={focusedInput === 'regEmail' ? '#0052cc' : '#64748b'}
+                      color={focusedInput === 'regEmail' ? '#005284' : '#64748b'}
                       style={styles.fieldIcon}
                     />
                     <TextInput
@@ -944,7 +944,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                     <Ionicons
                       name="call-outline"
                       size={18}
-                      color={focusedInput === 'phone' ? '#0052cc' : '#64748b'}
+                      color={focusedInput === 'phone' ? '#005284' : '#64748b'}
                       style={styles.fieldIcon}
                     />
                     <TextInput
@@ -974,7 +974,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                     <Ionicons
                       name="lock-closed-outline"
                       size={18}
-                      color={focusedInput === 'regPass' ? '#0052cc' : '#64748b'}
+                      color={focusedInput === 'regPass' ? '#005284' : '#64748b'}
                       style={styles.fieldIcon}
                     />
                     <TextInput
@@ -1043,7 +1043,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                     <Ionicons
                       name="lock-closed-outline"
                       size={18}
-                      color={focusedInput === 'confirmPass' ? '#0052cc' : '#64748b'}
+                      color={focusedInput === 'confirmPass' ? '#005284' : '#64748b'}
                       style={styles.fieldIcon}
                     />
                     <TextInput
@@ -1104,7 +1104,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
               <View style={styles.formInputsContainer}>
                 <View style={styles.forgotHeaderBox}>
                   <View style={styles.forgotIconCircle}>
-                    <Ionicons name="key-outline" size={28} color="#0052cc" />
+                    <Ionicons name="key-outline" size={28} color="#005284" />
                   </View>
                   <Text style={styles.stepTitle}>Khôi Phục Mật Khẩu</Text>
                   <Text style={styles.stepSubtitle}>
@@ -1162,7 +1162,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
               <View style={styles.formInputsContainer}>
                 <View style={styles.otpHeader}>
                   <View style={styles.otpIconBadge}>
-                    <Ionicons name="shield-checkmark" size={28} color="#0052cc" />
+                    <Ionicons name="shield-checkmark" size={28} color="#005284" />
                   </View>
                   <Text style={styles.stepTitle}>Xác Thực Mã OTP</Text>
                   <Text style={styles.stepSubtitle}>
@@ -1268,7 +1268,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                     <Ionicons
                       name="lock-closed-outline"
                       size={18}
-                      color={focusedInput === 'newPass' ? '#0052cc' : '#64748b'}
+                      color={focusedInput === 'newPass' ? '#005284' : '#64748b'}
                       style={styles.fieldIcon}
                     />
                     <TextInput
@@ -1308,7 +1308,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                     <Ionicons
                       name="lock-closed-outline"
                       size={18}
-                      color={focusedInput === 'confirmNewPass' ? '#0052cc' : '#64748b'}
+                      color={focusedInput === 'confirmNewPass' ? '#005284' : '#64748b'}
                       style={styles.fieldIcon}
                     />
                     <TextInput
@@ -1354,7 +1354,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
           {/* Emergency 24/7 Helpline Banner */}
           <View style={styles.emergencyHelplineCard}>
             <View style={styles.emergencyIconWrap}>
-              <Ionicons name="call" size={16} color="#0052cc" />
+              <Ionicons name="call" size={16} color="#005284" />
             </View>
             <View style={styles.emergencyTextWrap}>
               <Text style={styles.emergencyTitle}>Cần hỗ trợ y tế hoặc tư vấn?</Text>
@@ -1435,14 +1435,14 @@ const styles = StyleSheet.create({
   brandTitleLine1: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#0052cc',
+    color: '#005284',
     letterSpacing: 0.2,
     textTransform: 'uppercase',
   },
   brandTitleLine2: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#0052cc',
+    color: '#005284',
     letterSpacing: 0.2,
     textTransform: 'uppercase',
   },
@@ -1603,7 +1603,7 @@ const styles = StyleSheet.create({
   },
   paginationDotActive: {
     width: 26,
-    backgroundColor: '#0052cc',
+    backgroundColor: '#005284',
   },
   paginationDotInactive: {
     width: 6,
@@ -1621,12 +1621,12 @@ const styles = StyleSheet.create({
   },
   primaryLoginButton: {
     flex: 1,
-    backgroundColor: '#0052cc',
+    backgroundColor: '#005284',
     height: 48,
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#0052cc',
+    shadowColor: '#005284',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
@@ -1708,7 +1708,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   roleBadge: {
-    backgroundColor: '#0052cc',
+    backgroundColor: '#005284',
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 12,
@@ -1730,7 +1730,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   homeActionButton: {
-    backgroundColor: '#0052cc',
+    backgroundColor: '#005284',
     borderRadius: 12,
     height: 46,
     flexDirection: 'row',
@@ -1823,7 +1823,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: '#e2e8f0',
-    shadowColor: '#0052cc',
+    shadowColor: '#005284',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 6,
@@ -1864,7 +1864,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     borderWidth: 1,
     borderColor: '#e2e8f0',
-    shadowColor: '#0052cc',
+    shadowColor: '#005284',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.12,
     shadowRadius: 10,
@@ -1877,7 +1877,7 @@ const styles = StyleSheet.create({
   formHospitalTitle: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#0052cc',
+    color: '#005284',
     letterSpacing: 0.5,
   },
   formHospitalSubtitle: {
@@ -1901,13 +1901,13 @@ const styles = StyleSheet.create({
   ecgPulseText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#0052cc',
+    color: '#005284',
   },
   formCard: {
     backgroundColor: '#ffffff',
     borderRadius: 24,
     padding: 22,
-    shadowColor: '#0052cc',
+    shadowColor: '#005284',
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.08,
     shadowRadius: 20,
@@ -1962,7 +1962,7 @@ const styles = StyleSheet.create({
     color: '#64748b',
   },
   tabTextActive: {
-    color: '#0052cc',
+    color: '#005284',
     fontWeight: '900',
   },
   formInputsContainer: {
@@ -1987,9 +1987,9 @@ const styles = StyleSheet.create({
     height: 48,
   },
   inputWrapperFocused: {
-    borderColor: '#0052cc',
+    borderColor: '#005284',
     backgroundColor: '#ffffff',
-    shadowColor: '#0052cc',
+    shadowColor: '#005284',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.12,
     shadowRadius: 6,
@@ -2053,18 +2053,18 @@ const styles = StyleSheet.create({
   forgotPasswordText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#0052cc',
+    color: '#005284',
   },
 
   // Submit buttons
   formSubmitButton: {
-    backgroundColor: '#0052cc',
+    backgroundColor: '#005284',
     borderRadius: 14,
     height: 48,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 6,
-    shadowColor: '#0052cc',
+    shadowColor: '#005284',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
@@ -2112,7 +2112,7 @@ const styles = StyleSheet.create({
   switchModeHighlight: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#0052cc',
+    color: '#005284',
   },
 
   // Alert boxes
@@ -2209,7 +2209,7 @@ const styles = StyleSheet.create({
   },
   boldEmail: {
     fontWeight: '800',
-    color: '#0052cc',
+    color: '#005284',
   },
   pinBoxesContainer: {
     flexDirection: 'row',
@@ -2228,7 +2228,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   pinDigitBoxFilled: {
-    borderColor: '#0052cc',
+    borderColor: '#005284',
     backgroundColor: '#eff6ff',
   },
   pinDigitBoxCurrent: {
@@ -2238,7 +2238,7 @@ const styles = StyleSheet.create({
   pinDigitText: {
     fontSize: 22,
     fontWeight: '900',
-    color: '#0052cc',
+    color: '#005284',
   },
   hiddenInputWrapper: {
     height: 44,
@@ -2268,7 +2268,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
     borderWidth: 1,
     borderColor: '#e2e8f0',
-    shadowColor: '#0052cc',
+    shadowColor: '#005284',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.05,
     shadowRadius: 10,
@@ -2300,7 +2300,7 @@ const styles = StyleSheet.create({
   },
   emergencyNumber: {
     fontWeight: '800',
-    color: '#0052cc',
+    color: '#005284',
   },
   emergencyBadge: {
     backgroundColor: '#ecfdf5',

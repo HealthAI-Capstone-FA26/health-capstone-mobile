@@ -12,6 +12,7 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useAuth } from '@/context/auth-context';
@@ -59,8 +60,14 @@ const QUICK_CARDIOLOGY_SYMPTOMS = [
 
 export default function AppointmentsScreen() {
   const { isAuthenticated, user } = useAuth();
+  const { tab: paramTab, doctorId: paramDoctorId } = useLocalSearchParams<{
+    tab?: string;
+    doctorId?: string;
+  }>();
 
-  const [activeTab, setActiveTab] = useState<'my-appointments' | 'new-booking'>('my-appointments');
+  const [activeTab, setActiveTab] = useState<'my-appointments' | 'new-booking'>(
+    paramTab === 'new-booking' ? 'new-booking' : 'my-appointments'
+  );
   const [appointmentTypeFilter, setAppointmentTypeFilter] = useState<'all' | 'follow_up' | 'consultation'>('all');
 
   // --- Real Data States ---
@@ -172,18 +179,28 @@ export default function AppointmentsScreen() {
     }
   }, [isAuthenticated, loadAppointments, loadFormData]);
 
-  // Auto-select first available doctor when doctors load
+  // Sync navigation params from Home (open booking tab & pre-select tapped doctor)
   useEffect(() => {
-    if (doctors.length > 0) {
-      if (!doctors.some((d) => d.doctorId === selectedDoctorId)) {
-        setSelectedDoctorId(doctors[0].doctorId);
-      }
-    } else {
-      setSelectedDoctorId('');
-      setSlots([]);
-      setSelectedSlotId('');
+    if (paramTab === 'new-booking' || paramTab === 'my-appointments') {
+      setActiveTab(paramTab);
     }
-  }, [doctors, selectedDoctorId]);
+    if (typeof paramDoctorId === 'string' && paramDoctorId.trim()) {
+      setSelectedDoctorId(paramDoctorId.trim());
+    }
+  }, [paramTab, paramDoctorId]);
+
+  // Auto-select first available doctor when doctors load (preserving paramDoctorId)
+  useEffect(() => {
+    if (doctors.length === 0) return;
+    if (!doctors.some((d) => d.doctorId === selectedDoctorId)) {
+      const preferred =
+        typeof paramDoctorId === 'string' &&
+        doctors.some((d) => d.doctorId === paramDoctorId)
+          ? paramDoctorId
+          : doctors[0].doctorId;
+      setSelectedDoctorId(preferred);
+    }
+  }, [doctors, selectedDoctorId, paramDoctorId]);
 
   // Load Slots whenever Doctor or Date changes
   useEffect(() => {
@@ -269,8 +286,8 @@ export default function AppointmentsScreen() {
       case 'in_progress':
         return (
           <View style={[styles.statusBadge, { backgroundColor: '#dbeafe' }]}>
-            <View style={[styles.statusDot, { backgroundColor: '#2563eb' }]} />
-            <Text style={[styles.statusText, { color: '#1d4ed8' }]}>ĐANG KHÁM</Text>
+            <View style={[styles.statusDot, { backgroundColor: '#005284' }]} />
+            <Text style={[styles.statusText, { color: '#005284' }]}>ĐANG KHÁM</Text>
           </View>
         );
       case 'completed':
@@ -468,7 +485,7 @@ export default function AppointmentsScreen() {
             Alert.alert('Tổng đài hỗ trợ 4AM', 'Hotline tư vấn và cấp cứu tim mạch 24/7:\n📞 1900 1999 (Miễn phí)')
           }
         >
-          <Ionicons name="call" size={18} color="#0052cc" />
+          <Ionicons name="call" size={18} color="#005284" />
         </TouchableOpacity>
       </View>
 
@@ -483,7 +500,7 @@ export default function AppointmentsScreen() {
             <Ionicons
               name="calendar"
               size={15}
-              color={activeTab === 'my-appointments' ? '#0052cc' : '#64748b'}
+              color={activeTab === 'my-appointments' ? '#005284' : '#64748b'}
               style={{ marginRight: 6 }}
             />
             <Text
@@ -504,7 +521,7 @@ export default function AppointmentsScreen() {
             <Ionicons
               name="add-circle"
               size={15}
-              color={activeTab === 'new-booking' ? '#0052cc' : '#64748b'}
+              color={activeTab === 'new-booking' ? '#005284' : '#64748b'}
               style={{ marginRight: 6 }}
             />
             <Text
@@ -535,14 +552,14 @@ export default function AppointmentsScreen() {
           <View style={styles.tabContent}>
             {isLoadingAppointments ? (
               <View style={styles.centerBox}>
-                <ActivityIndicator size="large" color="#0052cc" />
+                <ActivityIndicator size="large" color="#005284" />
                 <Text style={styles.loadingText}>Đang tải danh sách lịch khám...</Text>
               </View>
             ) : myAppointments.length === 0 ? (
               /* Empty State */
               <View style={styles.emptyCard}>
                 <View style={styles.emptyIconCircle}>
-                  <Ionicons name="calendar-outline" size={36} color="#0052cc" />
+                  <Ionicons name="calendar-outline" size={36} color="#005284" />
                 </View>
                 <Text style={styles.emptyTitle}>Chưa có lịch khám nào</Text>
                 <Text style={styles.emptyDesc}>
@@ -692,7 +709,7 @@ export default function AppointmentsScreen() {
                     {/* Doctor Info */}
                     <View style={styles.ticketMain}>
                       <View style={styles.doctorAvatarBox}>
-                        <Ionicons name="heart-circle" size={24} color="#0052cc" />
+                        <Ionicons name="heart-circle" size={24} color="#005284" />
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text style={styles.ticketDoctorName} numberOfLines={1}>
@@ -718,7 +735,7 @@ export default function AppointmentsScreen() {
                     <View style={styles.ticketGridBox}>
                       <View style={styles.ticketGridCol}>
                         <View style={styles.gridColHeader}>
-                          <Ionicons name="calendar-outline" size={13} color="#0052cc" />
+                          <Ionicons name="calendar-outline" size={13} color="#005284" />
                           <Text style={styles.gridColLabel}>NGÀY KHÁM</Text>
                         </View>
                         <Text style={styles.gridColValue} numberOfLines={1}>
@@ -730,7 +747,7 @@ export default function AppointmentsScreen() {
 
                       <View style={styles.ticketGridCol}>
                         <View style={styles.gridColHeader}>
-                          <Ionicons name="time-outline" size={13} color="#0052cc" />
+                          <Ionicons name="time-outline" size={13} color="#005284" />
                           <Text style={styles.gridColLabel}>KHUNG GIỜ</Text>
                         </View>
                         <Text style={styles.gridColValueHighlight} numberOfLines={1}>
@@ -786,7 +803,7 @@ export default function AppointmentsScreen() {
                           )
                         }
                       >
-                        <Ionicons name="navigate-outline" size={15} color="#0052cc" />
+                        <Ionicons name="navigate-outline" size={15} color="#005284" />
                         <Text style={styles.directionBtnText}>Chỉ đường</Text>
                       </TouchableOpacity>
 
@@ -797,7 +814,7 @@ export default function AppointmentsScreen() {
                               style={styles.rescheduleBtn}
                               onPress={() => setRescheduleTarget(item)}
                             >
-                              <Ionicons name="calendar-outline" size={14} color="#0052cc" />
+                              <Ionicons name="calendar-outline" size={14} color="#005284" />
                               <Text style={styles.rescheduleBtnText}>Đổi lịch</Text>
                             </TouchableOpacity>
                           ) : null}
@@ -819,7 +836,7 @@ export default function AppointmentsScreen() {
                             setActiveTab('new-booking');
                           }}
                         >
-                          <Ionicons name="repeat-outline" size={14} color="#0052cc" />
+                          <Ionicons name="repeat-outline" size={14} color="#005284" />
                           <Text style={styles.rebookBtnText}>Đặt lại</Text>
                         </TouchableOpacity>
                       )}
@@ -896,7 +913,7 @@ export default function AppointmentsScreen() {
             {patients.length === 0 ? (
               <View style={styles.userProfileFallbackCard}>
                 <View style={styles.patientAvatarBox}>
-                  <Ionicons name="person" size={20} color="#0052cc" />
+                  <Ionicons name="person" size={20} color="#005284" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.patientName}>{user?.fullName || 'Bệnh nhân'}</Text>
@@ -909,7 +926,7 @@ export default function AppointmentsScreen() {
             ) : (
               <View style={styles.singlePatientCard}>
                 <View style={styles.singlePatientAvatarBox}>
-                  <Ionicons name="person" size={22} color="#0052cc" />
+                  <Ionicons name="person" size={22} color="#005284" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -982,7 +999,7 @@ export default function AppointmentsScreen() {
             {/* Doctor Card List */}
             {isLoadingInit ? (
               <View style={styles.centerBox}>
-                <ActivityIndicator size="small" color="#0052cc" />
+                <ActivityIndicator size="small" color="#005284" />
                 <Text style={styles.loadingText}>Đang tải danh sách bác sĩ...</Text>
               </View>
             ) : doctors.length === 0 ? (
@@ -1003,7 +1020,7 @@ export default function AppointmentsScreen() {
                       activeOpacity={0.85}
                     >
                       <View style={[styles.docAvatar, isSelected && styles.docAvatarSelected]}>
-                        <Ionicons name="person" size={22} color={isSelected ? '#ffffff' : '#0052cc'} />
+                        <Ionicons name="person" size={22} color={isSelected ? '#ffffff' : '#005284'} />
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text style={[styles.docName, isSelected && styles.docNameActive]}>
@@ -1050,7 +1067,7 @@ export default function AppointmentsScreen() {
             {/* Time Slots Grid */}
             {isLoadingSlots ? (
               <View style={styles.centerBox}>
-                <ActivityIndicator size="small" color="#0052cc" />
+                <ActivityIndicator size="small" color="#005284" />
                 <Text style={styles.loadingText}>Đang tải khung giờ khám còn trống...</Text>
               </View>
             ) : slots.length === 0 ? (
@@ -1168,7 +1185,7 @@ const styles = StyleSheet.create({
   headerSub: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#0052cc',
+    color: '#005284',
     letterSpacing: 0.8,
   },
   headerTitle: {
@@ -1220,7 +1237,7 @@ const styles = StyleSheet.create({
     color: '#64748b',
   },
   segmentBtnTextActive: {
-    color: '#0052cc',
+    color: '#005284',
     fontWeight: '800',
   },
   scrollContent: {
@@ -1277,7 +1294,7 @@ const styles = StyleSheet.create({
   emptyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0052cc',
+    backgroundColor: '#005284',
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 12,
@@ -1302,8 +1319,8 @@ const styles = StyleSheet.create({
     borderColor: '#e2e8f0',
   },
   typeFilterPillActive: {
-    backgroundColor: '#0052cc',
-    borderColor: '#0052cc',
+    backgroundColor: '#005284',
+    borderColor: '#005284',
   },
   typeFilterPillFollowUpActive: {
     backgroundColor: '#7c3aed',
@@ -1325,7 +1342,7 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
     borderWidth: 1,
     borderColor: '#e2e8f0',
-    shadowColor: '#0052cc',
+    shadowColor: '#005284',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.06,
     shadowRadius: 12,
@@ -1447,7 +1464,7 @@ const styles = StyleSheet.create({
   specMiniText: {
     fontSize: 10.5,
     fontWeight: '700',
-    color: '#0052cc',
+    color: '#005284',
   },
   ticketClinic: {
     fontSize: 11,
@@ -1508,7 +1525,7 @@ const styles = StyleSheet.create({
   gridColLabel: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#0052cc',
+    color: '#005284',
     letterSpacing: 0.5,
   },
   gridColValue: {
@@ -1519,7 +1536,7 @@ const styles = StyleSheet.create({
   gridColValueHighlight: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#0052cc',
+    color: '#005284',
   },
   ticketGridDivider: {
     width: 1,
@@ -1594,7 +1611,7 @@ const styles = StyleSheet.create({
   directionBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#0052cc',
+    color: '#005284',
   },
   rightActionGroup: {
     flexDirection: 'row',
@@ -1615,7 +1632,7 @@ const styles = StyleSheet.create({
   rescheduleBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#0052cc',
+    color: '#005284',
   },
   cancelBtn: {
     flexDirection: 'row',
@@ -1647,12 +1664,12 @@ const styles = StyleSheet.create({
   rebookBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#0052cc',
+    color: '#005284',
   },
 
   /* Banners */
   quickBookBanner: {
-    backgroundColor: '#0052cc',
+    backgroundColor: '#005284',
     borderRadius: 16,
     padding: 16,
     flexDirection: 'row',
@@ -1712,7 +1729,7 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: '#0052cc',
+    backgroundColor: '#005284',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1746,7 +1763,7 @@ const styles = StyleSheet.create({
     borderColor: '#e2e8f0',
   },
   patientChipCardActive: {
-    borderColor: '#0052cc',
+    borderColor: '#005284',
     backgroundColor: '#eff6ff',
   },
   patientChipAvatar: {
@@ -1758,7 +1775,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   patientChipAvatarActive: {
-    backgroundColor: '#0052cc',
+    backgroundColor: '#005284',
   },
   patientChipName: {
     fontSize: 12.5,
@@ -1766,7 +1783,7 @@ const styles = StyleSheet.create({
     color: '#0f172a',
   },
   patientChipNameActive: {
-    color: '#0052cc',
+    color: '#005284',
   },
   singlePatientCard: {
     flexDirection: 'row',
@@ -1775,9 +1792,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 14,
     borderWidth: 1.5,
-    borderColor: '#0052cc',
+    borderColor: '#005284',
     gap: 12,
-    shadowColor: '#0052cc',
+    shadowColor: '#005284',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 6,
@@ -1823,7 +1840,7 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 13,
-    backgroundColor: '#0052cc',
+    backgroundColor: '#005284',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1834,7 +1851,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 12,
     borderWidth: 1.5,
-    borderColor: '#0052cc',
+    borderColor: '#005284',
     gap: 10,
   },
   patientAvatarBox: {
@@ -1858,7 +1875,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#0052cc',
+    backgroundColor: '#005284',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1925,7 +1942,7 @@ const styles = StyleSheet.create({
   },
   serviceLevelBtnActive: {
     backgroundColor: '#eff6ff',
-    borderColor: '#0052cc',
+    borderColor: '#005284',
   },
   serviceLevelText: {
     fontSize: 12.5,
@@ -1933,7 +1950,7 @@ const styles = StyleSheet.create({
     color: '#64748b',
   },
   serviceLevelTextActive: {
-    color: '#0052cc',
+    color: '#005284',
   },
 
   /* Specialization Pills */
@@ -1950,8 +1967,8 @@ const styles = StyleSheet.create({
     borderColor: '#e2e8f0',
   },
   specPillActive: {
-    backgroundColor: '#0052cc',
-    borderColor: '#0052cc',
+    backgroundColor: '#005284',
+    borderColor: '#005284',
   },
   specPillText: {
     fontSize: 11.5,
@@ -1978,7 +1995,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   doctorCardSelected: {
-    borderColor: '#0052cc',
+    borderColor: '#005284',
     backgroundColor: '#f8faff',
   },
   docAvatar: {
@@ -1990,7 +2007,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   docAvatarSelected: {
-    backgroundColor: '#0052cc',
+    backgroundColor: '#005284',
   },
   docName: {
     fontSize: 13.5,
@@ -1998,7 +2015,7 @@ const styles = StyleSheet.create({
     color: '#0f172a',
   },
   docNameActive: {
-    color: '#0052cc',
+    color: '#005284',
   },
   docSpecialty: {
     fontSize: 11.5,
@@ -2021,13 +2038,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   docRadioActive: {
-    borderColor: '#0052cc',
+    borderColor: '#005284',
   },
   docRadioDot: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#0052cc',
+    backgroundColor: '#005284',
   },
   emptyDoctorBox: {
     padding: 20,
@@ -2056,8 +2073,8 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   dateCardActive: {
-    backgroundColor: '#0052cc',
-    borderColor: '#0052cc',
+    backgroundColor: '#005284',
+    borderColor: '#005284',
   },
   dateCardDay: {
     fontSize: 11,
@@ -2109,7 +2126,7 @@ const styles = StyleSheet.create({
   },
   slotItemActive: {
     backgroundColor: '#eff6ff',
-    borderColor: '#0052cc',
+    borderColor: '#005284',
   },
   slotItemPassed: {
     backgroundColor: '#f1f5f9',
@@ -2122,7 +2139,7 @@ const styles = StyleSheet.create({
     color: '#334155',
   },
   slotTextActive: {
-    color: '#0052cc',
+    color: '#005284',
     fontWeight: '800',
   },
   slotTextPassed: {
@@ -2164,10 +2181,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#0052cc',
+    backgroundColor: '#005284',
     paddingVertical: 14,
     borderRadius: 14,
-    shadowColor: '#0052cc',
+    shadowColor: '#005284',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 10,

@@ -113,7 +113,7 @@ export const EncounterSelectorBar = memo(function EncounterSelectorBar({
 
                 <View style={styles.metaGrid}>
                     <View style={styles.metaRow}>
-                        <Ionicons name="medkit-outline" size={15} color="#0052cc" />
+                        <Ionicons name="medkit-outline" size={15} color="#005284" />
                         <Text style={styles.metaLabel}>Bác sĩ:</Text>
                         <Text style={styles.metaValue} numberOfLines={1}>
                             {doctor
@@ -124,7 +124,7 @@ export const EncounterSelectorBar = memo(function EncounterSelectorBar({
 
                     {selectedEncounter.chiefComplaint?.reasonForVisit ? (
                         <View style={styles.metaRow}>
-                            <Ionicons name="chatbubble-ellipses-outline" size={15} color="#0052cc" />
+                            <Ionicons name="chatbubble-ellipses-outline" size={15} color="#005284" />
                             <Text style={styles.metaLabel}>Lý do:</Text>
                             <Text style={styles.metaValue} numberOfLines={2}>
                                 {selectedEncounter.chiefComplaint.reasonForVisit}
@@ -156,7 +156,7 @@ export const EncounterSelectorBar = memo(function EncounterSelectorBar({
                 {treatment?.treatmentPlan || treatment?.lifestyleAdvice ? (
                     <View style={styles.adviceBox}>
                         <View style={styles.adviceHeader}>
-                            <Ionicons name="heart-outline" size={15} color="#0052cc" />
+                            <Ionicons name="heart-outline" size={15} color="#005284" />
                             <Text style={styles.adviceTitle}>Tư vấn & Hướng dẫn điều trị</Text>
                         </View>
                         {treatment.treatmentPlan ? (
@@ -217,8 +217,8 @@ const styles = StyleSheet.create({
         borderColor: 'rgba(15, 23, 42, 0.15)',
     },
     encounterChipActive: {
-        backgroundColor: '#0052cc',
-        borderColor: '#0052cc',
+        backgroundColor: '#005284',
+        borderColor: '#005284',
     },
     pressed: {
         opacity: 0.78,
@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
     adviceTitle: {
         fontSize: 13,
         fontWeight: '700',
-        color: '#0052cc',
+        color: '#005284',
     },
     adviceText: {
         fontSize: 13,
