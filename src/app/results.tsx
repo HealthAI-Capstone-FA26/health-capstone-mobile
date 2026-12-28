@@ -8,9 +8,6 @@ import {
     ActivityIndicator,
     RefreshControl,
     Modal,
-    Platform,
-    StatusBar,
-    Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -789,37 +786,6 @@ const styles = StyleSheet.create({
     },
     pressed: {
         opacity: 0.78,
-    },
-    categoryWrap: {
-        marginBottom: 10,
-    },
-    categoryScroll: {
-        paddingHorizontal: 16,
-        gap: 8,
-    },
-    categoryPill: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-        paddingHorizontal: 14,
-        paddingVertical: 9,
-        borderRadius: 999,
-        backgroundColor: 'rgba(255, 255, 255, 0.84)',
-        borderWidth: 1,
-        borderColor: 'rgba(255, 255, 255, 0.95)',
-    },
-    categoryPillActive: {
-        backgroundColor: '#005284',
-        borderColor: '#005284',
-    },
-    categoryText: {
-        fontSize: 13,
-        fontWeight: '600',
-        color: '#334155',
-    },
-    categoryTextActive: {
-        color: '#ffffff',
-        fontWeight: '700',
     },
     scrollContent: {
         paddingTop: 14,
