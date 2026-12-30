@@ -1,64 +1,20 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import type { AppointmentItem } from './appointment.service';
+import {
+  REMINDER_LEAD_MS,
+  parseAppointmentStartDate,
+  computeReminderDate,
+} from '@/utils/clinical-pure';
+
+export { REMINDER_LEAD_MS, parseAppointmentStartDate, computeReminderDate };
 
 export const REMINDER_CHANNEL_ID = 'appointment-reminders';
 export const REMINDER_ID_PREFIX = 'appt-reminder-';
-export const REMINDER_LEAD_MS = 60 * 60 * 1000; // 1 hour before appointment
-const MIN_FUTURE_BUFFER_MS = 10 * 1000;
 const ACTIVE_REMINDER_STATUSES = new Set(['confirmed', 'pending']);
 
 let isHandlerInitialized = false;
 let syncQueue: Promise<void> = Promise.resolve();
-
-/**
- * Parse BE appointmentDate (YYYY-MM-DD or ISO) + slotStartTime/appointmentTime
- * (Prisma @db.Time UTC ISO or HH:mm) into a local wall-clock Date.
- */
-export function parseAppointmentStartDate(
-  appointmentDate?: string | null,
-  startTime?: string | null
-): Date | null {
-  if (!appointmentDate || !startTime) return null;
-
-  const dateMatch = appointmentDate.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (!dateMatch) return null;
-
-  const year = Number(dateMatch[1]);
-  const month = Number(dateMatch[2]);
-  const day = Number(dateMatch[3]);
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-
-  let hour = -1;
-  let minute = -1;
-  const rawTime = startTime.trim();
-
-  if (rawTime.includes('T')) {
-    const parsed = new Date(rawTime);
-    if (Number.isNaN(parsed.getTime())) return null;
-    hour = parsed.getUTCHours();
-    minute = parsed.getUTCMinutes();
-  } else {
-    const timeMatch = rawTime.match(/^(\d{1,2}):(\d{2})/);
-    if (!timeMatch) return null;
-    hour = Number(timeMatch[1]);
-    minute = Number(timeMatch[2]);
-  }
-
-  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
-
-  const localDate = new Date(year, month - 1, day, hour, minute, 0, 0);
-  return Number.isNaN(localDate.getTime()) ? null : localDate;
-}
-
-export function computeReminderDate(
-  appointmentStart: Date,
-  nowMs: number = Date.now()
-): Date | null {
-  const triggerMs = appointmentStart.getTime() - REMINDER_LEAD_MS;
-  if (triggerMs <= nowMs + MIN_FUTURE_BUFFER_MS) return null;
-  return new Date(triggerMs);
-}
 
 const formatDoctorName = (doctor?: AppointmentItem['doctor']): string => {
   if (!doctor?.fullName) return 'bác sĩ';

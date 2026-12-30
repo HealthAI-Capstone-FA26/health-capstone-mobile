@@ -1,7 +1,7 @@
 import { Alert, Linking, Platform } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { getAvatarUrl } from '@/services/api';
-import type { DiagnosticResultRow } from '@/services/results.service';
+export { classifyDiagnosticRow } from '@/utils/clinical-pure';
 
 export type ResultCategory = 'all' | 'lab' | 'prescription';
 
@@ -47,46 +47,6 @@ export async function openMedicalDocument(
             Alert.alert('Lỗi mở tài liệu', 'Không thể tải tài liệu vào lúc này. Vui lòng thử lại sau.');
         }
     }
-}
-
-export function classifyDiagnosticRow(row: DiagnosticResultRow): 'ecg' | 'xray' | 'lab' | 'echo' {
-    const modality = (row.modality || '').toLowerCase();
-    const kind = (row.resultKind || '').toLowerCase();
-    const name = (row.serviceName || '').toLowerCase();
-
-    if (
-        modality.includes('ecg') ||
-        kind === 'waveform' ||
-        name.includes('điện tâm đồ') ||
-        name.includes('điện tim')
-    ) {
-        return 'ecg';
-    }
-
-    if (
-        modality.includes('xray') ||
-        modality.includes('x-ray') ||
-        name.includes('x-quang') ||
-        name.includes('x quang') ||
-        name.includes('x-ray') ||
-        name.includes('xray')
-    ) {
-        return 'xray';
-    }
-
-    if (
-        modality.includes('echo') ||
-        modality.includes('ultrasound') ||
-        modality.includes('imaging') ||
-        kind === 'image_report' ||
-        name.includes('siêu âm') ||
-        name.includes('ct ') ||
-        name.includes('mri')
-    ) {
-        return 'echo';
-    }
-
-    return 'lab';
 }
 
 export function formatDateTimeVi(iso?: string | null): string {

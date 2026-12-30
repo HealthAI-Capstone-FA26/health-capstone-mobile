@@ -11,6 +11,7 @@ import {
 import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
 import * as ImagePicker from 'expo-image-picker';
+import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeIn, FadeInUp, LinearTransition, ZoomIn } from 'react-native-reanimated';
 import {
@@ -55,6 +56,7 @@ export const PrepayPaymentPanel = memo(function PrepayPaymentPanel({
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
   const [isInvoiceExpired, setIsInvoiceExpired] = useState(false);
   const [hasCheckedUnpaid, setHasCheckedUnpaid] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<'account' | 'description' | null>(null);
 
   const [showProofForm, setShowProofForm] = useState(false);
   const [proofFile, setProofFile] = useState<ProofImageFile | null>(null);
@@ -176,6 +178,19 @@ export const PrepayPaymentPanel = memo(function PrepayPaymentPanel({
       setCheckNotice(err?.message || 'Không thể kiểm tra trạng thái thanh toán.');
     } finally {
       setIsCheckingPayment(false);
+    }
+  };
+
+  const handleCopy = async (key: 'account' | 'description', value?: string | null) => {
+    if (!value) return;
+    try {
+      await Clipboard.setStringAsync(value);
+      setCopiedKey(key);
+      setTimeout(() => {
+        setCopiedKey((prev) => (prev === key ? null : prev));
+      }, 2000);
+    } catch {
+      Alert.alert('Lỗi', 'Không thể sao chép vào bộ nhớ tạm.');
     }
   };
 
@@ -488,7 +503,33 @@ export const PrepayPaymentPanel = memo(function PrepayPaymentPanel({
                 {payment.accountNumber ? (
                   <View style={styles.infoRow}>
                     <Text style={styles.infoLabel}>Số tài khoản:</Text>
-                    <Text style={styles.bankMono}>{payment.accountNumber}</Text>
+                    <View style={styles.copyValueWrap}>
+                      <Text style={styles.bankMono} selectable>{payment.accountNumber}</Text>
+                      <Pressable
+                        onPress={() => handleCopy('account', payment.accountNumber)}
+                        style={({ pressed }) => [
+                          styles.copyBtn,
+                          copiedKey === 'account' ? styles.copyBtnDone : null,
+                          pressed ? { opacity: 0.75 } : null,
+                        ]}
+                        accessibilityRole="button"
+                        accessibilityLabel="Sao chép số tài khoản"
+                      >
+                        <Ionicons
+                          name={copiedKey === 'account' ? 'checkmark' : 'copy-outline'}
+                          size={12}
+                          color={copiedKey === 'account' ? '#15803d' : '#005284'}
+                        />
+                        <Text
+                          style={[
+                            styles.copyBtnText,
+                            copiedKey === 'account' ? styles.copyBtnTextDone : null,
+                          ]}
+                        >
+                          {copiedKey === 'account' ? 'Đã chép' : 'Sao chép'}
+                        </Text>
+                      </Pressable>
+                    </View>
                   </View>
                 ) : null}
                 {payment.accountName ? (
@@ -499,7 +540,35 @@ export const PrepayPaymentPanel = memo(function PrepayPaymentPanel({
                 ) : null}
                 <View style={styles.infoRow}>
                   <Text style={styles.infoLabel}>Nội dung CK:</Text>
-                  <Text style={[styles.bankMono, { color: '#005284' }]}>{payment.description}</Text>
+                  <View style={styles.copyValueWrap}>
+                    <Text style={[styles.bankMono, { color: '#005284' }]} selectable>
+                      {payment.description}
+                    </Text>
+                    <Pressable
+                      onPress={() => handleCopy('description', payment.description)}
+                      style={({ pressed }) => [
+                        styles.copyBtn,
+                        copiedKey === 'description' ? styles.copyBtnDone : null,
+                        pressed ? { opacity: 0.75 } : null,
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityLabel="Sao chép nội dung chuyển khoản"
+                    >
+                      <Ionicons
+                        name={copiedKey === 'description' ? 'checkmark' : 'copy-outline'}
+                        size={12}
+                        color={copiedKey === 'description' ? '#15803d' : '#005284'}
+                      />
+                      <Text
+                        style={[
+                          styles.copyBtnText,
+                          copiedKey === 'description' ? styles.copyBtnTextDone : null,
+                        ]}
+                      >
+                        {copiedKey === 'description' ? 'Đã chép' : 'Sao chép'}
+                      </Text>
+                    </Pressable>
+                  </View>
                 </View>
               </View>
             ) : null}
@@ -855,6 +924,33 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     marginTop: 2,
+  },
+  copyValueWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 1,
+    justifyContent: 'flex-end',
+  },
+  copyBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+    backgroundColor: '#E6F1FC',
+  },
+  copyBtnDone: {
+    backgroundColor: '#dcfce7',
+  },
+  copyBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#005284',
+  },
+  copyBtnTextDone: {
+    color: '#15803d',
   },
   checkBtn: {
     flexDirection: 'row',
