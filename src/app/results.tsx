@@ -601,16 +601,17 @@ export default function ResultsScreen() {
 const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
+        backgroundColor: '#EAF3FC',
     },
     hubTopHeader: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        backgroundColor: '#ffffff',
+        backgroundColor: 'rgba(255, 255, 255, 0.84)',
         paddingHorizontal: 20,
         paddingVertical: 14,
         borderBottomWidth: 1,
-        borderBottomColor: '#f1f5f9',
+        borderBottomColor: 'rgba(0, 82, 132, 0.08)',
     },
     hubTopTitle: {
         fontSize: 21,
@@ -705,12 +706,12 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        backgroundColor: '#ffffff',
+        backgroundColor: 'rgba(255, 255, 255, 0.84)',
         paddingHorizontal: 16,
         paddingTop: 12,
         paddingBottom: 12,
         borderBottomWidth: 1,
-        borderBottomColor: 'rgba(15, 23, 42, 0.12)',
+        borderBottomColor: 'rgba(0, 82, 132, 0.08)',
     },
     headerTitleWrap: {
         flex: 1,

@@ -1292,36 +1292,7 @@ export default function AccountScreen() {
 const styles = StyleSheet.create({
   screenRoot: {
     flex: 1,
-    backgroundColor: '#eef5ff',
-  },
-
-  // Ambient Medical Light Glows Behind Frosted Glass
-  ambientOrbTopLeft: {
-    position: 'absolute',
-    top: -60,
-    left: -50,
-    width: 250,
-    height: 250,
-    borderRadius: 125,
-    backgroundColor: 'rgba(59, 130, 246, 0.16)',
-  },
-  ambientOrbCenterRight: {
-    position: 'absolute',
-    top: '32%',
-    right: -70,
-    width: 260,
-    height: 260,
-    borderRadius: 130,
-    backgroundColor: 'rgba(14, 165, 233, 0.12)',
-  },
-  ambientOrbBottomLeft: {
-    position: 'absolute',
-    bottom: 60,
-    left: -60,
-    width: 230,
-    height: 230,
-    borderRadius: 115,
-    backgroundColor: 'rgba(37, 99, 235, 0.1)',
+    backgroundColor: '#EAF3FC',
   },
 
   // Floating Frosted Top Header (When in sub-screen)

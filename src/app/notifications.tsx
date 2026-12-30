@@ -15,7 +15,7 @@ import { IconBadge, type IconBadgeTone } from '@/components/ui/IconBadge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useAuth } from '@/context/auth-context';
 import { AppBackground } from '@/components/app-background';
-import { BottomTabInset, Spacing } from '@/constants/theme';
+import { BottomTabInset, BrandColors, Spacing } from '@/constants/theme';
 import {
   notificationService,
   type NotificationItem,
@@ -311,17 +311,18 @@ export default function NotificationsScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
+    backgroundColor: '#EAF3FC',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#ffffff',
+    backgroundColor: 'rgba(255, 255, 255, 0.84)',
     paddingHorizontal: 18,
     paddingTop: 12,
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(15, 23, 42, 0.1)',
+    borderBottomColor: 'rgba(0, 82, 132, 0.08)',
   },
   headerTitleWrap: {
     flex: 1,
@@ -344,9 +345,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 7,
     borderRadius: 12,
-    backgroundColor: '#eff6ff',
+    backgroundColor: BrandColors.primarySoft,
     borderWidth: 1,
-    borderColor: '#bfdbfe',
+    borderColor: BrandColors.primaryTint,
   },
   markAllText: {
     fontSize: 12,

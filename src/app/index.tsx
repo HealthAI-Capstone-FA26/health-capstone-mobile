@@ -14,6 +14,15 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image as ExpoImage } from 'expo-image';
 import { useRouter } from 'expo-router';
+import Svg, {
+  Circle,
+  Defs,
+  LinearGradient,
+  Path,
+  RadialGradient,
+  Rect,
+  Stop,
+} from 'react-native-svg';
 import { useAuth } from '@/context/auth-context';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { IconBadge } from '@/components/ui/IconBadge';
@@ -361,7 +370,65 @@ export default function HomeScreen() {
                ========================================================================= */}
             {upcomingAppointment ? (
               <View style={styles.heroAppointmentCard}>
-                <View style={styles.heroAmbientGlow} pointerEvents="none" />
+                <View style={styles.heroBgWrap} pointerEvents="none">
+                  <Svg
+                    width="100%"
+                    height="100%"
+                    viewBox="0 0 360 220"
+                    preserveAspectRatio="xMidYMid slice"
+                  >
+                  <Defs>
+                    <LinearGradient id="heroBgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <Stop offset="0%" stopColor="#00426B" stopOpacity="1" />
+                      <Stop offset="52%" stopColor="#005284" stopOpacity="1" />
+                      <Stop offset="100%" stopColor="#0B69A3" stopOpacity="1" />
+                    </LinearGradient>
+                    <RadialGradient id="heroAuraCyan" cx="86%" cy="14%" r="62%">
+                      <Stop offset="0%" stopColor="#38BDF8" stopOpacity="0.32" />
+                      <Stop offset="48%" stopColor="#38BDF8" stopOpacity="0.10" />
+                      <Stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
+                    </RadialGradient>
+                    <RadialGradient id="heroAuraMint" cx="12%" cy="92%" r="50%">
+                      <Stop offset="0%" stopColor="#0F9D58" stopOpacity="0.22" />
+                      <Stop offset="50%" stopColor="#0F9D58" stopOpacity="0.06" />
+                      <Stop offset="100%" stopColor="#0F9D58" stopOpacity="0" />
+                    </RadialGradient>
+                  </Defs>
+
+                  <Rect x="0" y="0" width="360" height="220" fill="url(#heroBgGrad)" />
+                  <Rect x="0" y="0" width="360" height="220" fill="url(#heroAuraCyan)" />
+                  <Rect x="0" y="0" width="360" height="220" fill="url(#heroAuraMint)" />
+
+                  <Circle
+                    cx="326"
+                    cy="24"
+                    r="84"
+                    stroke="#FFFFFF"
+                    strokeOpacity="0.10"
+                    strokeWidth="1.2"
+                    fill="none"
+                  />
+                  <Circle
+                    cx="326"
+                    cy="24"
+                    r="130"
+                    stroke="#FFFFFF"
+                    strokeOpacity="0.06"
+                    strokeWidth="1"
+                    fill="none"
+                  />
+
+                  <Path
+                    d="M -10 115 L 185 115 L 198 103 L 210 126 L 222 80 L 234 140 L 246 115 L 262 115 L 272 106 L 282 115 L 370 115"
+                    stroke="#C6DFFD"
+                    strokeOpacity="0.14"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill="none"
+                  />
+                  </Svg>
+                </View>
 
                 <View style={styles.appointmentLeftTags}>
                   <View style={styles.statusBadgeLive}>
@@ -578,7 +645,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F7F9FF',
+    backgroundColor: '#EAF3FC',
   },
   scrollContent: {
     paddingHorizontal: 16,
@@ -799,14 +866,12 @@ const styles = StyleSheet.create({
     shadowRadius: 18,
     elevation: 7,
   },
-  heroAmbientGlow: {
+  heroBgWrap: {
     position: 'absolute',
-    top: -50,
-    right: -40,
-    width: 190,
-    height: 190,
-    borderRadius: 95,
-    backgroundColor: 'rgba(14, 104, 168, 0.55)',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
   },
   appointmentLeftTags: {
     flexDirection: 'row',

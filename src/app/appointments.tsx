@@ -1289,7 +1289,7 @@ export default function AppointmentsScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: BrandColors.surface,
+    backgroundColor: '#EAF3FC',
   },
   headerBar: {
     flexDirection: 'row',
@@ -1297,9 +1297,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 18,
     paddingVertical: 12,
-    backgroundColor: 'rgba(255, 255, 255, 0.86)',
+    backgroundColor: 'rgba(255, 255, 255, 0.84)',
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(241, 245, 249, 0.9)',
+    borderBottomColor: 'rgba(0, 82, 132, 0.08)',
   },
   headerSub: {
     fontSize: 10,
