@@ -177,7 +177,12 @@ export default function ResultsScreen() {
             if (ev.type === 'diagnostic_result' && ev.data) {
                 const row = ev.data as DiagnosticResultRow;
                 const rowType = classifyDiagnosticRow(row);
-                if (rowType === 'lab' || rowType === 'ecg' || rowType === 'xray') {
+                if (
+                    rowType === 'lab' ||
+                    rowType === 'ecg' ||
+                    rowType === 'xray' ||
+                    rowType === 'echo'
+                ) {
                     labRows.push(row);
                 }
             } else if (ev.type === 'diagnosis' && ev.data) {

@@ -249,6 +249,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
       setErrorMessage('Vui lòng nhập địa chỉ Email.');
       return;
     }
+    const cleanPhone = phoneNumber.trim();
+    if (cleanPhone && !/^0\d{9}$/.test(cleanPhone)) {
+      setErrorMessage('Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0 (vd: 0912345678).');
+      return;
+    }
     if (password.length < 8) {
       setErrorMessage('Mật khẩu phải có ít nhất 8 ký tự.');
       return;
@@ -953,10 +958,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                       placeholder="vd: 0912345678"
                       placeholderTextColor="#94a3b8"
                       value={phoneNumber}
-                      onChangeText={setPhoneNumber}
+                      onChangeText={(v) => setPhoneNumber(v.replace(/\D/g, '').slice(0, 10))}
                       onFocus={() => setFocusedInput('phone')}
                       onBlur={() => setFocusedInput(null)}
                       keyboardType="phone-pad"
+                      maxLength={10}
                     />
                   </Pressable>
                 </View>
@@ -1200,6 +1206,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                   onPress={() => otpInputRef.current?.focus()}
                 >
                   <TextInput
+                    key="otp-code-input"
                     ref={otpInputRef}
                     style={styles.hiddenTextInput}
                     placeholder="Nhập 6 số OTP"
@@ -1244,10 +1251,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
 
             {/* STEP 3: TẠO MẬT KHẨU MỚI (YÊU CẦU NHẬP 2 LẦN ĐỐI CHIẾU) */}
             {step === 'reset-password' && (
-              <View style={styles.formInputsContainer}>
+              <View key="step-reset-password" style={styles.formInputsContainer}>
                 <View style={styles.forgotHeaderBox}>
-                  <View style={[styles.forgotIconCircle, { backgroundColor: '#f0fdf4' }]}>
-                    <Ionicons name="checkmark-done" size={28} color="#16a34a" />
+                  <View
+                    style={[
+                      styles.forgotIconCircle,
+                      { backgroundColor: '#dcfce7', borderColor: '#bbf7d0' },
+                    ]}
+                  >
+                    <Ionicons name="shield-checkmark" size={26} color="#15803d" />
                   </View>
                   <Text style={styles.stepTitle}>Tạo Mật Khẩu Mới</Text>
                   <Text style={styles.stepSubtitle}>
@@ -1272,8 +1284,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                       style={styles.fieldIcon}
                     />
                     <TextInput
+                      key="reset-new-password"
                       ref={resetPasswordRef}
-                      style={styles.textInput}
+                      style={[styles.textInput, { letterSpacing: 0 }]}
                       placeholder="Nhập mật khẩu mới"
                       placeholderTextColor="#94a3b8"
                       secureTextEntry={!showNewPassword}
@@ -1312,8 +1325,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                       style={styles.fieldIcon}
                     />
                     <TextInput
+                      key="reset-confirm-password"
                       ref={confirmResetPasswordRef}
-                      style={styles.textInput}
+                      style={[styles.textInput, { letterSpacing: 0 }]}
                       placeholder="Nhập lại mật khẩu mới"
                       placeholderTextColor="#94a3b8"
                       secureTextEntry={!showConfirmNewPassword}
@@ -1346,6 +1360,18 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                   ) : (
                     <Text style={styles.formSubmitButtonText}>LƯU MẬT KHẨU MỚI</Text>
                   )}
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.secondaryButton}
+                  onPress={() => {
+                    clearMessages();
+                    setViewMode('login');
+                    setStep('form');
+                  }}
+                  disabled={isSubmitting}
+                >
+                  <Text style={styles.secondaryButtonText}>Quay lại đăng nhập</Text>
                 </TouchableOpacity>
               </View>
             )}

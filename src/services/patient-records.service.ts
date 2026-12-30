@@ -1,4 +1,10 @@
 import { apiFetch } from './api';
+export {
+  parseAllergyText,
+  serializeAllergyGroups,
+  type AllergyGroupKey,
+  type AllergyGroups,
+} from '@/utils/clinical-pure';
 
 export type PatientRecordFeature =
   | 'consents'
@@ -46,10 +52,6 @@ export interface InvoiceRecord {
   pdfUrl?: string | null;
 }
 
-export type AllergyGroupKey = 'DRUG' | 'FOOD' | 'ENVIRONMENT' | 'OTHER';
-
-export type AllergyGroups = Record<AllergyGroupKey, string[]>;
-
 export interface PatientAllergyRecord {
   allergyId: string;
   allergyText?: string;
@@ -62,48 +64,6 @@ export interface PatientAllergyRecord {
   notes?: string | null;
   recordedAt?: string;
   createdAt?: string;
-}
-
-const ALLERGY_GROUP_ORDER: AllergyGroupKey[] = ['DRUG', 'FOOD', 'ENVIRONMENT', 'OTHER'];
-
-export function parseAllergyText(raw?: string | null): AllergyGroups {
-  const groups: AllergyGroups = { DRUG: [], FOOD: [], ENVIRONMENT: [], OTHER: [] };
-  if (!raw || !raw.trim()) return groups;
-
-  for (const segment of raw.split(';')) {
-    const trimmed = segment.trim();
-    if (!trimmed) continue;
-    const match = trimmed.match(/^\[([A-Z_]+)\]\s*(.*)$/i);
-    let key: AllergyGroupKey = 'OTHER';
-    let body = trimmed;
-    if (match) {
-      const tag = match[1].toUpperCase();
-      key = ALLERGY_GROUP_ORDER.includes(tag as AllergyGroupKey)
-        ? (tag as AllergyGroupKey)
-        : 'OTHER';
-      body = match[2].trim();
-    }
-    const items = body
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    for (const item of items) {
-      if (!groups[key].some((x) => x.toLowerCase() === item.toLowerCase())) {
-        groups[key].push(item);
-      }
-    }
-  }
-
-  return groups;
-}
-
-export function serializeAllergyGroups(groups: AllergyGroups): string {
-  return ALLERGY_GROUP_ORDER.map((key) => {
-    const cleaned = groups[key].map((s) => s.trim()).filter(Boolean);
-    return cleaned.length > 0 ? `[${key}] ${cleaned.join(', ')}` : '';
-  })
-    .filter(Boolean)
-    .join('; ');
 }
 
 export type MedicalHistoryType =

@@ -25,7 +25,9 @@ export const DiagnosticResultCard = memo(function DiagnosticResultCard({
             ? { bg: '#ffe4e6', color: '#be123c', icon: 'pulse' as const, label: 'ĐIỆN TÂM ĐỒ (ECG)' }
             : rowType === 'xray'
               ? { bg: '#e0f2fe', color: '#0369a1', icon: 'scan-outline' as const, label: 'CHỤP X-QUANG (X-RAY)' }
-              : { bg: '#ffedd5', color: '#c2410c', icon: 'flask' as const, label: 'XÉT NGHIỆM CẬN LÂM SÀNG' };
+              : rowType === 'echo'
+                ? { bg: '#f3e8ff', color: '#7e22ce', icon: 'heart-outline' as const, label: 'SIÊU ÂM TIM (ECHO)' }
+                : { bg: '#ffedd5', color: '#c2410c', icon: 'flask' as const, label: 'XÉT NGHIỆM CẬN LÂM SÀNG' };
     const badgeBg = badgeMeta.bg;
     const badgeColor = badgeMeta.color;
     const iconName: keyof typeof Ionicons.glyphMap = badgeMeta.icon;
