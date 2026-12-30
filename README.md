@@ -1,5 +1,5 @@
 <div align="center">
-
+  <img src="./assets/images/logo-glow.png" alt="4AM Cardiology Logo" width="130" />
 # 🫀 HealthAI Capstone FA26 — Patient Mobile App
 ### **4AM Cardiology Clinic • Smart Patient Companion**
 
