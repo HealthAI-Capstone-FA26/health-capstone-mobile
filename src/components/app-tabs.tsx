@@ -10,23 +10,21 @@ import {
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePathname } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/context/auth-context';
 import { AuthScreen } from '@/components/auth/AuthScreen';
+import { AppIcon, type AppIconName } from '@/components/ui/AppIcon';
 import { BrandColors } from '@/constants/theme';
 import { notificationService } from '@/services/notification.service';
 
 interface CustomTabButtonProps extends TabTriggerSlotProps {
   label: string;
-  activeIcon: keyof typeof Ionicons.glyphMap;
-  inactiveIcon: keyof typeof Ionicons.glyphMap;
+  icon: AppIconName;
   badgeCount?: number;
 }
 
 function CustomTabButton({
   label,
-  activeIcon,
-  inactiveIcon,
+  icon,
   badgeCount = 0,
   isFocused,
   ref: _ref,
@@ -46,10 +44,11 @@ function CustomTabButton({
           isFocused ? styles.iconBadgeActive : styles.iconBadgeInactive,
         ]}
       >
-        <Ionicons
-          name={isFocused ? activeIcon : inactiveIcon}
+        <AppIcon
+          name={icon}
           size={22}
-          color={isFocused ? BrandColors.primary : '#1e293b'}
+          color={isFocused ? BrandColors.primary : '#475569'}
+          weight={isFocused ? 'duotone' : 'regular'}
         />
         {badgeCount > 0 ? (
           <View style={styles.notifBadge}>
@@ -126,11 +125,7 @@ export default function AppTabs() {
       <TabList asChild>
         <FloatingHospitalTabList hidden={hideTabBar}>
           <TabTrigger name="index" href="/" asChild>
-            <CustomTabButton
-              label="Trang chủ"
-              activeIcon="home"
-              inactiveIcon="home-outline"
-            />
+            <CustomTabButton label="Trang chủ" icon="home" />
           </TabTrigger>
 
           <TabTrigger
@@ -142,26 +137,17 @@ export default function AppTabs() {
           <TabTrigger name="notifications" href="/notifications" asChild>
             <CustomTabButton
               label="Thông báo"
-              activeIcon="notifications"
-              inactiveIcon="notifications-outline"
+              icon="bell"
               badgeCount={unreadNotifCount}
             />
           </TabTrigger>
 
           <TabTrigger name="results" href="/results" asChild>
-            <CustomTabButton
-              label="Chức năng"
-              activeIcon="layers"
-              inactiveIcon="layers-outline"
-            />
+            <CustomTabButton label="Chức năng" icon="grid" />
           </TabTrigger>
 
           <TabTrigger name="account" href="/account" asChild>
-            <CustomTabButton
-              label="Tài khoản"
-              activeIcon="person-circle"
-              inactiveIcon="person-outline"
-            />
+            <CustomTabButton label="Tài khoản" icon="userCircle" />
           </TabTrigger>
         </FloatingHospitalTabList>
       </TabList>

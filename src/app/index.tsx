@@ -14,8 +14,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image as ExpoImage } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/context/auth-context';
+import { AppIcon } from '@/components/ui/AppIcon';
+import { IconBadge } from '@/components/ui/IconBadge';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { AppBackground } from '@/components/app-background';
 import { getAvatarUrl } from '@/services/api';
@@ -245,7 +246,7 @@ export default function HomeScreen() {
 
             <View style={styles.greetingCol}>
               <View style={styles.hospitalTagRow}>
-                <Ionicons name="heart" size={11} color="#005284" />
+                <AppIcon name="heartbeat" size={13} color="#005284" weight="fill" />
                 <Text style={styles.hospitalTagName}>PHÒNG KHÁM TIM MẠCH 4AM</Text>
               </View>
               <Text style={styles.patientGreetingText} numberOfLines={1}>
@@ -270,7 +271,7 @@ export default function HomeScreen() {
               onPress={handleLogoutConfirm}
               activeOpacity={0.8}
             >
-              <Ionicons name="log-out-outline" size={20} color="#48617A" />
+              <AppIcon name="signOut" size={20} color="#48617A" weight="regular" />
             </TouchableOpacity>
           </View>
         </View>
@@ -288,9 +289,7 @@ export default function HomeScreen() {
             <View style={styles.patientSummaryCard}>
               <View style={styles.sectionHeaderRow}>
                 <View style={styles.sectionTitleRow}>
-                  <View style={styles.patientCardIconBadge}>
-                    <Ionicons name="grid-outline" size={17} color="#005284" />
-                  </View>
+                  <IconBadge name="grid" tone="primary" size="sm" />
                   <Text style={styles.sectionTitle}>Chức năng</Text>
                 </View>
                 <TouchableOpacity
@@ -299,7 +298,7 @@ export default function HomeScreen() {
                   activeOpacity={0.8}
                 >
                   <Text style={styles.detailPillText}>Hồ sơ</Text>
-                  <Ionicons name="chevron-forward" size={13} color="#005284" />
+                  <AppIcon name="caretRight" size={13} color="#005284" weight="bold" />
                 </TouchableOpacity>
               </View>
 
@@ -310,37 +309,29 @@ export default function HomeScreen() {
                       key: 'consents' as const,
                       label: 'Đồng thuận y tế',
                       sub: 'Phiếu đồng ý khám',
-                      icon: 'shield-checkmark' as const,
-                      bg: '#E6F1FC',
-                      border: '#C6DFFD',
-                      color: '#005284',
+                      icon: 'shieldCheck' as const,
+                      tone: 'primary' as const,
                     },
                     {
                       key: 'invoices' as const,
                       label: 'Hóa đơn',
                       sub: 'Thanh toán & PDF',
                       icon: 'receipt' as const,
-                      bg: '#E6F7EE',
-                      border: '#B7EED0',
-                      color: '#0F9D58',
+                      tone: 'success' as const,
                     },
                     {
                       key: 'patient_allergies' as const,
                       label: 'Dị ứng',
                       sub: 'Thuốc & dị nguyên',
-                      icon: 'medkit' as const,
-                      bg: '#FFF0F3',
-                      border: '#FECDD3',
-                      color: '#E11D48',
+                      icon: 'firstAidKit' as const,
+                      tone: 'danger' as const,
                     },
                     {
                       key: 'patient_medical_history' as const,
                       label: 'Tiền sử bệnh',
                       sub: 'Bệnh lý nền',
-                      icon: 'fitness' as const,
-                      bg: '#F3EEFF',
-                      border: '#DDD6FE',
-                      color: '#6D28D9',
+                      icon: 'heartbeat' as const,
+                      tone: 'purple' as const,
                     },
                   ] as const
                 ).map((item) => (
@@ -351,23 +342,8 @@ export default function HomeScreen() {
                     activeOpacity={0.82}
                   >
                     <View style={styles.featureTileTopRow}>
-                      <View
-                        style={[
-                          styles.featureIconCircle,
-                          {
-                            backgroundColor: item.bg,
-                            borderColor: item.border,
-                            shadowColor: item.color,
-                          },
-                        ]}
-                      >
-                        <Ionicons name={item.icon} size={20} color={item.color} />
-                      </View>
-                      <Ionicons
-                        name="chevron-forward"
-                        size={14}
-                        color="#94a3b8"
-                      />
+                      <IconBadge name={item.icon} tone={item.tone} size="lg" />
+                      <AppIcon name="caretRight" size={14} color="#94a3b8" weight="bold" />
                     </View>
                     <Text style={styles.featureTileTitle} numberOfLines={1}>
                       {item.label}
@@ -437,7 +413,7 @@ export default function HomeScreen() {
                     </Text>
                     <View style={styles.heroMetaInline}>
                       <View style={styles.appointmentTimeLocation}>
-                        <Ionicons name="time-outline" size={13} color="#C6DFFD" />
+                        <AppIcon name="clock" size={14} color="#C6DFFD" weight="duotone" />
                         <Text style={styles.appointmentMetaText}>
                           {upcomingAppointment.slot
                             ? formatSlotRange(
@@ -450,11 +426,7 @@ export default function HomeScreen() {
                       </View>
                       {upcomingAppointment.appointmentCode ? (
                         <View style={styles.appointmentTimeLocation}>
-                          <Ionicons
-                            name="receipt-outline"
-                            size={13}
-                            color="#C6DFFD"
-                          />
+                          <AppIcon name="receipt" size={14} color="#C6DFFD" weight="duotone" />
                           <Text style={styles.appointmentMetaText} numberOfLines={1}>
                             #{upcomingAppointment.appointmentCode}
                           </Text>
@@ -477,15 +449,13 @@ export default function HomeScreen() {
                   <Text style={styles.appointmentPrimaryBtnText}>
                     Quản Lý Lịch Khám ({appointments.length})
                   </Text>
-                  <Ionicons name="arrow-forward" size={16} color="#005284" />
+                  <AppIcon name="arrowRight" size={16} color="#005284" weight="bold" />
                 </TouchableOpacity>
               </View>
             ) : (
               <View style={styles.emptyAppointmentCard}>
                 <View style={styles.emptyAppointmentRow}>
-                  <View style={styles.emptyAppointmentIcon}>
-                    <Ionicons name="calendar-outline" size={24} color="#005284" />
-                  </View>
+                  <IconBadge name="calendarCheck" tone="primary" size="lg" />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.emptyAppointmentTitle}>
                       Chưa có lịch hẹn sắp tới
@@ -507,12 +477,9 @@ export default function HomeScreen() {
                   }
                   activeOpacity={0.85}
                 >
-                  <Ionicons
-                    name="add-circle-outline"
-                    size={16}
-                    color="#ffffff"
-                    style={{ marginRight: 6 }}
-                  />
+                  <View style={{ marginRight: 6 }}>
+                    <AppIcon name="calendarPlus" size={16} color="#ffffff" weight="bold" />
+                  </View>
                   <Text style={styles.bookNowBtnText}>Đặt Lịch Khám Ngay</Text>
                 </TouchableOpacity>
               </View>
@@ -536,7 +503,7 @@ export default function HomeScreen() {
                   }
                   activeOpacity={0.85}
                 >
-                  <Ionicons name="calendar-outline" size={14} color="#ffffff" />
+                  <AppIcon name="calendarPlus" size={14} color="#ffffff" weight="bold" />
                   <Text style={styles.bookPillBtnText}>Đặt lịch</Text>
                 </TouchableOpacity>
               </View>

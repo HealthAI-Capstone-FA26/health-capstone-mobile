@@ -24,6 +24,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/context/auth-context';
 import { AppBackground } from '@/components/app-background';
+import { AppIcon, type AppIconName } from '@/components/ui/AppIcon';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { getAvatarUrl } from '@/services/api';
 import { authService } from '@/services/auth.service';
@@ -64,7 +65,7 @@ const GlassCard = memo(function GlassCard({ children, style }: GlassCardProps) {
 });
 
 interface GlassMenuRowProps {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: AppIconName;
   label: string;
   rightText?: string;
   isDanger?: boolean;
@@ -93,10 +94,11 @@ const GlassMenuRow = memo(function GlassMenuRow({
             isDanger ? styles.menuIconBoxDanger : null,
           ]}
         >
-          <Ionicons
+          <AppIcon
             name={icon}
             size={20}
             color={isDanger ? '#e11d48' : '#005284'}
+            weight="duotone"
           />
         </View>
         <Text
@@ -119,10 +121,11 @@ const GlassMenuRow = memo(function GlassMenuRow({
             </Text>
           </View>
         ) : null}
-        <Ionicons
-          name="chevron-forward"
-          size={17}
+        <AppIcon
+          name="caretRight"
+          size={16}
           color={isDanger ? '#e11d48' : '#94a3b8'}
+          weight="bold"
         />
       </View>
     </Pressable>
@@ -690,7 +693,7 @@ export default function AccountScreen() {
               </Pressable>
 
               <GlassMenuRow
-                icon="accessibility-outline"
+                icon="idCard"
                 label="Hồ sơ y tế cá nhân"
                 rightText={
                   activeProfile?.patientCode
@@ -701,7 +704,7 @@ export default function AccountScreen() {
               />
 
               <GlassMenuRow
-                icon="shield-half-outline"
+                icon="shieldCheck"
                 label="Bảo mật & Mật khẩu"
                 onPress={handleOpenPasswordModal}
               />
@@ -735,14 +738,14 @@ export default function AccountScreen() {
             <GlassCard>
               <Text style={styles.menuSectionHeader}>HỒ SƠ &amp; TÀI KHOẢN</Text>
               <GlassMenuRow
-                icon="briefcase-outline"
+                icon="user"
                 label="Tài khoản đăng nhập"
                 rightText="Đã xác thực"
                 onPress={() => setSubScreen('account-detail')}
               />
 
               <GlassMenuRow
-                icon="documents-outline"
+                icon="edit"
                 label={
                   hasSelfProfile
                     ? 'Chỉnh sửa hồ sơ bệnh nhân'
@@ -759,7 +762,7 @@ export default function AccountScreen() {
 
               {!hasSelfProfile ? (
                 <GlassMenuRow
-                  icon="checkmark-done-circle-outline"
+                  icon="link"
                   label="Tra cứu & Liên kết hồ sơ cũ"
                   onPress={handleOpenLinkModal}
                 />
@@ -770,13 +773,13 @@ export default function AccountScreen() {
             <GlassCard>
               <Text style={styles.menuSectionHeader}>DỊCH VỤ KHÁM CHỮA BỆNH</Text>
               <GlassMenuRow
-                icon="calendar-outline"
+                icon="calendarCheck"
                 label="Lịch hẹn & Đặt khám"
                 onPress={() => router.push('/appointments' as any)}
               />
 
               <GlassMenuRow
-                icon="book-outline"
+                icon="clipboard"
                 label="Kết quả khám & Cận lâm sàng"
                 onPress={() => router.push('/results' as any)}
               />
@@ -786,7 +789,7 @@ export default function AccountScreen() {
             <GlassCard>
               <Text style={styles.menuSectionHeader}>HỖ TRỢ &amp; HỆ THỐNG</Text>
               <GlassMenuRow
-                icon="globe-outline"
+                icon="headset"
                 label="Tổng đài cấp cứu & Tư vấn"
                 rightText="1900 1999"
                 onPress={() =>
@@ -799,7 +802,7 @@ export default function AccountScreen() {
               />
 
               <GlassMenuRow
-                icon="information-circle-outline"
+                icon="info"
                 label="Về Phòng khám Tim mạch 4AM"
                 onPress={() =>
                   setInfoModal({
@@ -811,7 +814,7 @@ export default function AccountScreen() {
               />
 
               <GlassMenuRow
-                icon="log-out-outline"
+                icon="signOut"
                 label="Đăng xuất"
                 isDanger
                 onPress={handleLogoutConfirm}

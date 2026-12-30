@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon, type AppIconName } from '@/components/ui/AppIcon';
 import { HospitalGlassCard } from '@/components/patient/HospitalGlassCard';
 import type {
     DiagnosticResultRow,
@@ -20,17 +20,17 @@ export const DiagnosticResultCard = memo(function DiagnosticResultCard({
 }) {
     const { result } = row;
     const rowType = classifyDiagnosticRow(row);
-    const badgeMeta =
+    const badgeMeta: { bg: string; color: string; icon: AppIconName; label: string } =
         rowType === 'ecg'
-            ? { bg: '#ffe4e6', color: '#be123c', icon: 'pulse' as const, label: 'ĐIỆN TÂM ĐỒ (ECG)' }
+            ? { bg: '#ffe4e6', color: '#be123c', icon: 'pulse', label: 'ĐIỆN TÂM ĐỒ (ECG)' }
             : rowType === 'xray'
-              ? { bg: '#e0f2fe', color: '#0369a1', icon: 'scan-outline' as const, label: 'CHỤP X-QUANG (X-RAY)' }
+              ? { bg: '#e0f2fe', color: '#0369a1', icon: 'scan', label: 'CHỤP X-QUANG (X-RAY)' }
               : rowType === 'echo'
-                ? { bg: '#f3e8ff', color: '#7e22ce', icon: 'heart-outline' as const, label: 'SIÊU ÂM TIM (ECHO)' }
-                : { bg: '#ffedd5', color: '#c2410c', icon: 'flask' as const, label: 'XÉT NGHIỆM CẬN LÂM SÀNG' };
+                ? { bg: '#f3e8ff', color: '#7e22ce', icon: 'heartbeat', label: 'SIÊU ÂM TIM (ECHO)' }
+                : { bg: '#ffedd5', color: '#c2410c', icon: 'flask', label: 'XÉT NGHIỆM CẬN LÂM SÀNG' };
     const badgeBg = badgeMeta.bg;
     const badgeColor = badgeMeta.color;
-    const iconName: keyof typeof Ionicons.glyphMap = badgeMeta.icon;
+    const iconName = badgeMeta.icon;
     const badgeLabel = badgeMeta.label;
 
     const reviewerName =
@@ -46,7 +46,7 @@ export const DiagnosticResultCard = memo(function DiagnosticResultCard({
         <HospitalGlassCard style={styles.card}>
             <View style={styles.cardTopRow}>
                 <View style={[styles.typeBadge, { backgroundColor: badgeBg }]}>
-                    <Ionicons name={iconName} size={13} color={badgeColor} />
+                    <AppIcon name={iconName} size={14} color={badgeColor} weight="duotone" />
                     <Text style={[styles.typeBadgeText, { color: badgeColor }]}>
                         {badgeLabel}
                     </Text>
@@ -130,7 +130,7 @@ export const DiagnosticResultCard = memo(function DiagnosticResultCard({
             {result.findings || result.overallConclusion ? (
                 <View style={styles.conclusionBox}>
                     <View style={styles.conclusionHeader}>
-                        <Ionicons name="document-text-outline" size={15} color="#005284" />
+                        <AppIcon name="fileText" size={15} color="#005284" weight="duotone" />
                         <Text style={styles.conclusionTitle}>Mô tả & Kết luận</Text>
                     </View>
                     {result.findings ? (
@@ -155,7 +155,7 @@ export const DiagnosticResultCard = memo(function DiagnosticResultCard({
                     style={({ pressed }) => [styles.docBtn, pressed ? styles.pressed : null]}
                     accessibilityRole="button"
                 >
-                    <Ionicons name="document-attach-outline" size={16} color="#005284" />
+                    <AppIcon name="paperclip" size={16} color="#005284" weight="bold" />
                     <Text style={styles.docBtnText}>Mở Tệp Kết Quả Đính Kèm</Text>
                 </Pressable>
             ) : null}
@@ -177,7 +177,7 @@ export const PrescriptionResultCard = memo(function PrescriptionResultCard({
         <HospitalGlassCard style={styles.card}>
             <View style={styles.cardTopRow}>
                 <View style={[styles.typeBadge, { backgroundColor: '#dcfce7' }]}>
-                    <Ionicons name="medkit" size={13} color="#15803d" />
+                    <AppIcon name="pill" size={14} color="#15803d" weight="duotone" />
                     <Text style={[styles.typeBadgeText, { color: '#15803d' }]}>
                         ĐƠN THUỐC ĐIỆN TỬ
                     </Text>
@@ -250,7 +250,7 @@ export const PrescriptionResultCard = memo(function PrescriptionResultCard({
                     ]}
                     accessibilityRole="button"
                 >
-                    <Ionicons name="document-text-outline" size={16} color="#ffffff" />
+                    <AppIcon name="fileText" size={16} color="#ffffff" weight="bold" />
                     <Text style={styles.pdfPrimaryBtnText}>
                         Tải Đơn Thuốc PDF (Đã Ký Số)
                     </Text>
