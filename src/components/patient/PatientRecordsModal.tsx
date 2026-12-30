@@ -11,7 +11,8 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon, type AppIconName } from '@/components/ui/AppIcon';
+import { IconBadge, type IconBadgeTone } from '@/components/ui/IconBadge';
 import {
   patientRecordsService,
   parseAllergyText,
@@ -45,42 +46,37 @@ const FEATURE_META: Record<
   {
     title: string;
     subtitle: string;
-    icon: keyof typeof Ionicons.glyphMap;
-    iconBg: string;
-    iconColor: string;
+    icon: AppIconName;
+    tone: IconBadgeTone;
     emptyText: string;
   }
 > = {
   consents: {
     title: 'Đồng thuận y tế',
     subtitle: 'Phiếu đồng ý khám & chia sẻ dữ liệu',
-    icon: 'shield-checkmark',
-    iconBg: '#E6F1FC',
-    iconColor: '#005284',
+    icon: 'shieldCheck',
+    tone: 'primary',
     emptyText: 'Chưa ghi nhận phiếu đồng thuận y tế nào.',
   },
   invoices: {
     title: 'Hóa đơn & Thanh toán',
     subtitle: 'Lịch sử hóa đơn khám và cận lâm sàng',
     icon: 'receipt',
-    iconBg: '#E6F7EE',
-    iconColor: '#0F9D58',
+    tone: 'success',
     emptyText: 'Chưa có hóa đơn nào gắn với hồ sơ của bạn.',
   },
   patient_allergies: {
     title: 'Dị ứng',
     subtitle: 'Danh sách dị ứng thuốc, thực phẩm & dị nguyên',
-    icon: 'medkit',
-    iconBg: '#FFF0F3',
-    iconColor: '#E11D48',
+    icon: 'firstAidKit',
+    tone: 'danger',
     emptyText: 'Chưa ghi nhận tiền sử dị ứng nào.',
   },
   patient_medical_history: {
     title: 'Tiền sử bệnh án',
     subtitle: 'Các bệnh lý nền và tiền sử điều trị',
-    icon: 'fitness',
-    iconBg: '#F3EEFF',
-    iconColor: '#6D28D9',
+    icon: 'heartbeat',
+    tone: 'purple',
     emptyText: 'Chưa ghi nhận tiền sử bệnh án nào.',
   },
 };
@@ -463,9 +459,7 @@ export const PatientRecordsModal = memo(function PatientRecordsModal({
         <View style={styles.dialogCard}>
           <View style={styles.header}>
             <View style={styles.headerLeft}>
-              <View style={[styles.headerIconBox, { backgroundColor: meta.iconBg }]}>
-                <Ionicons name={meta.icon} size={18} color={meta.iconColor} />
-              </View>
+              <IconBadge name={meta.icon} tone={meta.tone} size="sm" />
               <View style={{ flex: 1 }}>
                 <Text style={styles.headerTitle}>{meta.title}</Text>
                 <Text style={styles.headerSubtitle} numberOfLines={1}>
@@ -479,7 +473,7 @@ export const PatientRecordsModal = memo(function PatientRecordsModal({
               accessibilityRole="button"
               accessibilityLabel="Đóng"
             >
-              <Ionicons name="close" size={18} color="#475569" />
+              <AppIcon name="x" size={18} color="#475569" weight="bold" />
             </Pressable>
           </View>
 
@@ -540,7 +534,7 @@ export const PatientRecordsModal = memo(function PatientRecordsModal({
                     onPress={handleAddAllergyChip}
                     style={({ pressed }) => [styles.addChipBtn, pressed && styles.pressed]}
                   >
-                    <Ionicons name="add" size={18} color="#ffffff" />
+                    <AppIcon name="plus" size={18} color="#ffffff" weight="bold" />
                   </Pressable>
                 </View>
                 <Text style={styles.inputHint}>
@@ -567,7 +561,7 @@ export const PatientRecordsModal = memo(function PatientRecordsModal({
                                 <Text style={[styles.allergyTagText, { color: g.color }]}>
                                   {tag}
                                 </Text>
-                                <Ionicons name="close-circle" size={14} color={g.color} />
+                                <AppIcon name="xCircle" size={14} color={g.color} weight="fill" />
                               </Pressable>
                             ))}
                           </View>
@@ -579,7 +573,7 @@ export const PatientRecordsModal = memo(function PatientRecordsModal({
 
                 {editorError ? (
                   <View style={styles.errorBox}>
-                    <Ionicons name="alert-circle" size={16} color="#dc2626" />
+                    <AppIcon name="warningCircle" size={16} color="#dc2626" weight="fill" />
                     <Text style={styles.errorText}>{editorError}</Text>
                   </View>
                 ) : null}
@@ -686,7 +680,7 @@ export const PatientRecordsModal = memo(function PatientRecordsModal({
 
                 {historyError ? (
                   <View style={styles.errorBox}>
-                    <Ionicons name="alert-circle" size={16} color="#dc2626" />
+                    <AppIcon name="warningCircle" size={16} color="#dc2626" weight="fill" />
                     <Text style={styles.errorText}>{historyError}</Text>
                   </View>
                 ) : null}
@@ -698,14 +692,12 @@ export const PatientRecordsModal = memo(function PatientRecordsModal({
               </View>
             ) : errorMsg ? (
               <View style={styles.errorBox}>
-                <Ionicons name="alert-circle" size={18} color="#dc2626" />
+                <AppIcon name="warningCircle" size={18} color="#dc2626" weight="fill" />
                 <Text style={styles.errorText}>{errorMsg}</Text>
               </View>
             ) : items.length === 0 ? (
               <View style={styles.centerBox}>
-                <View style={[styles.emptyIconBox, { backgroundColor: meta.iconBg }]}>
-                  <Ionicons name={meta.icon} size={24} color={meta.iconColor} />
-                </View>
+                <IconBadge name={meta.icon} tone={meta.tone} size="lg" />
                 <Text style={styles.stateText}>{meta.emptyText}</Text>
               </View>
             ) : (
@@ -810,7 +802,7 @@ export const PatientRecordsModal = memo(function PatientRecordsModal({
                           <ActivityIndicator size="small" color="#005284" />
                         ) : (
                           <>
-                            <Ionicons name="open-outline" size={14} color="#005284" />
+                            <AppIcon name="arrowSquareOut" size={14} color="#005284" weight="bold" />
                             <Text style={styles.pdfBtnText}>Xem hóa đơn</Text>
                           </>
                         )}
@@ -856,7 +848,7 @@ export const PatientRecordsModal = memo(function PatientRecordsModal({
                             pressed && styles.pressed,
                           ]}
                         >
-                          <Ionicons name="create-outline" size={14} color="#005284" />
+                          <AppIcon name="edit" size={14} color="#005284" weight="duotone" />
                           <Text style={styles.editBtnText}>Sửa</Text>
                         </Pressable>
                       </View>
@@ -915,7 +907,7 @@ export const PatientRecordsModal = memo(function PatientRecordsModal({
                           pressed && styles.pressed,
                         ]}
                       >
-                        <Ionicons name="create-outline" size={14} color="#005284" />
+                        <AppIcon name="edit" size={14} color="#005284" weight="duotone" />
                         <Text style={styles.editBtnText}>Sửa</Text>
                       </Pressable>
                     </View>
@@ -987,7 +979,7 @@ export const PatientRecordsModal = memo(function PatientRecordsModal({
                     pressed && styles.pressed,
                   ]}
                 >
-                  <Ionicons name="add-circle-outline" size={16} color="#ffffff" />
+                  <AppIcon name="plusCircle" size={16} color="#ffffff" weight="bold" />
                   <Text style={styles.doneBtnText}>Thêm dị ứng</Text>
                 </Pressable>
               </View>
@@ -1034,7 +1026,7 @@ export const PatientRecordsModal = memo(function PatientRecordsModal({
                     pressed && styles.pressed,
                   ]}
                 >
-                  <Ionicons name="add-circle-outline" size={16} color="#ffffff" />
+                  <AppIcon name="plusCircle" size={16} color="#ffffff" weight="bold" />
                   <Text style={styles.doneBtnText}>Thêm tiền sử</Text>
                 </Pressable>
               </View>

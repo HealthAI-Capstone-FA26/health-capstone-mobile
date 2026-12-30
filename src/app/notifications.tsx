@@ -9,11 +9,13 @@ import {
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { AppIcon, type AppIconName } from '@/components/ui/AppIcon';
+import { IconBadge, type IconBadgeTone } from '@/components/ui/IconBadge';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { useAuth } from '@/context/auth-context';
 import { AppBackground } from '@/components/app-background';
-import { BottomTabInset, Spacing } from '@/constants/theme';
+import { BottomTabInset, BrandColors, Spacing } from '@/constants/theme';
 import {
   notificationService,
   type NotificationItem,
@@ -36,18 +38,18 @@ const formatTimeVi = (iso?: string | null): string => {
 
 const getNotifIcon = (
   type?: string
-): { name: keyof typeof Ionicons.glyphMap; color: string; bg: string } => {
+): { icon: AppIconName; tone: IconBadgeTone } => {
   const t = (type || '').toLowerCase();
   if (t.includes('result') || t.includes('lab') || t.includes('ecg')) {
-    return { name: 'flask-outline', color: '#059669', bg: '#dcfce7' };
+    return { icon: 'flask', tone: 'success' };
   }
   if (t.includes('prescription')) {
-    return { name: 'medkit-outline', color: '#7c3aed', bg: '#f3e8ff' };
+    return { icon: 'pill', tone: 'purple' };
   }
   if (t.includes('appointment') || t.includes('reminder')) {
-    return { name: 'calendar-outline', color: '#005284', bg: '#dbeafe' };
+    return { icon: 'calendarCheck', tone: 'primary' };
   }
-  return { name: 'notifications-outline', color: '#005284', bg: '#eff6ff' };
+  return { icon: 'bellRinging', tone: 'primary' };
 };
 
 export default function NotificationsScreen() {
@@ -147,7 +149,7 @@ export default function NotificationsScreen() {
             ]}
             accessibilityRole="button"
           >
-            <Ionicons name="checkmark-done-outline" size={16} color="#005284" />
+            <AppIcon name="checks" size={16} color="#005284" weight="bold" />
             <Text style={styles.markAllText}>Đọc tất cả</Text>
           </Pressable>
         ) : null}
@@ -218,45 +220,31 @@ export default function NotificationsScreen() {
             <Text style={styles.stateText}>Đang tải thông báo...</Text>
           </HospitalGlassCard>
         ) : errorMsg ? (
-          <HospitalGlassCard style={styles.stateCard}>
-            <Ionicons name="alert-circle-outline" size={34} color="#dc2626" />
-            <Text style={styles.emptyTitle}>Không thể tải thông báo</Text>
-            <Text style={styles.stateText}>{errorMsg}</Text>
-            <Pressable
-              onPress={() => loadNotifications(false)}
-              style={({ pressed }) => [
-                styles.retryBtn,
-                pressed ? styles.pressed : null,
-              ]}
-              accessibilityRole="button"
-            >
-              <Text style={styles.retryBtnText}>Thử lại</Text>
-            </Pressable>
-          </HospitalGlassCard>
+          <EmptyState
+            icon="warningCircle"
+            tone="danger"
+            title="Không thể tải thông báo"
+            description={errorMsg}
+            actionLabel="Thử lại"
+            onAction={() => loadNotifications(false)}
+            style={{ marginHorizontal: 0 }}
+          />
         ) : visibleItems.length === 0 ? (
-          <HospitalGlassCard style={styles.stateCard}>
-            <View style={styles.emptyIconCircle}>
-              <Ionicons
-                name={
-                  activeTab === 'unread'
-                    ? 'checkmark-circle-outline'
-                    : 'notifications-off-outline'
-                }
-                size={32}
-                color="#005284"
-              />
-            </View>
-            <Text style={styles.emptyTitle}>
-              {activeTab === 'unread'
+          <EmptyState
+            icon={activeTab === 'unread' ? 'checkCircle' : 'bellSlash'}
+            tone={activeTab === 'unread' ? 'success' : 'primary'}
+            title={
+              activeTab === 'unread'
                 ? 'Bạn đã đọc hết thông báo'
-                : 'Chưa có thông báo nào'}
-            </Text>
-            <Text style={styles.stateText}>
-              {activeTab === 'unread'
+                : 'Chưa có thông báo nào'
+            }
+            description={
+              activeTab === 'unread'
                 ? 'Tất cả thông báo mới đều đã được xem.'
-                : 'Thông báo nhắc lịch khám, tái khám và kết quả cận lâm sàng sẽ hiển thị tại đây.'}
-            </Text>
-          </HospitalGlassCard>
+                : 'Thông báo nhắc lịch khám, tái khám và kết quả cận lâm sàng sẽ hiển thị tại đây.'
+            }
+            style={{ marginHorizontal: 0 }}
+          />
         ) : (
           visibleItems.map((item, idx) => {
             const isUnread = !item.readAt;
@@ -281,9 +269,7 @@ export default function NotificationsScreen() {
                     isUnread ? styles.notifCardUnread : null,
                   ]}
                 >
-                  <View style={[styles.iconCircle, { backgroundColor: icon.bg }]}>
-                    <Ionicons name={icon.name} size={20} color={icon.color} />
-                  </View>
+                  <IconBadge name={icon.icon} tone={icon.tone} size="md" />
                   <View style={styles.notifBody}>
                     <View style={styles.notifTopRow}>
                       <Text
@@ -325,17 +311,18 @@ export default function NotificationsScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
+    backgroundColor: '#EAF3FC',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#ffffff',
+    backgroundColor: 'rgba(255, 255, 255, 0.84)',
     paddingHorizontal: 18,
     paddingTop: 12,
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(15, 23, 42, 0.1)',
+    borderBottomColor: 'rgba(0, 82, 132, 0.08)',
   },
   headerTitleWrap: {
     flex: 1,
@@ -358,9 +345,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 7,
     borderRadius: 12,
-    backgroundColor: '#eff6ff',
+    backgroundColor: BrandColors.primarySoft,
     borderWidth: 1,
-    borderColor: '#bfdbfe',
+    borderColor: BrandColors.primaryTint,
   },
   markAllText: {
     fontSize: 12,

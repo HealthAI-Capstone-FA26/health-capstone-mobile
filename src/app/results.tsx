@@ -11,8 +11,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeIn, FadeInRight } from 'react-native-reanimated';
+import { AppIcon } from '@/components/ui/AppIcon';
+import { IconBadge } from '@/components/ui/IconBadge';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { useAuth } from '@/context/auth-context';
 import { AppBackground } from '@/components/app-background';
 import { BottomTabInset, Spacing } from '@/constants/theme';
@@ -234,7 +236,7 @@ export default function ResultsScreen() {
                             accessibilityRole="button"
                             accessibilityLabel="Thông tin bệnh nhân"
                         >
-                            <Ionicons name="person-circle-outline" size={24} color="#005284" />
+                            <AppIcon name="userCircle" size={24} color="#005284" weight="duotone" />
                         </Pressable>
                     </View>
 
@@ -265,11 +267,9 @@ export default function ResultsScreen() {
                                 onPress={() => router.push('/appointments' as any)}
                                 accessibilityRole="button"
                             >
-                                <View style={styles.hubIconSquare}>
-                                    <Ionicons name="calendar" size={22} color="#005284" />
-                                </View>
+                                <IconBadge name="calendarCheck" tone="primary" size="md" />
                                 <Text style={styles.hubRowLabel}>Lịch khám bệnh</Text>
-                                <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
+                                <AppIcon name="caretRight" size={16} color="#94a3b8" weight="bold" />
                             </Pressable>
 
                             <Pressable
@@ -281,16 +281,14 @@ export default function ResultsScreen() {
                                 onPress={() => setActiveView('lab')}
                                 accessibilityRole="button"
                             >
-                                <View style={styles.hubIconSquare}>
-                                    <Ionicons name="flask" size={22} color="#005284" />
-                                </View>
+                                <IconBadge name="flask" tone="amber" size="md" />
                                 <Text style={styles.hubRowLabel}>Kết quả xét nghiệm</Text>
                                 {counts.lab > 0 ? (
                                     <View style={styles.hubCountBadge}>
                                         <Text style={styles.hubCountText}>{counts.lab}</Text>
                                     </View>
                                 ) : null}
-                                <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
+                                <AppIcon name="caretRight" size={16} color="#94a3b8" weight="bold" />
                             </Pressable>
 
                             <Pressable
@@ -301,16 +299,14 @@ export default function ResultsScreen() {
                                 onPress={() => setActiveView('prescription')}
                                 accessibilityRole="button"
                             >
-                                <View style={styles.hubIconSquare}>
-                                    <Ionicons name="medkit" size={22} color="#005284" />
-                                </View>
+                                <IconBadge name="pill" tone="success" size="md" />
                                 <Text style={styles.hubRowLabel}>Đơn thuốc điện tử</Text>
                                 {counts.prescription > 0 ? (
                                     <View style={styles.hubCountBadge}>
                                         <Text style={styles.hubCountText}>{counts.prescription}</Text>
                                     </View>
                                 ) : null}
-                                <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
+                                <AppIcon name="caretRight" size={16} color="#94a3b8" weight="bold" />
                             </Pressable>
                         </View>
                     </ScrollView>
@@ -332,7 +328,7 @@ export default function ResultsScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Quay lại Chức năng"
                 >
-                    <Ionicons name="arrow-back" size={20} color="#005284" />
+                    <AppIcon name="arrowLeft" size={20} color="#005284" weight="bold" />
                 </Pressable>
                 <View style={styles.headerTitleWrap}>
                     <Text style={styles.headerSub}>
@@ -353,7 +349,7 @@ export default function ResultsScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Thông tin bệnh nhân"
                 >
-                    <Ionicons name="person-circle-outline" size={24} color="#005284" />
+                    <AppIcon name="userCircle" size={24} color="#005284" weight="duotone" />
                 </Pressable>
             </View>
 
@@ -381,49 +377,28 @@ export default function ResultsScreen() {
                         </Text>
                     </HospitalGlassCard>
                 ) : errorMessage ? (
-                    <HospitalGlassCard style={styles.stateCard}>
-                        <Ionicons name="alert-circle-outline" size={34} color="#dc2626" />
-                        <Text style={styles.stateTitle}>Không thể tải dữ liệu</Text>
-                        <Text style={styles.stateDesc}>{errorMessage}</Text>
-                        <Pressable
-                            onPress={() => loadAllData(false)}
-                            style={({ pressed }) => [
-                                styles.primaryBtn,
-                                pressed ? styles.pressed : null,
-                            ]}
-                            accessibilityRole="button"
-                        >
-                            <Ionicons name="refresh" size={16} color="#ffffff" />
-                            <Text style={styles.primaryBtnText}>Thử lại</Text>
-                        </Pressable>
-                    </HospitalGlassCard>
+                    <EmptyState
+                        icon="warningCircle"
+                        tone="danger"
+                        title="Không thể tải dữ liệu"
+                        description={errorMessage}
+                        actionLabel="Thử lại"
+                        onAction={() => loadAllData(false)}
+                    />
                 ) : !patient ? (
-                    <HospitalGlassCard style={styles.stateCard}>
-                        <Ionicons name="id-card-outline" size={38} color="#005284" />
-                        <Text style={styles.stateTitle}>Chưa có hồ sơ bệnh nhân liên kết</Text>
-                        <Text style={styles.stateDesc}>
-                            Vui lòng liên kết hồ sơ đã khám tại quầy hoặc tạo hồ sơ bệnh nhân mới để xem kết quả khám & đơn thuốc.
-                        </Text>
-                        <Pressable
-                            onPress={() => router.push('/account' as any)}
-                            style={({ pressed }) => [
-                                styles.primaryBtn,
-                                pressed ? styles.pressed : null,
-                            ]}
-                            accessibilityRole="button"
-                        >
-                            <Ionicons name="person-add-outline" size={16} color="#ffffff" />
-                            <Text style={styles.primaryBtnText}>Đi tới Hồ Sơ Y Tế</Text>
-                        </Pressable>
-                    </HospitalGlassCard>
+                    <EmptyState
+                        icon="idCard"
+                        tone="primary"
+                        title="Chưa có hồ sơ bệnh nhân liên kết"
+                        description="Vui lòng liên kết hồ sơ đã khám tại quầy hoặc tạo hồ sơ bệnh nhân mới để xem kết quả khám & đơn thuốc."
+                        actionLabel="Đi tới Hồ Sơ Y Tế"
+                        actionIcon="userCircle"
+                        onAction={() => router.push('/account' as any)}
+                    />
                 ) : encounterPermissionDenied ? (
                     <View style={styles.resultsList}>
                         <HospitalGlassCard style={styles.infoNoteCard}>
-                            <Ionicons
-                                name="lock-closed-outline"
-                                size={18}
-                                color="#b45309"
-                            />
+                            <AppIcon name="lock" size={18} color="#b45309" weight="duotone" />
                             <Text style={styles.infoNoteText}>
                                 Tài khoản hiện tại chưa được cấp quyền xem lịch sử lượt khám (cần quyền encounter:read:group cho role PATIENT).
                             </Text>
@@ -439,24 +414,15 @@ export default function ResultsScreen() {
                             : null}
                     </View>
                 ) : encounters.length === 0 ? (
-                    <HospitalGlassCard style={styles.stateCard}>
-                        <Ionicons name="folder-open-outline" size={38} color="#005284" />
-                        <Text style={styles.stateTitle}>Chưa có lượt khám nào</Text>
-                        <Text style={styles.stateDesc}>
-                            Hồ sơ {patient.fullName} ({patient.patientCode}) chưa ghi nhận lượt khám hoặc kết quả cận lâm sàng nào.
-                        </Text>
-                        <Pressable
-                            onPress={() => router.push('/appointments' as any)}
-                            style={({ pressed }) => [
-                                styles.primaryBtn,
-                                pressed ? styles.pressed : null,
-                            ]}
-                            accessibilityRole="button"
-                        >
-                            <Ionicons name="calendar-outline" size={16} color="#ffffff" />
-                            <Text style={styles.primaryBtnText}>Đặt lịch khám ngay</Text>
-                        </Pressable>
-                    </HospitalGlassCard>
+                    <EmptyState
+                        icon="folderOpen"
+                        tone="primary"
+                        title="Chưa có lượt khám nào"
+                        description={`Hồ sơ ${patient.fullName} (${patient.patientCode}) chưa ghi nhận lượt khám hoặc kết quả cận lâm sàng nào.`}
+                        actionLabel="Đặt lịch khám ngay"
+                        actionIcon="calendarPlus"
+                        onAction={() => router.push('/appointments' as any)}
+                    />
                 ) : (
                     <>
                         <EncounterSelectorBar
@@ -503,11 +469,7 @@ export default function ResultsScreen() {
 
                                 {showRx && rxPermissionDenied ? (
                                     <HospitalGlassCard style={styles.infoNoteCard}>
-                                        <Ionicons
-                                            name="lock-closed-outline"
-                                            size={18}
-                                            color="#b45309"
-                                        />
+                                        <AppIcon name="lock" size={18} color="#b45309" weight="duotone" />
                                         <Text style={styles.infoNoteText}>
                                             Tài khoản hiện tại chưa được cấp quyền xem trực tiếp danh sách đơn thuốc từ máy chủ.
                                         </Text>
@@ -515,19 +477,13 @@ export default function ResultsScreen() {
                                 ) : null}
 
                                 {!hasAnyVisibleResult && !(showRx && rxPermissionDenied) ? (
-                                    <HospitalGlassCard style={styles.stateCard}>
-                                        <Ionicons
-                                            name="hourglass-outline"
-                                            size={34}
-                                            color="#64748b"
-                                        />
-                                        <Text style={styles.stateTitle}>
-                                            Chưa có kết quả trong mục này
-                                        </Text>
-                                        <Text style={styles.stateDesc}>
-                                            Lượt khám hiện tại chưa có kết quả thuộc nhóm bạn đang chọn hoặc đang chờ phòng chức năng cập nhật.
-                                        </Text>
-                                    </HospitalGlassCard>
+                                    <EmptyState
+                                        icon="clock"
+                                        tone="neutral"
+                                        title="Chưa có kết quả trong mục này"
+                                        description="Lượt khám hiện tại chưa có kết quả thuộc nhóm bạn đang chọn hoặc đang chờ phòng chức năng cập nhật."
+                                        style={{ marginHorizontal: 0 }}
+                                    />
                                 ) : null}
                             </Animated.View>
                         )}
@@ -553,9 +509,7 @@ export default function ResultsScreen() {
                     <View style={styles.modalDialog}>
                         <View style={styles.modalHeader}>
                             <View style={styles.modalHeaderLeft}>
-                                <View style={styles.modalIconBox}>
-                                    <Ionicons name="id-card" size={18} color="#005284" />
-                                </View>
+                                <IconBadge name="idCard" tone="primary" size="sm" />
                                 <View style={{ flex: 1 }}>
                                     <Text style={styles.modalTitle}>Thông tin hồ sơ y tế</Text>
                                     <Text style={styles.modalSub}>Dữ liệu đồng bộ từ bệnh viện</Text>
@@ -570,7 +524,7 @@ export default function ResultsScreen() {
                                 accessibilityRole="button"
                                 accessibilityLabel="Đóng"
                             >
-                                <Ionicons name="close" size={18} color="#475569" />
+                                <AppIcon name="x" size={18} color="#475569" weight="bold" />
                             </Pressable>
                         </View>
 
@@ -647,16 +601,17 @@ export default function ResultsScreen() {
 const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
+        backgroundColor: '#EAF3FC',
     },
     hubTopHeader: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        backgroundColor: '#ffffff',
+        backgroundColor: 'rgba(255, 255, 255, 0.84)',
         paddingHorizontal: 20,
         paddingVertical: 14,
         borderBottomWidth: 1,
-        borderBottomColor: '#f1f5f9',
+        borderBottomColor: 'rgba(0, 82, 132, 0.08)',
     },
     hubTopTitle: {
         fontSize: 21,
@@ -751,12 +706,12 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        backgroundColor: '#ffffff',
+        backgroundColor: 'rgba(255, 255, 255, 0.84)',
         paddingHorizontal: 16,
         paddingTop: 12,
         paddingBottom: 12,
         borderBottomWidth: 1,
-        borderBottomColor: 'rgba(15, 23, 42, 0.12)',
+        borderBottomColor: 'rgba(0, 82, 132, 0.08)',
     },
     headerTitleWrap: {
         flex: 1,
